@@ -104,7 +104,8 @@ def produce() -> dict[str, JsonValue]:
             return engine(project, **run)  # type: ignore[arg-type]
         held_gate.pause()
         progress, canceled = run["progress"], run["canceled"]
-        assert callable(progress) and callable(canceled), run
+        assert callable(progress), run
+        assert callable(canceled), run
         progress(1, IMAGES)
         held_gate.pause()
         assert canceled(), "the held pass was stepped on uncanceled"

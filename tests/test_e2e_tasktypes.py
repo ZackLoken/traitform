@@ -184,7 +184,8 @@ def test_ordinal_derives_num_ranks_from_data(tmp_path: Path) -> None:
     )
 
     _dataset, data = run_over("ordinal", str(images_dir), str(csv_path))
-    assert data["num_ranks"] == 7 and data.get("num_classes") is None
+    assert data["num_ranks"] == 7
+    assert data.get("num_classes") is None
 
     model_source = bespoke_source(BESPOKE_ORDINAL, "ordinal")
     _assert_trained(
@@ -223,7 +224,8 @@ def test_classification_derives_num_classes_from_data(tmp_path: Path) -> None:
     )
 
     _dataset, data = run_over("classification", str(images_dir), str(csv_path))
-    assert data["num_classes"] == 4 and data.get("num_ranks") is None
+    assert data["num_classes"] == 4
+    assert data.get("num_ranks") is None
 
 
 def test_classification_num_classes_stated_raises(tmp_path: Path) -> None:

@@ -466,7 +466,8 @@ def test_a_stated_tile_edge_other_than_the_splits_refuses_naming_both(
 
     with pytest.raises(ValueError) as exc_info:
         _assess(exp, tile_size=TILE * 2)
-    assert str(TILE * 2) in str(exc_info.value) and str(TILE) in str(
+    assert str(TILE * 2) in str(exc_info.value)
+    assert str(TILE) in str(
         exc_info.value
     )
 
@@ -510,7 +511,9 @@ def test_every_band_runs_under_the_execution_record_the_assessment_records(
     execution = record["execution"]
     assert (
         execution["overlap"] == 0.25
-        and execution["postprocess"] == "greedynmm"
+    )
+    assert (
+        execution["postprocess"] == "greedynmm"
     )
     assert execution["cross_tile_nms"] == 0.5
     assert len(passes) == 6
@@ -591,7 +594,9 @@ def test_an_attested_mosaic_is_assessed_and_recorded(tmp_path: Path) -> None:
     counts = record["criterion"]["reserved_region"]["band_gt_counts"]
     assert (
         sum(counts["calibration"].values()) > 0
-        and sum(counts["holdout"].values()) > 0
+    )
+    assert (
+        sum(counts["holdout"].values()) > 0
     )
     assert record["disjointness"] == {
         "holdout_shares_calibration": [],
@@ -931,7 +936,8 @@ def test_the_assessment_records_the_band_counts_and_test_settings_it_ran_under(
     record = read_assessment(exp["project"], answered["assessment_id"])
 
     count, reserved = record.criterion.count, record.criterion.reserved_region
-    assert count is not None and reserved is not None
+    assert count is not None
+    assert reserved is not None
     assert (reserved.k_cal, reserved.k_test) == (2, 3)
     assert count.equivalence_z == EQUIVALENCE_Z
     assert (
@@ -1202,12 +1208,15 @@ def test_a_band_record_states_the_frame_its_forward_ran_on_and_the_band_it_score
             assert record.cap == detection_cap(
                 execution.density, frame[0] * frame[1]
             )
-            assert record.frame_count <= record.cap and record.region == region
+            assert record.frame_count <= record.cap
+            assert record.region == region
             for row in record.dt + record.gt:
                 x, y, w, h = row["bbox"]
                 assert (
                     region[0] <= x + w / 2 < region[2]
-                    and region[1] <= y + h / 2 < region[3]
+                )
+                assert (
+                    region[1] <= y + h / 2 < region[3]
                 )
 
 
@@ -1377,7 +1386,8 @@ def _build_attribute_scoped_experiment(
     recorded_scope = run_resolution(
         experiment_id, project=tmp_path
     ).data.recorded_scope
-    assert recorded_scope.subject and recorded_scope.attributes
+    assert recorded_scope.subject
+    assert recorded_scope.attributes
 
     registry_over(
         root,

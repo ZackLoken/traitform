@@ -39,7 +39,8 @@ def test_refuses_a_run_naming_no_project_and_plants_no_store(
     )
 
     assert result.returncode == 2, result.stdout
-    assert "no project" in result.stderr and "--project" in result.stderr
+    assert "no project" in result.stderr
+    assert "--project" in result.stderr
     assert not (cwd / ".traitform").exists()
 
 

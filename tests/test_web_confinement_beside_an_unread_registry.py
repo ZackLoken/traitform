@@ -235,7 +235,8 @@ def test_a_refused_entry_after_a_valid_one_leaves_none_of_its_projects_roots(
     """
     key = dataset_registry_key(arranged.damaged)
     stored = traitform_store.read(key)
-    assert isinstance(stored, list) and len(stored) == 1, stored
+    assert isinstance(stored, list), stored
+    assert len(stored) == 1, stored
     traitform_store.replace(
         key, [*stored, {"id": "zz-escape", "path": "../escape"}]
     )

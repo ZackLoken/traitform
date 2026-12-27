@@ -802,7 +802,8 @@ def test_a_selection_whose_samples_lie_under_no_one_root_refuses_at_its_readers(
         assert isinstance(served, dict), served
         assert served["valid"] is False, served
         issues = served["issues"]
-        assert isinstance(issues, list) and expected in issues, served
+        assert isinstance(issues, list), served
+        assert expected in issues, served
         answer = expected
     elif door == "doctor":
         found = _answered(bound)
@@ -845,7 +846,8 @@ def test_an_assessments_reference_records_the_id_its_root_is_registered_under(
 
     identity = read_dataset_identity(root)
     assert identity is not None
-    assert isinstance(assessed, dict) and "error" not in assessed, assessed
+    assert isinstance(assessed, dict), assessed
+    assert "error" not in assessed, assessed
     reference = assessed["reference"]
     assert isinstance(reference, dict), reference
     assert reference["dataset_id"] == identity.id
@@ -1016,7 +1018,8 @@ def test_an_iou_match_operationalization_is_proposed_only_with_its_jitter_and_ma
 
     with pytest.raises(UnauthoredFieldError) as refused:
         confirm_count_trait(tmp_path, localization="iou_match")
-    assert "iou_jitter_px" in str(refused.value) and "iou_margin" in str(
+    assert "iou_jitter_px" in str(refused.value)
+    assert "iou_margin" in str(
         refused.value
     )
     assert QUESTIONS["iou_jitter_px"] in str(refused.value)
@@ -1072,10 +1075,8 @@ def test_a_delivery_under_another_revision_than_the_assessments_refuses_naming_b
     )
 
     assert "error" in delivered, delivered
-    assert (
-        "revision 1" in delivered["error"]
-        and "revision 2" in delivered["error"]
-    ), delivered
+    assert "revision 1" in delivered["error"], delivered
+    assert "revision 2" in delivered["error"], delivered
     assert not out_csv.exists()
 
 
@@ -1131,7 +1132,8 @@ def test_one_producer_clears_the_gate_and_a_series_of_two_refuses(
             revision=revision,
             result=nothing,
         )
-    assert chain.bucket in str(refused.value) and second in str(refused.value)
+    assert chain.bucket in str(refused.value)
+    assert second in str(refused.value)
 
 
 def test_an_assessment_whose_retained_reference_is_gone_answers_for_nothing(

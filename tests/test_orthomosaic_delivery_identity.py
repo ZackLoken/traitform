@@ -144,7 +144,8 @@ def test_the_raster_it_was_produced_on_passes_the_identity_check_and_meets_the_g
     _write_geo_raster(raster_path)
     bucket = _produced_bucket(tmp_path, raster_path)
     recorded = read_bucket(tmp_path / "ds", bucket).raster_identity
-    assert recorded is not None and recorded.pixel_checksum
+    assert recorded is not None
+    assert recorded.pixel_checksum
     assert recorded.geotransform is not None
     assert recorded.geotransform["tiepoint_native_x"] == TIEPOINT_NATIVE_X
 

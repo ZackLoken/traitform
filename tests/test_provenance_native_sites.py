@@ -117,4 +117,5 @@ def test_the_read_path_states_no_provenance_a_record_does_not_carry() -> None:
         Annotation(subject="bud", geometry=BBox(1, 2, 3, 4))
     )
 
-    assert d.created_by is None and d.accepted_by is None
+    assert d.created_by is None
+    assert d.accepted_by is None

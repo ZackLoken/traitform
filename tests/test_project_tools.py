@@ -83,7 +83,9 @@ def test_register_dataset_writes_identity_and_registers(
 
     res = register_dataset(tmp_path, str(src), crop="currant", actor=None)
     assert "error" not in res
-    assert res["crop"] == "currant" and res["id"] and res["fingerprint"]
+    assert res["crop"] == "currant"
+    assert res["id"]
+    assert res["fingerprint"]
 
     # dataset.json holds {crop, id, fingerprint}.
     ident = json.loads((src / "dataset.json").read_text())
@@ -165,7 +167,8 @@ def test_initialize_project(tmp_path: Path) -> None:
     assert (tmp_path / ".traitform").is_dir()
     assert (tmp_path / ".traitform" / "artifacts").is_dir()
     assert (tmp_path / ".traitform" / "models").is_dir()
-    assert result["display_name"] == "Test project" and result["id"]
+    assert result["display_name"] == "Test project"
+    assert result["id"]
 
 
 def test_inspect_project(tmp_path: Path) -> None:
@@ -582,7 +585,8 @@ def test_import_project_admits_a_bundle_holding_a_registered_run_checkpoint(
 
     assert "error" not in imported, imported
     restored = observe(experiment_dir(exp_id, project=dest)).checkpoint
-    assert restored is not None and Path(restored.path).is_file()
+    assert restored is not None
+    assert Path(restored.path).is_file()
     assert exp_id in {
         m.entry.name for m in ModelRegistry(str(dest)).list_models()
     }
@@ -974,7 +978,8 @@ def test_an_undecodable_identity_document_refuses_rather_than_minting_a_fresh_id
 
     refused = register_dataset(tmp_path, str(src), crop="currant", actor=None)
 
-    assert "error" in refused and "dataset.json" in refused["error"]
+    assert "error" in refused
+    assert "dataset.json" in refused["error"]
     assert (
         src / "dataset.json"
     ).read_bytes() == truncated  # nothing written over it
@@ -1045,11 +1050,13 @@ def test_initialize_project_refuses_unstated_invariances_and_one_unstated_invari
     one_unstated = {k: v for k, v in answers.items() if k != "scale"}
 
     unstated = called_through_the_server("initialize_project", stated)
-    assert "validation error" in unstated and "invariances" in unstated
+    assert "validation error" in unstated
+    assert "invariances" in unstated
     missing = called_through_the_server(
         "initialize_project", {**stated, "invariances": one_unstated}
     )
-    assert "validation error" in missing and "scale" in missing
+    assert "validation error" in missing
+    assert "scale" in missing
     assert not (tmp_path / "stated").exists()
 
     admitted = called_through_the_server(
@@ -1108,7 +1115,8 @@ def test_initialize_project_refuses_a_rotation_angle_outside_its_range_by_type(
 
     error = called_through_the_server("initialize_project", arguments)
 
-    assert "rotation" in error and refusal in error, error
+    assert "rotation" in error, error
+    assert refusal in error, error
     assert not project.exists()
 
 
@@ -1128,7 +1136,8 @@ def test_initialize_project_refuses_different_invariances_than_the_ones_already_
         actor=None,
     )
 
-    assert "error" in result and "invariances" in result["error"]
+    assert "error" in result
+    assert "invariances" in result["error"]
     assert read_record(tmp_path).invariances == INVARIANCES
 
 

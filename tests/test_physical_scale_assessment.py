@@ -598,5 +598,6 @@ def test_a_scale_over_a_root_never_registered_refuses_naming_it_and_writes_nothi
     scaled = called_through_the_server(
         "calibrate_physical_scale", arguments, bound=bound
     )
-    assert isinstance(scaled, dict) and "error" not in scaled, scaled
+    assert isinstance(scaled, dict), scaled
+    assert "error" not in scaled, scaled
     assert left_written(tmp_path, root) != registered

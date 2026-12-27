@@ -140,7 +140,8 @@ def test_launched_run_records_the_datasets_identity_in_its_run_record(
     registered = register_dataset(
         tmp_path, str(ds_root), crop="currant", actor=None
     )
-    assert registered["id"] and registered["fingerprint"]
+    assert registered["id"]
+    assert registered["fingerprint"]
 
     res = training_tools_launch(
         tmp_path, _detection_config(tmp_path, images_dir)
@@ -180,7 +181,9 @@ def test_launch_records_what_the_smoke_contract_checked(
     assert record["issues"] == []
     assert (
         isinstance(record["gradient_magnitudes"], dict)
-        and record["gradient_magnitudes"]
+    )
+    assert (
+        record["gradient_magnitudes"]
     )
 
 
@@ -269,7 +272,8 @@ def test_launch_with_overfit_check_over_a_diverging_model_records_each_non_finit
     assert report is not None
     assert report.issue == "loss became non-finite during overfitting"
     assert report.passed is False
-    assert None in report.losses and report.final is None
+    assert None in report.losses
+    assert report.final is None
     assert report.final == report.losses[-1]
     assert isinstance(report.initial, float), report
     assert report.initial == report.losses[0]

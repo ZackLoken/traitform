@@ -62,7 +62,8 @@ def test_archive_project_carries_a_registered_checkpoint_outside_models(
     without = archive_project(
         project, ZipBundle(output_path=str(tmp_path / "without.zip"))
     )
-    assert "error" not in without and without["checkpoints_excluded"] == 1
+    assert "error" not in without
+    assert without["checkpoints_excluded"] == 1
     with zipfile.ZipFile(tmp_path / "without.zip") as zf:
         assert "weights/m.pt" not in zf.namelist()
 

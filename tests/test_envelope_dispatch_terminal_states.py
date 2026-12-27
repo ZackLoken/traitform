@@ -149,7 +149,8 @@ def test_a_deliverable_the_verified_reader_refuses_ends_the_run_failed(
 
     final = observe(run_dir).final
     assert ctx.run.status == "failed"
-    assert final.state == "failed" and final.status_error
+    assert final.state == "failed"
+    assert final.status_error
     assert final.checkpoint is None
     assert _completed(run_dir) is None
     assert [r["status"] for r in audit_rows(tmp_path, "training_run")] == [

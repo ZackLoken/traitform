@@ -332,7 +332,8 @@ def test_a_malformed_registry_refuses_the_fingerprint_and_an_absent_one_admits_i
 
     ts.delete_blob(path)
     without = dataset_fingerprint(tmp_path)
-    assert without is not None and without != with_registry
+    assert without is not None
+    assert without != with_registry
 
 
 def test_bespoke_dataset_has_no_fingerprint(tmp_path: Path) -> None:

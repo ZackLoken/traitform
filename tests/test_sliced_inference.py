@@ -338,7 +338,8 @@ def test_a_five_band_slice_reaches_the_model_with_every_band(
 def _mask_extents(record: DetectionPass) -> list[tuple]:
     extents = []
     for d in record.detections:
-        assert d.mask is not None and len(d.mask) == 1
+        assert d.mask is not None
+        assert len(d.mask) == 1
         xs, ys = d.mask[0][0::2], d.mask[0][1::2]
         extents.append((min(xs), min(ys), max(xs), max(ys)))
     return sorted(extents)
@@ -437,7 +438,8 @@ def test_masks_are_cut_at_the_stated_threshold_the_record_names(
         return [repr(d.mask) for d in record.detections]
 
     assert len(set(rings(kept))) == len(BLOBS)
-    assert len(set(rings(cut))) == 1 and not set(rings(cut)) & set(rings(kept))
+    assert len(set(rings(cut))) == 1
+    assert not set(rings(cut)) & set(rings(kept))
     assert (
         at_zero.execution.mask_cut,
         at_zero.execution.sources["mask_binarize"],
@@ -737,7 +739,8 @@ def test_a_preparation_runs_nothing_and_its_pass_merges_at_the_threshold_it_reso
             device="cpu",
             tile_batch_size=2,
         )
-        assert isinstance(prep, Preparation) and not hasattr(prep, "predict")
+        assert isinstance(prep, Preparation)
+        assert not hasattr(prep, "predict")
         assert not any(isinstance(v, Pass) for v in vars(prep).values())
         return prep
 
@@ -812,7 +815,8 @@ def test_the_dry_run_reports_the_record_the_bucket_keeps(
         actor=None,
     )
 
-    assert "error" not in dry and "error" not in real, (dry, real)
+    assert "error" not in dry, (dry, real)
+    assert "error" not in real, (dry, real)
     assert dry["execution"] == EXECUTION_RECORD.dump_python(
         read_bucket(real["dataset_root"], "sliced").execution, mode="json"
     )
@@ -964,7 +968,8 @@ def test_an_assessed_tiled_pass_and_its_bucket_run_one_merge(
 
     execution = assessment["execution"]
     assert execution["sources"]["cross_tile_nms"] == "explicit"
-    assert reference_passes > 0 and len(merged_at) > reference_passes
+    assert reference_passes > 0
+    assert len(merged_at) > reference_passes
     assert set(merged_at) == {execution["cross_tile_nms"]}
     assert (
         EXECUTION_RECORD.dump_python(

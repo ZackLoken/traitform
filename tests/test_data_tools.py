@@ -619,7 +619,8 @@ def test_draw_splits_refuses_an_incomplete_band_group_before_writing(
     )
 
     assert "error" in result
-    assert "plotA" in result["error"] and "R" in result["error"]
+    assert "plotA" in result["error"]
+    assert "R" in result["error"]
     assert not ts.exists(selection_key(out))
 
 
@@ -1183,7 +1184,8 @@ def test_draw_splits_refuses_to_write_a_selection_with_no_subject(
         calibration_ratio=0.125,
         holdout_ratio=0.125,
     )
-    assert "error" in result and "subject" in result["error"]
+    assert "error" in result
+    assert "subject" in result["error"]
     assert not ts.exists(selection_key(out))
 
 
@@ -1613,7 +1615,8 @@ def test_read_selection_refuses_one_group_on_two_sides(tmp_path: Path) -> None:
     _write_one_sample_selection(tmp_path, out)
     document, samples = _stored_selection(out)
     ground_truth, source = samples[0]["ground_truth"], samples[0]["source"]
-    assert isinstance(ground_truth, dict) and isinstance(source, str)
+    assert isinstance(ground_truth, dict)
+    assert isinstance(source, str)
     ts.replace(
         selection_key(out),
         {

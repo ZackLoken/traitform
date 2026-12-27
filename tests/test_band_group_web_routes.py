@@ -419,11 +419,16 @@ def test_inference_worker_predicts_on_the_correctly_decoded_grouped_capture(
     _worker(job)
 
     assert job.state.status == "completed", job.state
-    assert job.done == 1 and job.total == 1
+    assert job.done == 1
+    assert job.total == 1
     assert (
         len(seen) == 1
-        and isinstance(seen[0], BandGroupRef)
-        and seen[0].stem == "cap_001"
+    )
+    assert (
+        isinstance(seen[0], BandGroupRef)
+    )
+    assert (
+        seen[0].stem == "cap_001"
     )
     assert read_bucket(tmp_path, "out").documents == {
         "cap_001": "cap_001.bandgroup"

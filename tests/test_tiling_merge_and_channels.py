@@ -97,7 +97,10 @@ def test_tiled_detection_reads_multiband_and_keeps_boxes_on_their_pixels(
                 int(y1) : int(torch.ceil(torch.tensor(y2))),
                 int(x1) : int(torch.ceil(torch.tensor(x2))),
             ]
-            assert region.numel() and float(region.max()) > 0.5, (
+            assert region.numel(), (
+                "the box does not sit on the bright patch: tile and labels are in different frames"
+            )
+            assert float(region.max()) > 0.5, (
                 "the box does not sit on the bright patch: tile and labels are in different frames"
             )
 
@@ -238,4 +241,5 @@ def test_tiled_detection_handles_channel_first_rasters(tmp_path: Path) -> None:
         assert tile.shape == (5, 16, 16)
         for x1, y1, x2, y2 in target["boxes"].tolist():
             region = tile[:, int(y1) : int(y2) + 1, int(x1) : int(x2) + 1]
-            assert region.numel() and float(region.max()) > 0.5
+            assert region.numel()
+            assert float(region.max()) > 0.5

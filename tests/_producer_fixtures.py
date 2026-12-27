@@ -188,7 +188,8 @@ def ingested_unregistered(root: Path, raw: Path) -> Path:
     from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
 
     ingested = ingest_images(root, source=str(raw), actor=None)
-    assert isinstance(ingested, IngestManifest) and ingested.copied, ingested
+    assert isinstance(ingested, IngestManifest), ingested
+    assert ingested.copied, ingested
     return image_dir(root, UNDATED_BUCKET)
 
 
@@ -897,7 +898,8 @@ def staged_box(project: Path, image: Path, box: list[float]) -> str:
             }
         ],
     )
-    assert isinstance(staged, StagedShapes) and staged.bucket, staged
+    assert isinstance(staged, StagedShapes), staged
+    assert staged.bucket, staged
     return staged.bucket
 
 

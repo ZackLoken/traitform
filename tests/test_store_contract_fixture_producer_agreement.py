@@ -146,11 +146,16 @@ def test_a_selection_record_carries_each_sample_s_own_source_label_group_and_sid
 
     assert (
         "members" not in fresh
-        and "splits" not in fresh
-        and "date" not in fresh
+    )
+    assert (
+        "splits" not in fresh
+    )
+    assert (
+        "date" not in fresh
     )
     samples = fresh["samples"]
-    assert isinstance(samples, list) and isinstance(samples[0], dict)
+    assert isinstance(samples, list)
+    assert isinstance(samples[0], dict)
     assert set(samples[0]) >= {
         "member",
         "source",

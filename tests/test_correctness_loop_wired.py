@@ -409,7 +409,10 @@ def test_preflight_smokes_an_untiled_run_of_mixed_frames_on_a_real_batch(
     r = preflight_config(tmp_path, cfg, smoke=True)
     assert r["valid"] is True, r["issues"]
     assert (
-        r["smoke"]["batch_source"] == "dataset" and r["smoke"]["dims"] is None
+        r["smoke"]["batch_source"] == "dataset"
+    )
+    assert (
+        r["smoke"]["dims"] is None
     )
 
 
@@ -966,7 +969,8 @@ def test_ctx_check_contract_drives_the_model_at_a_dims_override(
     report = ctx.check_contract(model, dims={**resolved, "img_size": (16, 16)})
 
     assert report["ok"], report["issues"]
-    assert model.frames and set(model.frames) == {(16, 16)}
+    assert model.frames
+    assert set(model.frames) == {(16, 16)}
 
 
 def test_ctx_overfit_check_repeats_its_losses_at_its_seed_whatever_the_ambient_state(

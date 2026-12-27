@@ -92,7 +92,8 @@ def test_a_confirmation_of_a_trait_the_project_lacks_answers_its_refusal_as_text
     assert resp.status_code == 400
     detail = resp.json()["detail"]
     assert isinstance(detail, str)
-    assert "'unicorn'" in detail and "bud_opening" in detail
+    assert "'unicorn'" in detail
+    assert "bud_opening" in detail
 
 
 def test_opening_a_project_whose_gui_snapshot_is_refused_answers_its_readers_issues(

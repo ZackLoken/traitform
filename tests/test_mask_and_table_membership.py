@@ -192,7 +192,8 @@ def test_a_bound_semantic_seg_run_trains_over_exactly_its_selections_samples(
     )
     assert sorted(val_ds.stems) == sorted(s.location for s in drawn.on("val"))
     held_out = {s.location for s in drawn.on("calibration")}
-    assert held_out and not held_out & set(train_ds.stems + val_ds.stems)
+    assert held_out
+    assert not held_out & set(train_ds.stems + val_ds.stems)
     assert partition_side(partition, "train") == sorted(
         s.member for s in drawn.on("train")
     )
@@ -217,7 +218,8 @@ def test_a_bound_classification_run_trains_over_exactly_its_selections_samples(
     )
     assert sorted(val_ds.stems) == sorted(s.location for s in drawn.on("val"))
     held_out = {s.location for s in drawn.on("calibration")}
-    assert held_out and not held_out & set(train_ds.stems + val_ds.stems)
+    assert held_out
+    assert not held_out & set(train_ds.stems + val_ds.stems)
     assert {s.ground_truth for s in partition.samples} == {str(csv_path)}
 
 
@@ -671,7 +673,8 @@ def test_a_mask_edited_after_the_run_refuses_the_freeze_by_name(
 
     result = freeze_selection(tmp_path, "exp-mask-moved", actor=None)
 
-    assert "error" in result and "changed since" in result["error"]
+    assert "error" in result
+    assert "changed since" in result["error"]
     assert STEMS[0] in result["error"]
 
 
@@ -719,7 +722,8 @@ def test_a_stated_class_count_refuses_on_the_run_path_whatever_its_value(
         tmp_path, "semantic_seg", DataSpec.model_validate(base)
     )
     assert val_ds is not None
-    assert resolved.num_classes == 3 and resolved.num_ranks is None
+    assert resolved.num_classes == 3
+    assert resolved.num_ranks is None
 
 
 def test_a_table_run_stating_a_count_refuses(tmp_path: Path) -> None:
@@ -942,8 +946,10 @@ def test_the_bound_and_drawn_mask_routes_record_one_directory_the_same_way(
         Path(truth).parent
         for truth, _digest, _source in (*bound.values(), *drawn.values())
     } == {masks_dir}
+    assert bound
+    assert drawn
     # The bound run holds out a calibration side the drawn one trains on.
-    assert bound and drawn and set(bound) <= set(drawn)
+    assert set(bound) <= set(drawn)
     assert {member: bound[member] for member in bound} == {
         member: drawn[member] for member in bound
     }

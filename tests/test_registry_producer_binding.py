@@ -29,7 +29,8 @@ def test_two_runs_each_produce_only_their_own_weights(tmp_path: Path) -> None:
         finished_run(tmp_path, experiment_id="exp-rail11-next")
     ).checkpoint
 
-    assert first is not None and second is not None
+    assert first is not None
+    assert second is not None
     assert first.sha256 != second.sha256
     for checkpoint, run in (
         (first, "exp-rail11-base"),
@@ -96,7 +97,8 @@ def test_a_replacements_registry_event_names_the_superseded_entry(
     replace = [
         e for e in events if "superseded_name" in e.get("arguments", {})
     ]
-    assert len(replace) == 1 and replace[0]["tool"] == "model_registered"
+    assert len(replace) == 1
+    assert replace[0]["tool"] == "model_registered"
     arguments = replace[0]["arguments"]
     assert isinstance(arguments, dict)
     assert arguments["superseded_name"] == "m"

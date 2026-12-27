@@ -39,7 +39,8 @@ def test_both_readers_refuse_a_selection_whose_database_will_not_open(
         with pytest.raises(ts.ReadRefusedError) as strict:
             read_selection(out, project=tmp_path)
 
-    assert selection is None and refused is not None
+    assert selection is None
+    assert refused is not None
     assert refused.where == selection_place(out)
     assert "could not complete this store's identity check" in str(refused)
     assert strict.value.served == refused

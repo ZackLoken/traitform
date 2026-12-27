@@ -77,7 +77,8 @@ def _scene(project: Path) -> tuple[Path, dict, BoundProject]:
 
 def _refusal(answer: object) -> str:
     """Return the error value a tool answered, asserting it answered one rather than raised."""
-    assert isinstance(answer, dict) and set(answer) == {"error"}, answer
+    assert isinstance(answer, dict), answer
+    assert set(answer) == {"error"}, answer
     return answer["error"]
 
 
@@ -100,7 +101,8 @@ def test_an_absent_canopy_document_is_refused_with_the_advice_to_author_it(
 
     error = _refusal(called_through_the_server(TOOL, arguments, bound=bound))
 
-    assert "'canopy'" in error and f"'{raster_path.stem}'" in error
+    assert "'canopy'" in error
+    assert f"'{raster_path.stem}'" in error
     assert "author the canopy boundaries" in error
     assert "do not read" not in error
     assert "Pass default=" not in error
@@ -118,7 +120,8 @@ def test_a_canopy_document_that_does_not_decode_is_refused_with_the_stores_sente
 
     error = _refusal(called_through_the_server(TOOL, arguments, bound=bound))
 
-    assert "could not be read" in error and sentence in error
+    assert "could not be read" in error
+    assert sentence in error
     assert "author" not in error
     assert not (tmp_path / "counts.csv").exists()
 
@@ -136,7 +139,8 @@ def test_a_canopy_document_the_reader_refuses_is_refused_with_the_readers_senten
 
     error = _refusal(called_through_the_server(TOOL, arguments, bound=bound))
 
-    assert "could not be read" in error and sentence in error
+    assert "could not be read" in error
+    assert sentence in error
     assert "author" not in error
     assert not (tmp_path / "counts.csv").exists()
 
@@ -178,7 +182,8 @@ def test_an_intact_canopy_document_delivers_through_the_server(
 
     answer = acknowledged(tmp_path, deliver)
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     assert (tmp_path / "counts.csv").exists()
 
 
@@ -210,6 +215,7 @@ def test_the_count_route_refuses_an_undecodable_canopy_document_with_the_stores_
 
     assert resp.status_code == 400, resp.text[:300]
     message = DeliveryRefusal.model_validate(resp.json()["detail"]).message
-    assert "could not be read" in message and sentence in message
+    assert "could not be read" in message
+    assert sentence in message
     assert "author" not in message
     assert client.get("/api/results/delivery-events").json()["records"] == []

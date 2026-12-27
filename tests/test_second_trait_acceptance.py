@@ -145,7 +145,8 @@ def test_currant_bloom_measurement_carries_its_own_milestone_columns(
 
     assert resp.status_code == 200, resp.text[:300]
     out = resp.json()
-    assert out["curves"] and out["milestones"]
+    assert out["curves"]
+    assert out["milestones"]
     for onset in out["milestones"]:
         assert list(onset["milestones"]) == [
             f"{p}per" for p in ("05", "50", "95")
@@ -168,7 +169,8 @@ def test_currant_bloom_export_csv_delivers_its_own_schema(
 
     assert resp.status_code == 200, resp.text[:300]
     header = resp.text.splitlines()[0].split(",")
-    assert "bloom_05per_date" in header and "bloom_95per_date" in header
+    assert "bloom_05per_date" in header
+    assert "bloom_95per_date" in header
     assert not any(c.startswith("bud_") for c in header)
 
 

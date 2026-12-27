@@ -75,7 +75,8 @@ def test_derive_cross_tile_nms_dense_cluster_exceeds_sparse() -> None:
     sparse = [[(0, 0, 20, 20), (16, 0, 20, 20), (32, 0, 20, 20)]]
     t_dense = derive_cross_tile_nms(_regions(dense))
     t_sparse = derive_cross_tile_nms(_regions(sparse))
-    assert t_dense is not None and t_sparse is not None
+    assert t_dense is not None
+    assert t_sparse is not None
     assert t_dense > t_sparse
     # p99 of the neighbor-IoU tail + margin, at either density.
     assert t_dense == pytest.approx(0.6667 + 0.05, abs=1e-2)
@@ -141,7 +142,8 @@ def test_derive_localization_tolerance_frac_tight_spacing_stays_tighter_than_loo
     loose = [[(0, 0, 20, 20), (100, 0, 20, 20), (200, 0, 20, 20)]]
     t_tight = derive_localization_tolerance_frac(tight)
     t_loose = derive_localization_tolerance_frac(loose)
-    assert t_tight is not None and t_loose is not None
+    assert t_tight is not None
+    assert t_loose is not None
     assert t_tight < t_loose
     # half the p10 nn-dist over char_size (20): 10 -> 0.25, 100 -> 2.5.
     assert t_tight == pytest.approx(0.25)
@@ -231,7 +233,8 @@ def test_derive_sliver_frac_wide_spread_lower_than_tight_spread() -> None:
     wide = list(np.linspace(10, 90, 20))
     f_tight = derive_sliver_frac(tight)
     f_wide = derive_sliver_frac(wide)
-    assert f_tight is not None and f_wide is not None
+    assert f_tight is not None
+    assert f_wide is not None
     assert f_wide < f_tight
     assert f_wide == pytest.approx(0.36, abs=1e-2)
     assert f_tight == pytest.approx(0.96, abs=1e-2)
@@ -327,7 +330,8 @@ def test_derive_iou_match_threshold_scales_with_object_size() -> None:
     # Larger characteristic size -> higher achievable IoU under the same jitter -> higher threshold.
     small = derive_iou_match_threshold([[(0, 0, 60, 60)]], **JITTER)
     large = derive_iou_match_threshold([[(0, 0, 300, 300)]], **JITTER)
-    assert small is not None and large is not None
+    assert small is not None
+    assert large is not None
     assert large > small
 
 

@@ -74,7 +74,8 @@ def ended(client: TestClient, job_id: str) -> dict:
     from traitform_web.routes.annotate import PriorityQueueJob, _pq_registry
 
     job = _pq_registry.get(job_id)
-    assert job is not None and job.thread is not None, job_id
+    assert job is not None, job_id
+    assert job.thread is not None, job_id
     job.thread.join(timeout=60)
     body = client.get(f"/api/annotate/queue/{job_id}").json()
     state = PriorityQueueJob.model_validate(body).state

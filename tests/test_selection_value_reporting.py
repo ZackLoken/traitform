@@ -252,7 +252,8 @@ def test_a_run_selecting_on_a_metric_its_task_does_not_produce_fails_naming_both
     assert run.status == "failed"
     assert "'f1'" in run.status_error
     assert "'val_f1'" in run.status_error
-    assert "val_loss" in run.status_error and "val_mae" in run.status_error
+    assert "val_loss" in run.status_error
+    assert "val_mae" in run.status_error
 
 
 def test_a_loss_selected_run_with_no_validation_loader_still_completes_and_selects_its_lowest_loss(

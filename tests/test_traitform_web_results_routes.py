@@ -819,9 +819,12 @@ def test_export_count_csv_refuses_an_acknowledgment_from_no_browser_or_with_a_bl
 
     assert (
         bare.status_code == 403
-        and "cannot record one" in bare.json()["detail"]
     )
-    assert blank.status_code == 400 and "reason" in blank.json()["detail"]
+    assert (
+        "cannot record one" in bare.json()["detail"]
+    )
+    assert blank.status_code == 400
+    assert "reason" in blank.json()["detail"]
     assert "an acknowledgment states why" in blank.json()["detail"]
 
 
@@ -1003,7 +1006,8 @@ def test_an_unassessed_raster_bucket_delivers_under_acknowledgment_with_its_regi
     assert reported.shipped.kind == "acknowledged", reported
     assert reported.shipped.acknowledgment.acknowledged_by == "user:breeder"
     rows = {r["plant_id"]: r for r in _rows(resp.text)}
-    assert rows["plot0"]["value"] == "1" and rows["plot3"]["value"] == "0"
+    assert rows["plot0"]["value"] == "1"
+    assert rows["plot3"]["value"] == "0"
     assert {r["validated"] for r in rows.values()} == {"False"}
     (served,) = client.get("/api/results/delivery-events").json()["records"]
     assert served["event"]["door"] == "results.export_count_csv"

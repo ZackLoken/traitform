@@ -308,7 +308,9 @@ def sampled_band_ranges(
     fraction = covered / float(src.width * src.height)
     # sample_windows always returns at least one window for a raster with positive dimensions,
     # so the loop above ran at least once.
-    assert lows is not None and highs is not None and reservoir is not None
+    assert lows is not None
+    assert highs is not None
+    assert reservoir is not None
     return SampledBandRanges(
         ranges=[
             BandRange(float(lo), float(hi)) for lo, hi in zip(lows, highs)

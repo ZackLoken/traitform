@@ -546,7 +546,8 @@ def test_a_delivery_tool_answers_the_fields_of_the_event_it_wrote(
 
     answer = called_through_the_server(tool, arguments, bound=bound)
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     (event,) = (
         e
         for e in read_delivery_events(bound.root)
@@ -583,7 +584,8 @@ def test_a_mapped_delivery_through_either_door_discloses_no_plant_csv_list(
 
     answer = called_through_the_server(tool, arguments, bound=bound)
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     (event,) = read_delivery_events(bound.root)
     disclosure = event.model_dump(mode="json")["plant_mapping"]
     assert disclosure["captures_unverified"] == []
@@ -608,7 +610,8 @@ def test_a_per_image_counts_answer_leaves_its_bucket_to_the_event(
 
     answer = called_through_the_server(tool, arguments, bound=bound)
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     assert {"dataset_root", "bucket"}.isdisjoint(answer), answer
     (event,) = (
         e
@@ -651,7 +654,8 @@ def test_a_general_door_delivery_states_the_mappings_attribution_once(
 
     answer = called_through_the_server(tool, arguments, bound=bound)
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     (event,) = read_delivery_events(bound.root)
     assert event.plant_mapping is not None
     rows = csv_rows(Path(arguments["output_path"]))
@@ -695,7 +699,9 @@ def test_a_completed_crossing_delivery_writes_the_gates_finding_for_every_bucket
     assert record.population == ["PLANT_A", "PLANT_B"]
     assert (
         record.plant_mapping is not None
-        and record.plant_mapping.name == series.mapping_name
+    )
+    assert (
+        record.plant_mapping.name == series.mapping_name
     )
 
 

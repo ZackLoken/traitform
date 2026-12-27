@@ -122,7 +122,8 @@ def test_a_bucket_counting_another_subject_refuses_and_its_own_subject_is_admitt
     refused = _deliver(tmp_path, tmp_path / "ds", other)
     reached = _deliver(tmp_path, tmp_path / "ds", own)
 
-    assert fx.COUNT_SUBJECT in refused["error"] and "leaf" in refused["error"]
+    assert fx.COUNT_SUBJECT in refused["error"]
+    assert "leaf" in refused["error"]
     assert "no assessment answers" in reached["error"]
 
 

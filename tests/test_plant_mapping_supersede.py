@@ -321,7 +321,8 @@ def test_a_rebuild_over_a_refused_delivery_event_answers_the_event_readers_sente
     assert resp.status_code == 400
     detail = resp.json()["detail"]
     assert "errors.pydantic.dev" not in detail
-    assert event.event_id in detail and "produced_at" in detail
+    assert event.event_id in detail
+    assert "produced_at" in detail
     assert detail == str(refused.value)
 
 

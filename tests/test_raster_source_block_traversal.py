@@ -89,9 +89,8 @@ def test_a_traversal_whose_windows_straddle_tile_boundaries_reassembles_the_rast
     returns the pixels the fixture array holds and ``tifffile.imread`` decodes.
     """
     path, arr = multi_tile_raster
-    assert _STEP_X % _TILE and _STEP_Y % _TILE, (
-        "the pass must not be aligned to the tile grid"
-    )
+    assert _STEP_X % _TILE, "the pass must not be aligned to the tile grid"
+    assert _STEP_Y % _TILE, "the pass must not be aligned to the tile grid"
 
     rows = []
     with open_raster(path, 3) as src:
@@ -129,7 +128,10 @@ def test_an_interior_window_of_a_multi_tile_raster_is_its_own_pixels(
     with open_raster(path, 3) as src:
         window = src.read_window(y0, y1, x0, x1)
 
-    assert x0 % _TILE and y0 % _TILE and x1 % _TILE and y1 % _TILE
+    assert x0 % _TILE
+    assert y0 % _TILE
+    assert x1 % _TILE
+    assert y1 % _TILE
     assert window.shape == (y1 - y0, x1 - x0, 3)
     assert np.array_equal(window, arr[y0:y1, x0:x1])
 

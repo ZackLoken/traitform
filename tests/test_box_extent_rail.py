@@ -670,4 +670,5 @@ def test_stage_proposals_refuses_a_shape_stating_no_subject_by_its_index(
     )
 
     assert result.get("error", "").startswith(f"{shape} 0: "), result
-    assert "subject" in result["error"] and "Field required" in result["error"]
+    assert "subject" in result["error"]
+    assert "Field required" in result["error"]

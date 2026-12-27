@@ -287,7 +287,8 @@ def test_a_decision_or_a_completion_mark_by_no_person_does_not_read(
     stored = ts.read(image_label_key(image))
     assert isinstance(stored, dict)
     marks = stored[json_io.COMPLETION_KEY]
-    assert isinstance(marks, dict) and isinstance(marks["bud"], list)
+    assert isinstance(marks, dict)
+    assert isinstance(marks["bud"], list)
     (mark,) = marks["bud"]
     assert isinstance(mark, dict)
     assert _stored(tmp_path, image).marks["bud"][0].by == mark["by"]
@@ -522,7 +523,8 @@ def test_an_accepted_proposal_answers_the_annotation_it_resolved_to(
             decide=Decisions(bucket=bucket, verdicts={0: "accepted"})
         ),
     )
-    assert paired == {0: 1} and len(paired_doc.annotations) == 3
+    assert paired == {0: 1}
+    assert len(paired_doc.annotations) == 3
 
     other = write_image(images / "b.jpg", (WIDTH, HEIGHT))
     other_bucket = staged_box(tmp_path, other, BOX)
@@ -534,7 +536,8 @@ def test_an_accepted_proposal_answers_the_annotation_it_resolved_to(
             decide=Decisions(bucket=other_bucket, verdicts={0: "accepted"})
         ),
     )
-    assert appended == {0: 1} and len(appended_doc.annotations) == 2
+    assert appended == {0: 1}
+    assert len(appended_doc.annotations) == 2
 
 
 def test_the_save_route_answers_the_annotation_an_accepted_proposal_resolved_to(
@@ -867,7 +870,8 @@ def test_the_queue_refuses_a_label_document_that_will_not_read_by_name(
     ts.replace(image_label_key(image), {"annotations": {}})
 
     refused = _prepare_queue_sources(str(images), "bud")
-    assert isinstance(refused, dict) and "annotations" in refused["error"]
+    assert isinstance(refused, dict)
+    assert "annotations" in refused["error"]
 
 
 def test_the_proposals_payload_carries_what_the_editor_reads_and_no_more(
@@ -1317,4 +1321,5 @@ def test_propose_annotations_refuses_an_unnamed_proposer_and_runs_a_dotted_one(
         engine="tests.test_label_document_gestures:DottedProposer",
         actor=None,
     )
-    assert proposed.staging_id is not None and len(proposed.candidates) == 1
+    assert proposed.staging_id is not None
+    assert len(proposed.candidates) == 1

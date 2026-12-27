@@ -206,7 +206,8 @@ def test_an_entry_stating_only_the_orthomosaic_count_is_proposed_with_no_plant_a
         bound, traits.PER_PLANT_COUNT_AGGREGATE, value_keys=["count"]
     )
 
-    assert isinstance(admitted, dict) and "error" not in admitted, admitted
+    assert isinstance(admitted, dict), admitted
+    assert "error" not in admitted, admitted
     assert (
         admitted["number"],
         admitted["entry"]["plant_aggregation"],
@@ -244,7 +245,8 @@ def test_an_orthomosaic_count_names_no_value_keys(bound: BoundProject) -> None:
     admitted = _proposed(bound, KIND)
 
     assert "delivered_value_keys must be empty" in str(refused), refused
-    assert isinstance(admitted, dict) and "error" not in admitted, admitted
+    assert isinstance(admitted, dict), admitted
+    assert "error" not in admitted, admitted
     assert (
         admitted["entry"]["operationalizations"][KIND]["delivered_value_keys"]
         == []
@@ -386,9 +388,8 @@ def test_a_unit_declared_phenotype_counted_on_a_mosaic_refuses_for_its_unit(
     refused = _tool(tmp_path, _nearest(tmp_path), phenotype="bark_thickness")
 
     error = refused.get("error", "")
-    assert "units='mm'" in error and "implies no physical unit" in error, (
-        refused
-    )
+    assert "units='mm'" in error, refused
+    assert "implies no physical unit" in error, refused
     assert not (tmp_path / "counts.csv").exists()
 
 
@@ -485,7 +486,8 @@ def test_the_two_per_plant_doors_write_their_shared_columns_and_provenance_alike
     answered = called_through_the_server(
         tool, arguments, bound=binding_for(tmp_path)
     )
-    assert isinstance(answered, dict) and "error" not in answered, answered
+    assert isinstance(answered, dict), answered
+    assert "error" not in answered, answered
     raster_path = (
         image_dir(tmp_path / "mosaic_ds", UNDATED_BUCKET) / "mosaic.tif"
     )

@@ -1063,7 +1063,8 @@ def test_a_trials_combined_point_is_admitted_as_the_launch_door_admits_it(
         sweep, "refused", {"training_source": None, "stages": None}
     )
     final = observe(refused).final
-    assert final is not None and final.state == "failed"
+    assert final is not None
+    assert final.state == "failed"
     assert final.status_error is not None
     assert "['stages'] unstated" in final.status_error
     assert read_run(refused).resolved is None
@@ -1325,7 +1326,8 @@ def test_run_hpo_trial_reports_each_epoch_and_its_result_is_the_best_of_them(
     _trial({"optimizer.head_lr": 3e-4}, reported.append, base, tmp_path)
     assert reported == [50.0, 40.0, 30.0]
     outcome = _sweep_outcome(tmp_path)
-    assert outcome.kind == "finite_best" and outcome.best_value == 30.0
+    assert outcome.kind == "finite_best"
+    assert outcome.best_value == 30.0
 
 
 @pytest.mark.parametrize(
@@ -1425,7 +1427,8 @@ def test_run_hpo_trial_result_is_the_highest_value_for_a_higher_is_better_metric
     _trial({"optimizer.head_lr": 3e-4}, reported.append, base, tmp_path)
     assert reported == [0.5, 0.9, 0.6]
     outcome = _sweep_outcome(tmp_path)
-    assert outcome.kind == "finite_best" and outcome.best_value == 0.9
+    assert outcome.kind == "finite_best"
+    assert outcome.best_value == 0.9
 
 
 def test_a_failed_trial_never_outranks_a_real_one_under_a_maximize_direction(
@@ -1757,7 +1760,8 @@ def test_an_ordinary_launch_config_reaches_preflight_admitted_with_no_issue(
 
     assert result == {"error": "Invalid config", "issues": ["stub"]}
     [(spec, issues)] = seen
-    assert spec is not None and issues == []
+    assert spec is not None
+    assert issues == []
 
 
 _CHOICE_SPACE = {
@@ -2055,7 +2059,8 @@ def test_the_launch_doors_judge_each_augmentation_by_the_invariance_the_project_
     assert len(named) == len(refused), issues
     for fact, issue in zip(refused, named, strict=True):
         assert repr(next(iter(transforms))) in issue, issue
-        assert repr(fact) in issue and "initialize_project" in issue, issue
+        assert repr(fact) in issue, issue
+        assert "initialize_project" in issue, issue
         assert f"({getattr(stated, fact)!r})" in issue, issue
 
 

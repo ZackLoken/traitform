@@ -114,7 +114,8 @@ def test_a_rare_class_is_not_granted_the_dense_class_density_as_its_tolerance() 
     assert "count_bias_exceeds_tolerance" not in failures
     assert rare_tolerance < evidence.scope_equivalence()[1] / 10
     assert rare["count_bias_mean_present"] > rare_tolerance
-    assert rare_passed is False and evidence.scope_equivalence("1")[0] is True
+    assert rare_passed is False
+    assert evidence.scope_equivalence("1")[0] is True
     assert "count_bias_exceeds_tolerance_per_class" in failures
 
 

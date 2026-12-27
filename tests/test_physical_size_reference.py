@@ -141,7 +141,8 @@ def _measured(bucket: Bucket, assessment: dict, value_key: str) -> list[float]:
         key = bucket.document_key(stem)
         assert key is not None, stem
         document = read_label_document(key)
-        assert document.width is not None and document.height is not None
+        assert document.width is not None
+        assert document.height is not None
         (detection,) = detection_annotations(document.annotations)
         (mask,) = instance_masks(
             [detection.geometry], (document.width, document.height)

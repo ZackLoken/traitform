@@ -160,8 +160,10 @@ def test_detection_dataset_box_lands_on_object(tmp_path: Path) -> None:
         f"box ({x1},{y1},{x2},{y2}) does not cover the marker (red_frac={inside:.2f})"
     )
     # And the box is where the upright marker is (±2px for JPEG/int rounding).
-    assert abs(x1 - MARKER[0]) <= 2 and abs(y1 - MARKER[1]) <= 2
-    assert abs(x2 - MARKER[2]) <= 2 and abs(y2 - MARKER[3]) <= 2
+    assert abs(x1 - MARKER[0]) <= 2
+    assert abs(y1 - MARKER[1]) <= 2
+    assert abs(x2 - MARKER[2]) <= 2
+    assert abs(y2 - MARKER[3]) <= 2
 
 
 # --------------------------------------------------------------------------

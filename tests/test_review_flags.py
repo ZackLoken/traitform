@@ -67,7 +67,8 @@ def test_a_flag_on_an_annotation_is_recorded_with_who_and_when(
         "user:breeder",
         ON_BOX,
     )
-    assert flag.open and flag.at
+    assert flag.open
+    assert flag.at
     assert flags_of(flags_record([flag]), "2026-02-11/a") == [flag]
 
 
@@ -262,7 +263,8 @@ def test_removing_the_flagged_annotation_resolves_its_flag_and_no_other(
         True,
         "user:second",
     )
-    assert second.open and whole.open
+    assert second.open
+    assert whole.open
 
 
 def test_moving_a_flagged_annotation_off_its_flag_resolves_it_as_removed(
@@ -294,7 +296,8 @@ def test_moving_a_flagged_annotation_off_its_flag_resolves_it_as_removed(
         labels=[{"subject": "bud", "bbox": [0.0, 0.0, 10.0, 10.0]}],
     )
     resolution = _flags(image)[0].resolution
-    assert resolution is not None and resolution.removed
+    assert resolution is not None
+    assert resolution.removed
 
 
 def test_the_editor_reads_the_flags_at_load_and_after_a_save(
@@ -326,7 +329,8 @@ def test_the_editor_reads_the_flags_at_load_and_after_a_save(
     )
     assert saved.status_code == 200, saved.text
     (flag,) = saved.json()["document"]["flags"]
-    assert flag["request"]["text"] == "open?" and flag["resolution"] is None
+    assert flag["request"]["text"] == "open?"
+    assert flag["resolution"] is None
 
     loaded = client.get(
         "/api/annotate/labels", params={"image_path": str(image)}

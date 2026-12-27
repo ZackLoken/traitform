@@ -171,7 +171,8 @@ def test_a_run_scores_under_the_trait_revision_its_launch_resolved(
     assert recorded is not None
     assert recorded.trait_revision == superseding.number - 1
     assert ctx.default_train().status == "completed"
-    assert handed and all(trait == launched for trait in handed)
+    assert handed
+    assert all(trait == launched for trait in handed)
 
 
 @pytest.mark.usefixtures("seed_bud_trait_spec")
@@ -334,5 +335,6 @@ def test_a_bespoke_loop_logs_a_batch_row_and_neither_sink_takes_the_other_s_stam
     )
     (epoch,) = epoch_rows(rows)
     logged = epoch.model_dump()
-    assert logged["train_loss"] == 0.4 and "batch_loss" not in logged
+    assert logged["train_loss"] == 0.4
+    assert "batch_loss" not in logged
     assert hook_calls == [1]

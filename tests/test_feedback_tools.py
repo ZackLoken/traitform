@@ -748,7 +748,8 @@ def test_the_review_queue_marks_the_runs_frozen_calibration_side_after_the_selec
     )
 
     document = stored_selection_document(drawn, tmp_path)
-    assert isinstance(document, dict) and isinstance(document["samples"], list)
+    assert isinstance(document, dict)
+    assert isinstance(document["samples"], list)
     for sample in document["samples"]:
         assert isinstance(sample, dict)
         if sample["side"] in REFERENCE_SIDES:
@@ -992,7 +993,8 @@ def test_prioritize_review_queue_a_bound_run_never_marks_another_dates_calibrati
     drawn = _draw_flat(tmp_path, root, manifest_dir, seed=3)
     bound_stems = _reference_stems(drawn, UNDATED_BUCKET)
     other_stems = _reference_stems(drawn, dated)
-    assert bound_stems and other_stems
+    assert bound_stems
+    assert other_stems
     leaked = other_stems - bound_stems
     assert leaked  # a stem calibration-only under the other date; the case that must not leak
 

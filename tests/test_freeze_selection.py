@@ -142,12 +142,15 @@ def test_freeze_selection_round_trips_through_a_real_bind(
     assert selection_dir == str(root / "splits" / "frozen-exp-src")
     assert (
         "reference sides are empty" in result["note"]
-        and "refuse" in result["note"]
+    )
+    assert (
+        "refuse" in result["note"]
     )
 
     frozen = read_selection(selection_dir, project=tmp_path)
     assert frozen.counts()["calibration"] == frozen.counts()["holdout"] == 0
-    assert frozen.counts()["train"] and frozen.counts()["val"]
+    assert frozen.counts()["train"]
+    assert frozen.counts()["val"]
     # The draw the run made, as its own split stated it.
     assert frozen.ratios == pytest.approx({"train": 0.85, "val": 0.15})
     assert (frozen.stratify_foreground, frozen.rationale) == (True, RATIONALE)
@@ -166,7 +169,8 @@ def test_freeze_selection_round_trips_through_a_real_bind(
     resolution = resolve_run(
         second, staged_sources(second, tmp_path).layout, project=tmp_path
     )
-    assert len(resolution.train_ds) > 0 and len(resolution.val_ds) > 0
+    assert len(resolution.train_ds) > 0
+    assert len(resolution.val_ds) > 0
 
 
 def test_freeze_selection_names_the_sources_the_run_read_not_the_launch_input(
@@ -371,7 +375,8 @@ def test_freeze_selection_refuses_an_id_naming_no_run(tmp_path: Path) -> None:
     from traitform_mcp.tools.data_tools import freeze_selection
 
     result = freeze_selection(tmp_path, "exp-no-run", actor=None)
-    assert "error" in result and "no run directory" in result["error"]
+    assert "error" in result
+    assert "no run directory" in result["error"]
 
 
 def _bound_run(
@@ -463,7 +468,8 @@ def test_freeze_selection_refuses_a_spatial_split(tmp_path: Path) -> None:
     )
 
     result = freeze_selection(tmp_path, "exp-spatial", actor=None)
-    assert "error" in result and "spatial" in result["error"]
+    assert "error" in result
+    assert "spatial" in result["error"]
 
 
 def test_freeze_selection_refuses_a_member_whose_ground_truth_moved(
@@ -492,7 +498,8 @@ def test_freeze_selection_refuses_a_member_whose_ground_truth_moved(
     )
 
     result = freeze_selection(tmp_path, "exp-moved", actor=None)
-    assert "error" in result and "changed since" in result["error"]
+    assert "error" in result
+    assert "changed since" in result["error"]
     assert "'a'" in result["error"]
 
 
@@ -508,7 +515,8 @@ def test_freeze_selection_reads_a_members_removed_document_as_moved(
     ts.delete(label_key(root, DATES[0], "a"))
 
     result = freeze_selection(tmp_path, "exp-renamed", actor=None)
-    assert "error" in result and "changed since" in result["error"]
+    assert "error" in result
+    assert "changed since" in result["error"]
     assert "'a'" in result["error"]
 
 
@@ -532,7 +540,8 @@ def test_freeze_selection_reports_a_document_that_will_not_read_not_a_changed_on
     result = freeze_selection(tmp_path, "exp-unreadable", actor=None)
 
     error = result["error"]
-    assert "will not read" in error and "changed" not in error, error
+    assert "will not read" in error, error
+    assert "changed" not in error, error
     assert f"{key.store}{list(key.parts)} under {key.root}" in error, error
     assert "not the object a label document is" in error, error
     others = [
@@ -574,10 +583,12 @@ def test_freeze_selection_names_the_member_whose_database_will_not_open(
         result = freeze_selection(tmp_path, "exp-no-database", actor=None)
 
     error = result["error"]
-    assert "will not read" in error and "changed" not in error, error
+    assert "will not read" in error, error
+    assert "changed" not in error, error
     place = f"{first.ground_truth.store}{list(first.ground_truth.parts)}"
     assert f"{place} under {first.ground_truth.root}" in error, error
-    assert str(database) in error and "file is not a database" in error, error
+    assert str(database) in error, error
+    assert "file is not a database" in error, error
 
 
 def test_freeze_selection_refuses_an_empty_val_side(tmp_path: Path) -> None:
@@ -587,7 +598,8 @@ def test_freeze_selection_refuses_an_empty_val_side(tmp_path: Path) -> None:
     _real_drawn_experiment(tmp_path, root, "exp-no-val", val_ratio=0.0)
 
     result = freeze_selection(tmp_path, "exp-no-val", actor=None)
-    assert "error" in result and "validation" in result["error"]
+    assert "error" in result
+    assert "validation" in result["error"]
 
 
 def test_freeze_selection_refuses_a_resolved_scope_missing_its_attributes(
@@ -609,7 +621,8 @@ def test_freeze_selection_refuses_a_resolved_scope_missing_its_attributes(
     )
 
     result = freeze_selection(tmp_path, "exp-no-attributes", actor=None)
-    assert "error" in result and "records no attributes" in result["error"]
+    assert "error" in result
+    assert "records no attributes" in result["error"]
 
 
 def test_freeze_selection_refuses_labels_changed_since_the_run(
@@ -631,7 +644,8 @@ def test_freeze_selection_refuses_labels_changed_since_the_run(
     )
 
     result = freeze_selection(tmp_path, "exp-stale-labels", actor=None)
-    assert "error" in result and "changed" in result["error"]
+    assert "error" in result
+    assert "changed" in result["error"]
 
 
 def test_freeze_selection_refuses_when_a_selection_already_exists_at_the_output(
@@ -648,7 +662,8 @@ def test_freeze_selection_refuses_when_a_selection_already_exists_at_the_output(
     second = freeze_selection(
         tmp_path, "exp-second", output_path=first["selection_dir"], actor=None
     )
-    assert "error" in second and "already exists" in second["error"]
+    assert "error" in second
+    assert "already exists" in second["error"]
 
 
 @pytest.mark.parametrize(

@@ -95,7 +95,13 @@ def test_center_match_respects_tolerance() -> None:
     at0 = sweep["curve"][0]  # conf=0.0 is always the first (lowest) grid point
     assert at0["conf"] == pytest.approx(0.0)
     assert (
-        at0["tp"] == 0 and at0["fp"] == 1 and at0["fn"] == 1
+        at0["tp"] == 0
+    )
+    assert (
+        at0["fp"] == 1
+    )
+    assert (
+        at0["fn"] == 1
     )  # miss + false positive
 
 
@@ -349,4 +355,5 @@ def test_classification_metrics_per_class_and_bias() -> None:
     assert m["per_class"]["1"]["support"] == 4
     # over-predicting the open class inflates the open fraction: bias (6-4)/4 = +0.5
     assert m["count_bias"]["1"] == pytest.approx(0.5)
-    assert "accuracy" in m and "f1" in m  # existing keys preserved (additive)
+    assert "accuracy" in m
+    assert "f1" in m  # existing keys preserved (additive)

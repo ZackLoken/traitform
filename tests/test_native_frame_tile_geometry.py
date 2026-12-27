@@ -707,7 +707,13 @@ def test_delivery_grade_evaluation_admits_a_native_frame_basis_and_reproduces_th
         == TILE
     )
     assert (
-        persisted["tp"] == 4 and persisted["fp"] == 0 and persisted["fn"] == 0
+        persisted["tp"] == 4
+    )
+    assert (
+        persisted["fp"] == 0
+    )
+    assert (
+        persisted["fn"] == 0
     )
     for key in (
         "tp",
@@ -934,7 +940,8 @@ def test_a_stated_edge_contradicting_the_checkpoints_geometry_refuses_the_pass(
             tile_size=64,
             conf=0.0,
         )
-    assert "64" in str(exc_info.value) and recorded in str(exc_info.value)
+    assert "64" in str(exc_info.value)
+    assert recorded in str(exc_info.value)
 
 
 def test_a_stated_edge_matching_persisted_geometry_is_admitted_as_stated(

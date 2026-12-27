@@ -328,7 +328,8 @@ def test_a_key_error_answers_its_quoted_sentence_caused_by_it_and_logged_with_it
     )
 
     sentence = str(refused.value)
-    assert sentence[0] == sentence[-1] and sentence[0] in "'\""
+    assert sentence[0] == sentence[-1]
+    assert sentence[0] in "'\""
     assert str(answer) == (
         f"Error executing tool read_trait: TraitUnknownError: {sentence}"
     )
@@ -338,7 +339,8 @@ def test_a_key_error_answers_its_quoted_sentence_caused_by_it_and_logged_with_it
     assert cause.args == refused.value.args
     (logged,) = [r for r in caplog.records if r.name == "traitform_mcp.server"]
     assert logged.levelno == logging.ERROR
-    assert logged.exc_info is not None and logged.exc_info[1] is cause
+    assert logged.exc_info is not None
+    assert logged.exc_info[1] is cause
 
 
 def test_a_resource_error_and_a_protocol_error_pass_through_as_the_sdk_answers_them(

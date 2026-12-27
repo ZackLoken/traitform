@@ -145,7 +145,8 @@ def test_a_root_whose_identity_is_gone_takes_back_the_id_its_registry_entry_hold
         DatasetEntry(id=registered, path=stored_path(root, tmp_path))
     ]
     identity = read_dataset_identity(root)
-    assert identity is not None and identity.id == registered
+    assert identity is not None
+    assert identity.id == registered
 
 
 def test_a_copy_made_without_its_identity_takes_the_id_its_buckets_record(

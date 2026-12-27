@@ -57,7 +57,8 @@ def _derived(bound: BoundProject, config: dict, **ramp: object) -> JsonValue:
 
 def _completed(answer: JsonValue) -> dict:
     """Return ``answer``, asserting it is a range test's completed answer."""
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     return answer
 
 
@@ -138,7 +139,8 @@ def _refusal(answer: JsonValue, project: Path) -> str:
     """
     from traitform_mcp import experiments
 
-    assert isinstance(answer, dict) and "experiment_id" in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "experiment_id" in answer, answer
     observation = experiments.observe_run(
         experiments.experiment_dir(answer["experiment_id"], project=project)
     )
@@ -419,7 +421,8 @@ def test_a_preflight_whose_stage_freezes_otherwise_than_the_probe_is_refused(
 
     assert report["valid"] is False
     (issue,) = [i for i in report["issues"] if "stages[1]" in i]
-    assert "freeze_to=0" in issue and answer["experiment_id"] in issue, issue
+    assert "freeze_to=0" in issue, issue
+    assert answer["experiment_id"] in issue, issue
 
 
 def test_a_sweep_point_at_a_ratio_unlike_the_ramped_one_is_refused(
@@ -624,7 +627,8 @@ def test_a_config_naming_its_own_training_loop_is_refused(
     config["model_source"]["source_files"].append(BESPOKE_MODELS)
     answer = _derived(bound, config, **RAMP)
 
-    assert isinstance(answer, dict) and "training_source" in answer["error"]
+    assert isinstance(answer, dict)
+    assert "training_source" in answer["error"]
     assert experiments.run_dirs(project) == []
 
 

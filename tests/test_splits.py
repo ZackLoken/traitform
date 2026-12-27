@@ -103,7 +103,8 @@ def test_group_split_foreground_stratification() -> None:
     def has_fg(ss: list[str]) -> bool:
         return any(counts[s] > 0 for s in ss)
 
-    assert has_fg(parts["train"]) and has_fg(parts["val"])
+    assert has_fg(parts["train"])
+    assert has_fg(parts["val"])
 
 
 def test_group_split_refuses_a_member_with_no_measured_count() -> None:
@@ -165,8 +166,12 @@ def test_refuse_insufficient_foreground_groups_names_the_sides_and_the_shortfall
     message = str(exc_info.value)
     assert (
         "train=1" in message
-        and "val=1" in message
-        and "calibration=2" in message
+    )
+    assert (
+        "val=1" in message
+    )
+    assert (
+        "calibration=2" in message
     )
     assert "2 foreground group" in message
 
@@ -202,7 +207,8 @@ def test_group_split_with_no_foreground_balances_by_tile_count() -> None:
         splits={"train": 0.7, "val": 0.3},
         seed=5,
     )
-    assert parts["train"] and parts["val"]
+    assert parts["train"]
+    assert parts["val"]
 
 
 # --- resolve_group_key_fn ---
@@ -286,7 +292,8 @@ def test_spatial_strip_split_no_tile_shared_and_buffer_respected() -> None:
     )
     by_name = _kept_tiles(split)
     train, val = by_name["train"], by_name["val"]
-    assert train and val
+    assert train
+    assert val
     for tx0, ty0, tx1, ty1 in train:
         for vx0, vy0, vx1, vy1 in val:
             gap_x = max(vx0 - tx1, tx0 - vx1, 0)

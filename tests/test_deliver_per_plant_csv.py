@@ -288,7 +288,8 @@ def test_a_delivered_date_the_mapping_does_not_cover_refuses(
     )
 
     assert isinstance(res, dict), res
-    assert "does not cover" in res["error"] and uncovered in res["error"]
+    assert "does not cover" in res["error"]
+    assert uncovered in res["error"]
     assert (
         "ingest any of those dates' captures the dataset lacks, rebuild the mapping to cover "
         "them, or drop those buckets"
@@ -346,7 +347,8 @@ def test_a_delivered_plant_the_mapping_never_assigned_refuses_by_name(
         plant_mapping="valley",
     )
 
-    assert "GHOST" in res["error"] and "'P1'" not in res["error"]
+    assert "GHOST" in res["error"]
+    assert "'P1'" not in res["error"]
     assert not (tmp_path / "o.csv").exists()
 
 
@@ -538,7 +540,8 @@ def test_a_registered_plant_csv_gone_or_rewritten_refuses_the_delivery_naming_it
         plant_mapping="valley",
     )
 
-    assert phrase in res["error"] and str(plant_csv) in res["error"], res
+    assert phrase in res["error"], res
+    assert str(plant_csv) in res["error"], res
     assert not (tmp_path / "o.csv").exists()
 
 
@@ -797,7 +800,8 @@ def test_each_row_is_the_aggregate_of_the_images_the_mapping_assigned_its_plant(
 
     answer = _delivered(tmp_path, arguments)
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     build = load_mapping(tmp_path, "valley")
     assert build is not None
     of_plant = {
@@ -1035,7 +1039,8 @@ def test_the_next_step_of_a_result_on_a_date_not_delivered_leads_to_a_delivery(
         _arguments_over(tmp_path, dataset_root, buckets, _rows(*READ)),
     )
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     assert len(read_delivery_events(tmp_path)) == 1
     assert set(_by_plant(tmp_path)) == {"P1", "P2"}
 
@@ -1370,7 +1375,8 @@ def test_the_door_admits_exactly_the_images_read_images_returns(
     assert sorted(re.findall(IMAGE_NAME, refused["error"])) == sorted(
         f"{d}/{s}" for d, s in outside
     )
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     assert set(_by_plant(tmp_path)) == set(plants)
     assert len(read_delivery_events(tmp_path)) == 1
 
@@ -1404,7 +1410,8 @@ def test_the_two_refusals_of_an_unread_image_state_one_cause(
         ),
     )
 
-    assert isinstance(by_image, dict) and isinstance(by_plant, dict)
+    assert isinstance(by_image, dict)
+    assert isinstance(by_plant, dict)
     assert UNREAD in by_image["error"], by_image
     assert NO_READ_IMAGE in by_plant["error"], by_plant
     assert UNREAD_CAUSE in by_image["error"], by_image
@@ -1444,7 +1451,8 @@ def test_an_image_the_delivery_did_not_read_is_disclosed_rather_than_demanded(
 
     answer = _delivered(tmp_path, arguments)
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     (event,) = read_delivery_events(tmp_path)
     assert event.plant_mapping is not None
     assert disclosed in event.plant_mapping.captures_unverified
@@ -1519,7 +1527,8 @@ def test_an_image_yielding_no_value_counts_as_an_image_and_not_toward_the_statis
         ),
     )
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     p1 = _by_plant(tmp_path)["P1"]
     assert (p1["n_images"], float(p1["value"])) == ("3", 8.5)
 
@@ -1552,7 +1561,8 @@ def test_a_sub_population_leaving_out_a_plant_with_no_value_delivers_without_its
     assert (
         "plant(s) 'P2' carry no 'stem_count' observation" in refused["error"]
     ), refused
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     assert list(_by_plant(tmp_path)) == ["P1"]
 
 
@@ -1875,7 +1885,8 @@ def test_a_build_with_no_dates_stated_leaves_out_a_date_holding_no_image(
 
     built = _built_through_the_server(tmp_path, dataset_root, registry)
 
-    assert isinstance(built, dict) and "dates_without_images" in built, built
+    assert isinstance(built, dict), built
+    assert "dates_without_images" in built, built
     assert built["dates_without_images"] == [EMPTY]
     assert list(built["per_date"]) == [FIRST, SECOND]
 
@@ -1902,7 +1913,8 @@ def test_a_build_with_no_dates_stated_refuses_a_date_whose_band_group_manifest_w
 
     built = _built_through_the_server(tmp_path, dataset_root, registry)
 
-    assert isinstance(built, dict) and set(built) == {"error"}, built
+    assert isinstance(built, dict), built
+    assert set(built) == {"error"}, built
     assert str(manifest) in str(built["error"])
 
 
@@ -1989,11 +2001,13 @@ def test_a_result_on_a_date_emptied_by_a_stated_date_meets_the_not_covered_step(
         },
         bound=binding_for(tmp_path),
     )
-    assert isinstance(moved, dict) and moved["date"] == stated, moved
+    assert isinstance(moved, dict), moved
+    assert moved["date"] == stated, moved
 
     rebuilt = _built_through_the_server(tmp_path, dataset_root, registry)
 
-    assert isinstance(rebuilt, dict) and "dates_without_images" in rebuilt
+    assert isinstance(rebuilt, dict)
+    assert "dates_without_images" in rebuilt
     assert rebuilt["dates_without_images"] == [emptied], rebuilt
     assert emptied not in rebuilt["per_date"], rebuilt
     refused = _called(
@@ -2066,5 +2080,6 @@ def test_the_next_step_of_a_result_on_a_date_with_no_capture_leads_to_a_delivery
         tmp_path, _arguments_over(tmp_path, dataset_root, buckets, rows)
     )
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     assert len(read_delivery_events(tmp_path)) == 1

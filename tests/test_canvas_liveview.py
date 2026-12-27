@@ -207,7 +207,10 @@ def test_a_push_naming_no_one_is_refused_before_anything_is_written(
         )
         assert r.status_code == 400, (name, r.text)
     assert (
-        _shapes_doc(opened_project) is None and _meta(opened_project) is None
+        _shapes_doc(opened_project) is None
+    )
+    assert (
+        _meta(opened_project) is None
     )
 
 
@@ -223,7 +226,10 @@ def test_a_push_stating_no_person_is_refused_before_anything_is_written(
 
     assert r.status_code == 422
     assert (
-        _shapes_doc(opened_project) is None and _meta(opened_project) is None
+        _shapes_doc(opened_project) is None
+    )
+    assert (
+        _meta(opened_project) is None
     )
 
 
@@ -279,7 +285,8 @@ def test_heartbeat_updates_meta_without_touching_geometry(
     r = client.post("/api/canvas/state", json=hb)
     assert r.status_code == 200, r.text
     meta = _meta(opened_project)
-    assert meta is not None and meta.viewport is not None
+    assert meta is not None
+    assert meta.viewport is not None
     assert meta.viewport.x == 40  # meta moved
     after = traitform_store.read_versioned(
         canvas_geometry_key(str(opened_project))

@@ -75,7 +75,8 @@ def test_a_pre_envelope_crash_whose_audit_line_is_refused_names_both_causes(
         worker.run_directory(run_dir)
 
     final = exp.observe_run(run_dir).final
-    assert final is not None and final.status_error is not None
+    assert final is not None
+    assert final.status_error is not None
     assert final.state == "failed"
     assert "dataset build exploded" in final.status_error
     assert "audit entry could not be written" in final.status_error

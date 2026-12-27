@@ -66,7 +66,9 @@ def test_view_gui_state_reads_what_the_backend_persisted_and_reopens(
     )
     assert (
         ctx["dataset"]["subject"] == "bud"
-        and ctx["dataset"]["date"] == "2026-02-11"
+    )
+    assert (
+        ctx["dataset"]["date"] == "2026-02-11"
     )
     assert ctx["active_tab"] == "annotate"
     in_view = ctx["dataset"]["images"][ctx["dataset"]["current_image_index"]]

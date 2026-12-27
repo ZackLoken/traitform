@@ -326,7 +326,8 @@ def test_best_model_lower_is_better_for_loss(tmp_path: Path) -> None:
     best, _ = best_model(
         models, "val_loss", direction="lower", include_unverified=True
     )
-    assert best is not None and best.entry.name == "lo"
+    assert best is not None
+    assert best.entry.name == "lo"
     # A metric no model has: None, cleanly distinguishable from "no models".
     none, _ = best_model(
         models,
@@ -354,7 +355,8 @@ def test_best_model_excludes_an_entry_with_no_metrics_from_ranking(
     best, _ = best_model(
         models, "val_loss", direction="lower", include_unverified=True
     )
-    assert best is not None and best.entry.name == "real"
+    assert best is not None
+    assert best.entry.name == "real"
 
 
 def test_a_completed_runs_metrics_come_from_its_best_checkpoint_not_its_last_epoch(
@@ -521,7 +523,8 @@ def test_a_bespoke_checkpoint_whose_metrics_the_registry_cannot_read_is_refused_
     run_dir = finished_run(tmp_path, training_source=body, **stated)
 
     final = observe(run_dir).final
-    assert final is not None and final.state == "failed", final
+    assert final is not None, final
+    assert final.state == "failed", final
     assert named in (final.status_error or "")
     assert not checkpoint_path(run_dir, "model_final").exists()
     assert registered_listing(tmp_path).models == []
@@ -642,4 +645,5 @@ def test_an_ordinary_registry_payload_is_still_registered(
         direction="higher",
         include_unverified=True,
     )
-    assert best is not None and best.facts.metrics["val_map50"] == 0.70
+    assert best is not None
+    assert best.facts.metrics["val_map50"] == 0.70

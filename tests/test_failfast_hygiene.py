@@ -29,7 +29,8 @@ def test_push_panel_event_reports_an_undelivered_event_as_not_ok(
 
     res = push_panel_event(bound, "annotate", Banner(text="load the labels"))
     assert res.kind == "not_posted", res
-    assert isinstance(res.reason, str) and "pytest" in res.reason
+    assert isinstance(res.reason, str)
+    assert "pytest" in res.reason
 
 
 def test_uncertainty_scorer_averages_over_heads(tmp_path: Path) -> None:

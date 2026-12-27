@@ -353,7 +353,8 @@ def _open_hill_over_damaged_stats(
 def _without_first_sessions_person(key: Key, stored: dict) -> None:
     """Replace the record at ``key`` with ``stored`` less its first session's person."""
     sessions = stored["sessions"]
-    assert isinstance(sessions, list) and isinstance(sessions[0], dict)
+    assert isinstance(sessions, list)
+    assert isinstance(sessions[0], dict)
     traitform_store.replace(
         key,
         {
@@ -446,7 +447,8 @@ def test_an_open_whose_departing_lines_cannot_be_written_answers_the_audit_gap_w
     assert resp.status_code == 409, resp.text
     refusal = AuditGapRefusal.model_validate(resp.json()["detail"])
     opened = store.opened
-    assert opened is not None and opened.id == hill.id
+    assert opened is not None
+    assert opened.id == hill.id
     assert refusal.committed is True
     assert refusal.what == OpenAnswer(
         project=SnapshotProject.of(opened)
@@ -490,7 +492,8 @@ def test_an_open_while_the_departing_stats_record_is_held_answers_409_and_opens_
     assert "was busy: another holder kept its lock" in resp.json()["detail"]
     assert "nothing was written" not in resp.json()["detail"]
     opened = store.opened
-    assert opened is not None and opened.id == valley.id
+    assert opened is not None
+    assert opened.id == valley.id
     (session,) = _sessions(valley.root)
     assert (session.started, session.state) == (started, OpenSession())
 

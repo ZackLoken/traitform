@@ -297,4 +297,5 @@ def test_read_audit_log_refuses_a_since_bound_that_is_no_instant_or_date(
     refused = _read(bound, scope=str(dataset_root), since=value)
 
     assert isinstance(refused, str), refused
-    assert "validation error" in refused and "since" in refused
+    assert "validation error" in refused
+    assert "since" in refused

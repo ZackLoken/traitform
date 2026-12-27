@@ -282,10 +282,13 @@ def test_the_route_and_the_tool_build_one_mapping_with_one_audit_line_each(
         plant_mapping.record_digest(tool_record),
     ]
     assert own(route_arguments) == own(tool_arguments)
-    assert lines[0]["actor"] == "user:tester" and "actor" not in lines[1]
+    assert lines[0]["actor"] == "user:tester"
+    assert "actor" not in lines[1]
     assert (
         set(lines[0]) - {"actor"} <= AUDIT_ENTRY_KEYS
-        and set(lines[1]) <= AUDIT_ENTRY_KEYS
+    )
+    assert (
+        set(lines[1]) <= AUDIT_ENTRY_KEYS
     )
     assert "tester" not in json.dumps(
         {k: v for k, v in lines[0].items() if k != "actor"}
@@ -398,7 +401,8 @@ def test_a_mapping_or_registry_name_outside_the_segment_rule_refuses_at_its_key(
         "/api/results/plant_mapping/build",
         json={**payload, "name": "Bad_Name"},
     )
-    assert resp.status_code == 400 and "Bad_Name" in resp.json()["detail"]
+    assert resp.status_code == 400
+    assert "Bad_Name" in resp.json()["detail"]
     answer = build_plant_mapping(
         tmp_path,
         name="Bad_Name",

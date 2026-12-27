@@ -1088,7 +1088,8 @@ class TestPushPanelDataTool:
 
         monkeypatch.setenv("TRAITFORM_ALLOW_PANEL_EVENTS", "1")
         result = push_panel_event(bound, "training", Banner(text="epoch 1"))
-        assert result.kind == "not_posted" and result.reason
+        assert result.kind == "not_posted"
+        assert result.reason
 
     def test_the_server_refuses_a_name_outside_the_panels_and_admits_each_panel(
         self, bound: BoundProject
@@ -1438,7 +1439,8 @@ def test_post_panel_event_opt_in_bypasses_suppression(
     record_backend_port(bound.workspace, 1)  # nothing listens on port 1
     res = post_panel_event(bound, "annotate", _focus(mode="box"))
     assert res.kind == "not_taken", res
-    assert isinstance(res.reason, str) and "no backend answered" in res.reason
+    assert isinstance(res.reason, str)
+    assert "no backend answered" in res.reason
 
 
 def test_post_panel_event_answers_a_malformed_answer_as_an_error(
@@ -1518,7 +1520,8 @@ def test_post_panel_event_reads_a_detail_as_the_not_open_refusal_only_by_its_kin
         res = post_panel_event(bound, "annotate", _focus(mode="box"))
         thread.join(timeout=10)
 
-    assert res.kind == "not_taken" and res.reason == detail
+    assert res.kind == "not_taken"
+    assert res.reason == detail
 
 
 def test_post_panel_event_answers_the_delivery_and_the_backends_refusals(

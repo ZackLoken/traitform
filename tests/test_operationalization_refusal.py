@@ -80,8 +80,10 @@ def test_a_kind_the_confirmed_revision_does_not_state_refuses_and_names_the_prop
         "states no operationalization for a state_crossing_dates delivery"
         in message
     )
-    assert "propose_trait" in message and "Setup tab" in message
-    assert "bloom_05per_date" in message and "Date when 5%" in message
+    assert "propose_trait" in message
+    assert "Setup tab" in message
+    assert "bloom_05per_date" in message
+    assert "Date when 5%" in message
 
 
 def test_a_trait_with_no_confirmed_revision_refuses_and_names_who_confirms(
@@ -148,7 +150,8 @@ def test_a_bucket_not_counting_the_measured_subject_refuses(
 
     assert "stem" in str(
         excinfo.value
-    ) and "predictions/live/2026-03-04" in str(excinfo.value)
+    )
+    assert "predictions/live/2026-03-04" in str(excinfo.value)
 
 
 def test_a_registry_no_longer_declaring_the_positive_state_refuses_with_its_problem(
@@ -176,7 +179,10 @@ def test_a_registry_no_longer_declaring_the_positive_state_refuses_with_its_prob
         registry, "flower", fx.CROSSING_SPEC.positive_state
     )
     assert (
-        problem is not None and problem in excinfo.value.as_detail()["message"]
+        problem is not None
+    )
+    assert (
+        problem in excinfo.value.as_detail()["message"]
     )
 
 
@@ -204,7 +210,8 @@ def test_an_unconfirmed_trait_reports_that_rather_than_a_binding(
             value_key="not_covered",
         )
 
-    assert "is confirmed" in str(excinfo.value) and "not_covered" not in str(
+    assert "is confirmed" in str(excinfo.value)
+    assert "not_covered" not in str(
         excinfo.value
     )
 
@@ -482,7 +489,8 @@ def test_a_majority_at_the_fifty_percent_crossing_ships_that_crossing_as_its_col
     assert resp.status_code == 200, resp.text
     saved = SavedExport.model_validate_json(resp.headers[EXPORT_HEADER])
     rows = _rows(Path(saved.saved_path).read_text(encoding="utf-8"))
-    assert rows and all(
+    assert rows
+    assert all(
         row["bud_majority_date"] == row["bud_50per_date"] for row in rows
     )
     assert any(row["bud_50per_date"] != row["bud_95per_date"] for row in rows)
@@ -604,7 +612,8 @@ def test_the_count_tool_hands_back_no_counts_when_it_refuses(
     )
 
     assert "states no operationalization" in res["error"]
-    assert "image_count" not in res and "total_detections" not in res
+    assert "image_count" not in res
+    assert "total_detections" not in res
     assert not (tmp_path / "o.csv").exists()
 
 
@@ -624,7 +633,8 @@ def test_a_phenotype_no_confirmed_trait_delivers_refuses_and_names_the_proposing
         )
 
     assert "0 traits with a confirmed revision deliver" in str(excinfo.value)
-    assert "'nut'" in str(excinfo.value) and "cluster_nut_count" in str(
+    assert "'nut'" in str(excinfo.value)
+    assert "cluster_nut_count" in str(
         excinfo.value
     )
     assert "propose_trait" in str(excinfo.value)

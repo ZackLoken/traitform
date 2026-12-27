@@ -168,9 +168,8 @@ def build_overviews(
         stderr=subprocess.PIPE,
         text=True,
     )
-    assert child.stdout is not None and child.stderr is not None, (
-        "both were piped above"
-    )
+    assert child.stdout is not None, "both were piped above"
+    assert child.stderr is not None, "both were piped above"
     stated = child.stdout.readline()
     if not stated:
         child.wait()

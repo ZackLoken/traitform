@@ -129,7 +129,8 @@ def test_build_plant_mapping_wraps_build_and_persists(tmp_path: Path) -> None:
     assert isinstance(assignments, dict)
     assert list(assignments.keys()) == ["2026-02-11"]
     dated = assignments["2026-02-11"]
-    assert isinstance(dated, list) and isinstance(dated[0], dict)
+    assert isinstance(dated, list)
+    assert isinstance(dated[0], dict)
     assert Path(str(dated[0]["image"])).stem == "img1"
     assert "confidence" not in dated[0]
 
@@ -365,5 +366,8 @@ def test_a_missing_mapping_and_an_unknown_trait_each_refuse(
     assert "not found" in missing["error"]
     assert "error" in unknown
     assert (
-        not (tmp_path / "a.csv").exists() and not (tmp_path / "b.csv").exists()
+        not (tmp_path / "a.csv").exists()
+    )
+    assert (
+        not (tmp_path / "b.csv").exists()
     )

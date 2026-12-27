@@ -98,7 +98,8 @@ def test_run_inference_publishes_each_document_the_record_and_one_audit_line(
     assert key is not None
     data = traitform_store.read(key)
     assert isinstance(data, dict)
-    assert key.parts[-1] == "img" and "image" not in data
+    assert key.parts[-1] == "img"
+    assert "image" not in data
     document = read_predictions(key)
     assert (document.width, document.height) == (100, 100)
     (ann,) = document.annotations
@@ -461,7 +462,8 @@ def test_a_pass_under_a_root_never_registered_refuses_naming_it_and_writes_nothi
     register_dataset_at(tmp_path, root, crop=CROP)
     registered = left_written(tmp_path, root)
     answer = called_through_the_server("run_inference", arguments, bound=bound)
-    assert isinstance(answer, dict) and once_registered(answer), answer
+    assert isinstance(answer, dict), answer
+    assert once_registered(answer), answer
     assert (left_written(tmp_path, root) != registered) is writes
 
 

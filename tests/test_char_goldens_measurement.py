@@ -344,7 +344,8 @@ def test_golden_execution_record_of_an_untiled_pass_runs_at_what_it_states(
     )
     assert record.sources == {"conf": "explicit", "density": "derived"}
     assert record.rationale == RATIONALE
-    assert record.tile_size is None and record.cross_tile_nms is None
+    assert record.tile_size is None
+    assert record.cross_tile_nms is None
     with pytest.raises(ExecutionRefusedError, match="conf"):
         prepare(checkpoint, Stated(tile=False, rationale=RATIONALE)).runnable()
 

@@ -95,7 +95,8 @@ def test_a_model_that_really_learns_passes() -> None:
         device=torch.device("cpu"),
     )
     assert report.passed, report.issue
-    assert report.final is not None and report.initial is not None
+    assert report.final is not None
+    assert report.initial is not None
     assert report.final < report.initial
 
 
@@ -136,10 +137,12 @@ def test_an_all_frozen_model_reports_rather_than_raises() -> None:
         deterministic=False,
         device=torch.device("cpu"),
     )
-    assert report.issue is not None and "trains no parameter" in report.issue
+    assert report.issue is not None
+    assert "trains no parameter" in report.issue
     assert report.passed is False
     assert report.losses == []
-    assert report.initial is None and report.final is None
+    assert report.initial is None
+    assert report.final is None
 
 
 def _regressor_config(project: Path, **overrides: object) -> dict:

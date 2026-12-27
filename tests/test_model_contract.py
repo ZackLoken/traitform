@@ -190,7 +190,8 @@ def test_check_model_contract_records_per_parameter_gradient_magnitudes() -> (
     )
     assert report["ok"], report["issues"]
     mags = report["gradient_magnitudes"]
-    assert isinstance(mags, dict) and mags
+    assert isinstance(mags, dict)
+    assert mags
     named = dict(model.named_parameters())
     assert set(mags) <= set(
         named
@@ -323,6 +324,7 @@ def test_overfit_check_classification_passes() -> None:
         device=torch.device("cpu"),
     )
     assert report.passed, report.issue
-    assert report.final is not None and report.initial is not None
+    assert report.final is not None
+    assert report.initial is not None
     assert report.final < report.initial
     assert len(report.losses) == 25

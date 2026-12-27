@@ -51,7 +51,10 @@ def test_an_entry_delivering_a_vocabulary_phenotype_is_admitted_and_reads_back(
 
     spec = latest("leaf", tmp_path)
     assert (
-        spec.delivers == ("leaf_length",) and spec.localization == "iou_match"
+        spec.delivers == ("leaf_length",)
+    )
+    assert (
+        spec.localization == "iou_match"
     )
 
 

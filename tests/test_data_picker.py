@@ -644,7 +644,8 @@ def test_list_split_choices_offers_every_recorded_partition_with_the_bindings_ow
 
     elsewhere_entry = by_dir[str(elsewhere)]
     assert elsewhere_entry["check"] == ADMITTED
-    assert elsewhere_entry["train"] > 0 and elsewhere_entry["val"] > 0
+    assert elsewhere_entry["train"] > 0
+    assert elsewhere_entry["val"] > 0
 
     # A partition drawn for another subject is a real offer: choosing it drops the stated
     # scope, since a bound run reads its scope off the selection.
@@ -819,7 +820,8 @@ def test_the_as_recorded_row_of_a_trial_that_resolved_nothing_states_its_launch_
     assert isinstance(refusal, ts.Invalid)
     launch, *data = [issue.msg for issue in refusal.issues]
     assert any("Not found: data.images_dir" in msg for msg in data)
-    assert error is not None and launch == error
+    assert error is not None
+    assert launch == error
     assert (
         check.reason.where == f"the relaunch of run {trial.name} as recorded"
     )
@@ -1306,4 +1308,5 @@ def test_a_chosen_selection_binds_and_the_runs_own_resolved_record_names_it(
     )
 
     binding = observe_run(run_dir).record.resolution.partition.selection
-    assert binding is not None and binding.selection_dir == str(chosen)
+    assert binding is not None
+    assert binding.selection_dir == str(chosen)

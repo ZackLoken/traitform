@@ -207,7 +207,8 @@ def test_the_record_a_prediction_is_handed_governs_the_model_it_runs(
     p.predict([str(tmp_path / "frame.png")], execution=staged)
 
     model = p.predictor.model
-    assert model.score_thresh == 0.01 and model.detections_per_img == 5
+    assert model.score_thresh == 0.01
+    assert model.detections_per_img == 5
 
 
 def test_every_execution_door_takes_its_statement_with_no_default() -> None:

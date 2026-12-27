@@ -854,7 +854,8 @@ def test_assign_detections_to_plants_maps_near_and_leaves_far_unmapped(
     assert near.source == "nearest_neighbor"
     assert near.plant_id == "plot0"
     assert near.accession_name == "acc0"
-    assert near.distance_m is not None and near.distance_m < 1.0
+    assert near.distance_m is not None
+    assert near.distance_m < 1.0
 
     assert far.detection_index == 1
     assert far.source == "unmapped"

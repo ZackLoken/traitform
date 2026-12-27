@@ -130,7 +130,9 @@ def test_two_attributes_train_two_heads_publish_both_values_and_deliver(
         assert set(a.attributes) == {ATTRIBUTE, COLOR.name}, a
         assert (
             a.attributes[ATTRIBUTE] in VALUES
-            and a.attributes["color"] in COLOR.values
+        )
+        assert (
+            a.attributes["color"] in COLOR.values
         )
 
     assessed = assess_checkpoint(
@@ -232,7 +234,8 @@ def test_a_scope_with_no_attribute_writes_no_attribute_row(
     _p, results = predicted_over(
         tmp_path, checkpoint, str(images_dir), tile=False, conf=0.0
     )
-    assert results and all(r.detections for r in results), results
+    assert results, results
+    assert all(r.detections for r in results), results
     assert all(d.attributes == [] for r in results for d in r.detections)
 
     published = run_inference(
@@ -411,7 +414,8 @@ def test_a_built_detector_carries_one_head_per_attribute_in_declared_order(
     assert (model.score_thresh, model.detections_per_img) == (0.0, 5)
     ids = out["attributes"]
     assert ids.dtype == torch.int64
-    assert tuple(ids.shape) == (len(out["boxes"]), 2) and len(ids) == 5
+    assert tuple(ids.shape) == (len(out["boxes"]), 2)
+    assert len(ids) == 5
     assert ids[:, 0].tolist() == [2] * 5
     assert set(ids[:, 1].tolist()) <= {0, 1}
     assert ("masks" in out) == (builder == "build_bespoke_instance_seg")
@@ -445,7 +449,8 @@ def test_the_tiler_carries_exactly_the_per_box_keys_the_loader_names(
         "detection", images_dir, subject=SUBJECT, tiling=tiling
     )
     rows = [tiled[i][1] for i in range(len(tiled))]
-    assert rows and all(
+    assert rows
+    assert all(
         r["attributes"].tolist() == [[0, 1]] * len(r["boxes"]) for r in rows
     )
 

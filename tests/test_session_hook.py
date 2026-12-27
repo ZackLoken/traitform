@@ -147,7 +147,8 @@ def _reported(
 ) -> terminal_routes.SessionStartReport:
     """Return the report ``session``'s hook last made, as ``project``'s log records it."""
     recorded = terminal_routes.recorded_session(LAUNCH["provider"], project)
-    assert recorded is not None and recorded.session_id == session.id
+    assert recorded is not None
+    assert recorded.session_id == session.id
     assert recorded.report is not None
     return recorded.report
 
@@ -235,7 +236,8 @@ def test_a_session_for_no_project_is_told_to_report_once_it_has_one() -> None:
     assert told.kind == "told"
     for fact in POSTURE_FACTS:
         assert fact in told.text, fact
-    assert "hold" in told.text and "initialize_project" in told.text
+    assert "hold" in told.text
+    assert "initialize_project" in told.text
 
 
 @pytest.mark.parametrize("event", [_claude_start, _codex_start])

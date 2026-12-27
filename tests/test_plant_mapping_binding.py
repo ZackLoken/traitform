@@ -1192,7 +1192,8 @@ def test_a_supersede_whose_receipt_fails_answers_409_and_the_archive_still_loads
         tmp_path,
         plant_mapping.archived_mapping_name("valley", archived_digest),
     )
-    assert archived is not None and archived.record_sha256 == archived_digest
+    assert archived is not None
+    assert archived.record_sha256 == archived_digest
 
 
 def test_a_delivery_made_from_another_directory_names_the_projects_dataset(
@@ -2195,15 +2196,21 @@ def test_a_date_with_an_unreadable_image_a_raster_and_a_band_group_builds_and_de
     stamps_by_stem = {s.stem: s for s in _read_date_stamps(logical, DATES[0])}
     assert (
         stamps_by_stem["bad"].kind == "photo"
-        and stamps_by_stem["bad"].readable is False
+    )
+    assert (
+        stamps_by_stem["bad"].readable is False
     )
     assert (
         stamps_by_stem["raster"].kind == "npy"
-        and stamps_by_stem["raster"].readable is None
+    )
+    assert (
+        stamps_by_stem["raster"].readable is None
     )
     assert (
         stamps_by_stem["aux"].kind == "group"
-        and stamps_by_stem["aux"].readable is None
+    )
+    assert (
+        stamps_by_stem["aux"].readable is None
     )
 
     build_res = build_plant_mapping(
@@ -2315,7 +2322,8 @@ def test_two_spellings_of_one_project_share_one_receipt_scan(
 
     monkeypatch.setattr(ts, "read_log", spy)
     other = Path(f"{tmp_path}/../{tmp_path.name}")
-    assert str(other) != str(tmp_path) and ts.canonical_path(
+    assert str(other) != str(tmp_path)
+    assert ts.canonical_path(
         other
     ) == ts.canonical_path(tmp_path)
 
@@ -2351,4 +2359,5 @@ def test_a_build_leaves_one_row_its_receipt(
     rows = audit_rows(tmp_path)[before:]
     assert [row["tool"] for row in rows] == ["plant_mapping_built"], rows
     arguments = rows[0]["arguments"]
-    assert isinstance(arguments, dict) and arguments["name"] == "valley"
+    assert isinstance(arguments, dict)
+    assert arguments["name"] == "valley"

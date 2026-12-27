@@ -61,11 +61,13 @@ def test_a_metric_the_evaluator_does_not_report_refuses_at_the_smoke_as_at_the_f
 
     assert refused["valid"] is False
     (issue,) = _epoch_row_issues(refused)
-    assert "'objective'" in issue and "val_mIoU" in issue, issue
+    assert "'objective'" in issue, issue
+    assert "val_mIoU" in issue, issue
     assert passed["valid"] is True, passed["issues"]
 
     final = observe(worker_run(tmp_path, objective)).final
-    assert final is not None and final.state == "failed", final
+    assert final is not None, final
+    assert final.state == "failed", final
     assert issue == f"epoch row: {final.status_error}"
 
 
@@ -240,7 +242,8 @@ def test_a_body_delegating_to_the_default_trainer_is_read_at_its_first_epoch(
     assert any("ctx.default_train()" in w for w in report["warnings"]), report
 
     final = observe(worker_run(tmp_path, delegating)).final
-    assert final is not None and final.state == "failed", final
+    assert final is not None, final
+    assert final.state == "failed", final
     assert final.status_error is not None
     assert "'objective'" in final.status_error, final.status_error
     assert "is not in task 'semantic_seg'" in final.status_error
@@ -300,7 +303,8 @@ def test_a_run_with_no_validation_side_selects_on_the_loss_alone_at_the_smoke(
     passed = preflight_config(tmp_path, config, smoke=True)
 
     (issue,) = _epoch_row_issues(refused)
-    assert "'mIoU'" in issue and "no validation side" in issue, issue
+    assert "'mIoU'" in issue, issue
+    assert "no validation side" in issue, issue
     assert passed["valid"] is True, passed["issues"]
     assert passed["smoke"]["evaluation_not_run"] is not None
 

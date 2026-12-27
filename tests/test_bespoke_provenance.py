@@ -522,4 +522,5 @@ def test_a_completed_bespoke_runs_entry_carries_its_metrics_and_digest(
         if (m.entry.origin, m.entry.name) == ("run", "expB")
     ]
     assert listed.facts.metrics["val_loss"] == pytest.approx(0.3)
-    assert listed.entry.sha256 and len(listed.entry.sha256) == 64
+    assert listed.entry.sha256
+    assert len(listed.entry.sha256) == 64

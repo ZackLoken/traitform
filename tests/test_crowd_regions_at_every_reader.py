@@ -251,7 +251,8 @@ def test_a_crop_keeps_each_rows_crowd_flag_with_its_box(
     _img, cropped = crop(Image.new("RGB", (IMG, IMG)), target)
 
     assert len(cropped["boxes"]) == 1
-    assert cropped["iscrowd"].tolist() == [1] and cropped[
+    assert cropped["iscrowd"].tolist() == [1]
+    assert cropped[
         "labels"
     ].tolist() == [1]
 
@@ -321,9 +322,8 @@ def test_the_overfit_probe_drives_the_model_with_objects_only(
         steps=2,
     )
 
-    assert RecordingDetector.handed and all(
-        f == [0, 0] for f in RecordingDetector.handed
-    ), RecordingDetector.handed
+    assert RecordingDetector.handed, RecordingDetector.handed
+    assert all(f == [0, 0] for f in RecordingDetector.handed), RecordingDetector.handed
 
 
 def test_the_completion_digest_changes_with_the_crowd_flag(

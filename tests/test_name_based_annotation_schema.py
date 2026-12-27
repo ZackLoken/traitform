@@ -76,8 +76,12 @@ def test_geometryless_annotation_roundtrips_and_marks_image_annotated(
     back = saved_annotations(image)
     assert (
         len(back) == 1
-        and back[0].subject == "bud"
-        and back[0].geometry is None
+    )
+    assert (
+        back[0].subject == "bud"
+    )
+    assert (
+        back[0].geometry is None
     )
 
     # The image carries a subject annotation, so the admission counts it as annotated rather than
@@ -212,7 +216,8 @@ def test_save_annotations_refuses_missing_subject(
     res = save_annotations(
         bound, str(image), annotations=[{"bbox": [10, 10, 40, 40]}], actor=None
     )
-    assert "error" in res and "subject" in res["error"]
+    assert "error" in res
+    assert "subject" in res["error"]
     assert not traitform_store.exists(image_label_key(image))
 
     # A real subject still writes (the rail admits valid work).
@@ -222,7 +227,8 @@ def test_save_annotations_refuses_missing_subject(
         annotations=[{"subject": "bud", "bbox": [10, 10, 40, 40]}],
         actor=None,
     )
-    assert ok.get("count") == 1 and traitform_store.exists(
+    assert ok.get("count") == 1
+    assert traitform_store.exists(
         image_label_key(image)
     )
 
@@ -264,7 +270,8 @@ def test_save_annotations_prefers_points_over_bbox(
         [(10.0, 20.0), (110.0, 20.0), (110.0, 220.0)]
     ]
     stored = traitform_store.read(image_label_key(image))
-    assert isinstance(stored, dict) and isinstance(stored["annotations"], list)
+    assert isinstance(stored, dict)
+    assert isinstance(stored["annotations"], list)
     obj = stored["annotations"][0]
     assert isinstance(obj, dict)
     assert "segmentation" in obj  # written as a polygon

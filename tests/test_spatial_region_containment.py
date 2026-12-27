@@ -134,4 +134,5 @@ def test_a_spatial_runs_resolved_record_carries_no_drawn_seed(
 
     assert resolved.partition.seed is None
     manifest = resolved.partition.spatial
-    assert manifest is not None and "seed" not in manifest.model_dump()
+    assert manifest is not None
+    assert "seed" not in manifest.model_dump()

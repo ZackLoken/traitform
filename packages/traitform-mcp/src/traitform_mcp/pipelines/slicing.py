@@ -296,10 +296,8 @@ def cross_tile_merge(execution: Execution) -> PostprocessPredictions:
     """
     # SAHI's torchvision backend picks its device by writing CUDA_VISIBLE_DEVICES for the process.
     set_postprocess_backend("numpy")
-    assert (
-        execution.postprocess is not None
-        and execution.cross_tile_nms is not None
-    ), "a tiled record names its merge and the threshold it merges at"
+    assert execution.postprocess is not None, "a tiled record names its merge and the threshold it merges at"
+    assert execution.cross_tile_nms is not None, "a tiled record names its merge and the threshold it merges at"
     merge = cross_tile_merge_of(execution.postprocess)
     return POSTPROCESS_NAME_TO_CLASS[merge.sahi_type](
         match_threshold=execution.cross_tile_nms,
@@ -411,7 +409,8 @@ class TraitformDetectionModel(DetectionModel):
         import cv2
         import torch
 
-        assert shift_amount_list is not None and full_shape_list is not None
+        assert shift_amount_list is not None
+        assert full_shape_list is not None
         per_image: list[list[ObjectPrediction]] = []
         self.soft_masks = []
         for (out, ((sx, sy), h, w)), shift, full in zip(

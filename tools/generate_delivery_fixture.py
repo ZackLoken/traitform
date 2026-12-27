@@ -422,9 +422,8 @@ def deliveries(workspace: Path, client: TestClient) -> dict[str, JsonValue]:
         out["archived_mapping"]
     ).records
     disclosure = archived.event.plant_mapping
-    assert disclosure is not None and disclosure.kind == "plant_mapping", (
-        disclosure
-    )
+    assert disclosure is not None, disclosure
+    assert disclosure.kind == "plant_mapping", disclosure
     measured = PhenologyPayload(
         mapping_name="valley",
         dataset_root=str(dataset_root),

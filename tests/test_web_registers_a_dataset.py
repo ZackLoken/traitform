@@ -310,7 +310,8 @@ def test_a_registration_whose_audit_line_is_lost_answers_409_committed(
     assert refusal.committed is True
     assert refusal.what is None
     identity = read_dataset_identity(root)
-    assert identity is not None and identity.crop == CROP
+    assert identity is not None
+    assert identity.crop == CROP
 
 
 # ── Changing a registered crop ─────────────────────────────────────────

@@ -385,7 +385,8 @@ def test_a_builder_returning_a_built_in_loader_trains(tmp_path: Path) -> None:
     run_dir = worker_run(tmp_path, config)
 
     final = observe(run_dir).final
-    assert final is not None and final.state == "completed", final
+    assert final is not None, final
+    assert final.state == "completed", final
 
 
 def test_a_bodys_door_takes_the_samples_and_the_augmentation_and_nothing_else(
@@ -415,7 +416,8 @@ def test_a_bodys_door_takes_the_samples_and_the_augmentation_and_nothing_else(
 
     built = ctx.build_dataset(samples=samples, transforms=None)
     assert type(built).__qualname__ == "_CountingDataset"
-    assert built.samples == list(samples) and built.scope == _scope()
+    assert built.samples == list(samples)
+    assert built.scope == _scope()
 
 
 def test_a_builder_returning_no_base_dataset_is_refused_naming_it(
@@ -507,7 +509,8 @@ def test_builder_kwargs_configure_the_builder(tmp_path: Path) -> None:
         transforms=None,
         num_channels=3,
     )
-    assert ds.marker == "pinned" and ds.samples == list(samples)
+    assert ds.marker == "pinned"
+    assert ds.samples == list(samples)
     assert ds.expected_channels == 3
 
     with pytest.raises(ValueError, match="builder_kwargs"):

@@ -117,7 +117,8 @@ def test_bespoke_detector_end_to_end(tmp_path: Path) -> None:
 
     # ---- the custom loop completed through the envelope ----
     final = observe(out).final
-    assert final is not None and final.state == "completed", final
+    assert final is not None, final
+    assert final.state == "completed", final
     ckpt = out / "model_best.pt"
     assert ckpt.is_file()
 
@@ -171,7 +172,8 @@ def test_bespoke_detector_end_to_end(tmp_path: Path) -> None:
 
     # ---- (b) the custom loop's metrics + the audit bracket were recorded via ctx/envelope ----
     metric_rows = read_rows(out / METRICS_FILE)[0]
-    assert metric_rows and all(
+    assert metric_rows
+    assert all(
         "train_loss" in r.model_dump() for r in metric_rows
     )
     events = audit_rows(tmp_path, "training_run")
@@ -185,7 +187,8 @@ def test_bespoke_detector_end_to_end(tmp_path: Path) -> None:
         for m in ModelRegistry(str(tmp_path)).list_models()
         if (m.entry.origin, m.entry.name) == ("run", "expBespoke")
     ]
-    assert registered.sha256 and len(registered.sha256) == 64
+    assert registered.sha256
+    assert len(registered.sha256) == 64
 
     # ---- the module actually learns, and its predictor answers a detection record ----
     from tests._chain_fixtures import built_model

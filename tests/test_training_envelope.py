@@ -170,7 +170,8 @@ def test_a_run_whose_closing_audit_line_is_refused_ends_failed_naming_it(
     run_training_envelope(ctx)
 
     final = observe_run(run_dir).final
-    assert final is not None and final.status_error is not None
+    assert final is not None
+    assert final.status_error is not None
     assert final.state == "failed"
     assert "audit entry could not be written" in final.status_error
     assert completed_checkpoint(run_dir) is None
@@ -197,7 +198,8 @@ def test_a_run_whose_opening_audit_line_is_refused_says_the_training_did_not_sta
     run_dir = worker_run(tmp_path, _bespoke(tmp_path, "_agent_train"))
 
     final = observe_run(run_dir).final
-    assert final is not None and final.status_error is not None
+    assert final is not None
+    assert final.status_error is not None
     assert final.state == "failed"
     assert "audit entry could not be written" in final.status_error
     assert "the log's disk is full" in final.status_error
@@ -228,7 +230,8 @@ def test_a_failed_run_whose_closing_audit_line_is_refused_names_both_causes(
     run_training_envelope(ctx)
 
     final = observe_run(run_dir).final
-    assert final is not None and final.status_error is not None
+    assert final is not None
+    assert final.status_error is not None
     assert final.state == "failed"
     assert "the body exploded" in final.status_error
     assert "audit entry could not be written" in final.status_error
@@ -250,7 +253,8 @@ def test_envelope_default_tag_with_no_override_fails_run_and_completes_nothing(
 
     assert ctx.run.status == "failed"
     status_error = observe_run(run_dir).status_error
-    assert status_error is not None and "final weights" in status_error
+    assert status_error is not None
+    assert "final weights" in status_error
     assert completed_checkpoint(run_dir) is None
     events = audit_rows(tmp_path, "training_run")
     assert [e["status"] for e in events] == ["running", "failed"]
@@ -274,7 +278,8 @@ def test_envelope_declared_deliverable_never_written_fails_run_and_completes_not
 
     assert ctx.run.status == "failed"
     status_error = observe_run(run_dir).status_error
-    assert status_error is not None and "'never_written'" in status_error
+    assert status_error is not None
+    assert "'never_written'" in status_error
     assert completed_checkpoint(run_dir) is None
     events = audit_rows(tmp_path, "training_run")
     assert [e["status"] for e in events] == ["running", "failed"]

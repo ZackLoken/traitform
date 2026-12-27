@@ -353,7 +353,8 @@ def test_a_full_gui_pass_publishes_every_document_and_the_record(
     _worker(job)
 
     assert job.state == Completed()
-    assert job.done == 2 and job.total == 2
+    assert job.done == 2
+    assert job.total == 2
     bucket = read_bucket(tmp_path, job.bucket)
     for stem in ("a", "b"):
         (annotation,) = json_io.read_predictions(

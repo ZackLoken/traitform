@@ -242,9 +242,8 @@ def _preflight(
     if not issues:
         counts: dict[str, int] = {}
         try:
-            assert spec is not None and sources is not None, (
-                "a config with no issue was staged"
-            )
+            assert spec is not None, "a config with no issue was staged"
+            assert sources is not None, "a config with no issue was staged"
             resolution = resolve_run(
                 spec, sources.layout, project=project, tallies_out=counts
             )
@@ -282,9 +281,8 @@ def _preflight(
                 )
 
     if smoke and not issues:
-        assert resolution is not None and sources is not None, (
-            "a config with no issue resolved"
-        )
+        assert resolution is not None, "a config with no issue resolved"
+        assert sources is not None, "a config with no issue resolved"
         try:
             from traitform_mcp.pipelines.model_build import (
                 build_from_model_source,
@@ -366,9 +364,8 @@ def _preflight(
             result["smoke"]["evaluation_not_run"] = not_run
             result["smoke"]["evaluation_row_keys"] = None
             if contract_passed:
-                assert (
-                    batch is not None and report["train_loss"] is not None
-                ), "a passed contract was driven"
+                assert batch is not None, "a passed contract was driven"
+                assert report["train_loss"] is not None, "a passed contract was driven"
                 try:
                     reads = resolved_spec.trainer_reads()
                     validated: dict = {}
@@ -700,9 +697,8 @@ def _start_run(
     )
     if not validation["valid"]:
         return {"error": "Invalid config", "issues": validation["issues"]}
-    assert resolution is not None and sources is not None, (
-        "a valid config resolved"
-    )
+    assert resolution is not None, "a valid config resolved"
+    assert sources is not None, "a valid config resolved"
     if (refused := refusal(resolution.spec)) is not None:
         return {"error": f"{act}: {refused}", "issues": []}
 

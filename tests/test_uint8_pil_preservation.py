@@ -53,7 +53,8 @@ def test_uint8_channel_counts_convert_to_their_pil_mode() -> None:
     for channels, mode in ((1, "L"), (3, "RGB")):
         arr = _grid(6, 5, channels)
         img = to_pil_if_faithful(arr)
-        assert isinstance(img, Image.Image) and img.mode == mode
+        assert isinstance(img, Image.Image)
+        assert img.mode == mode
         back = np.asarray(img)
         assert np.array_equal(back, arr[:, :, 0] if channels == 1 else arr)
 
@@ -90,7 +91,8 @@ def test_four_channel_converts_to_rgba_only_when_the_source_declares_alpha() -> 
     img = to_pil_if_faithful(
         arr, band_interpretations=("red", "green", "blue", "alpha")
     )
-    assert isinstance(img, Image.Image) and img.mode == "RGBA"
+    assert isinstance(img, Image.Image)
+    assert img.mode == "RGBA"
     assert np.array_equal(np.asarray(img), arr)
 
     assert (
@@ -130,13 +132,15 @@ def test_load_image_returns_pil_for_uint8_tiffs(tmp_path: Path) -> None:
         str(tmp_path / "rgb.tif"), rgb, photometric="rgb", rowsperstrip=8
     )
     got = load_image(tmp_path / "rgb.tif", 3)
-    assert isinstance(got, Image.Image) and got.mode == "RGB"
+    assert isinstance(got, Image.Image)
+    assert got.mode == "RGB"
     assert np.array_equal(np.asarray(got), rgb)
 
     gray = _grid(20, 16, 1)[:, :, 0]
     tifffile.imwrite(str(tmp_path / "gray.tif"), gray, rowsperstrip=8)
     got = load_image(tmp_path / "gray.tif", 1)
-    assert isinstance(got, Image.Image) and got.mode == "L"
+    assert isinstance(got, Image.Image)
+    assert got.mode == "L"
     assert np.array_equal(np.asarray(got), gray)
 
 
@@ -159,7 +163,8 @@ def test_load_image_converts_a_real_alpha_tagged_geotiff_to_rgba(
         extrasamples=["unassalpha"],
     )
     got = load_image(tmp_path / "rgba.tif", 4)
-    assert isinstance(got, Image.Image) and got.mode == "RGBA"
+    assert isinstance(got, Image.Image)
+    assert got.mode == "RGBA"
     assert np.array_equal(np.asarray(got), rgba)
 
 
@@ -211,12 +216,14 @@ def test_load_image_keeps_ndarray_where_pil_has_no_faithful_mode(
         str(tmp_path / "deep.tif"), u16, photometric="rgb", rowsperstrip=8
     )
     got = load_image(tmp_path / "deep.tif", 3)
-    assert isinstance(got, np.ndarray) and got.dtype == np.uint16
+    assert isinstance(got, np.ndarray)
+    assert got.dtype == np.uint16
 
     five = _grid(20, 16, 5)
     tifffile.imwrite(str(tmp_path / "five.tif"), five)
     got = load_image(tmp_path / "five.tif", 5)
-    assert isinstance(got, np.ndarray) and got.shape == (20, 16, 5)
+    assert isinstance(got, np.ndarray)
+    assert got.shape == (20, 16, 5)
 
 
 @pytest.mark.parametrize(

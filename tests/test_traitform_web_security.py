@@ -170,7 +170,8 @@ def test_free_port_finds_free_when_taken() -> None:
         s.bind((LOOPBACK_HOST, 0))
         taken = s.getsockname()[1]
         got = free_port(taken)  # requested port is occupied
-        assert got != taken and got > 0
+        assert got != taken
+        assert got > 0
 
 
 def test_ws_inference_stream_rejects_cross_site_origin(

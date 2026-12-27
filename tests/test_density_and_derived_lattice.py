@@ -271,7 +271,8 @@ def test_a_checkpoint_recording_no_density_refuses_a_detector_pass_naming_the_pr
         device="cpu",
     ).runnable()
     (result,) = admitted.predict([str(frame)])
-    assert result.cap >= 1 and len(result.detections) <= result.cap
+    assert result.cap >= 1
+    assert len(result.detections) <= result.cap
 
 
 def _mosaic(root: Path) -> Path:
@@ -376,7 +377,8 @@ def test_the_tiler_the_spatial_split_and_the_pass_derive_one_lattice_from_one_gr
         },
         monkeypatch,
     )
-    assert run.partition.spatial is not None and derivations == 1
+    assert run.partition.spatial is not None
+    assert derivations == 1
     run_lattice = (run.data.tiling.tile_size, run.data.tiling.overlap)
     tiler_lattice = (run.train_ds.tile_size, run.train_ds.overlap)
 
@@ -513,7 +515,8 @@ def test_a_tiled_pass_with_nothing_stated_recorded_or_referenced_refuses_naming_
             tmp_path, checkpoint, images_dir, device="cpu", tile=True, **stated
         )
     message = str(refused.value)
-    assert "state it" in message and "train the checkpoint tiled" in message
+    assert "state it" in message
+    assert "train the checkpoint tiled" in message
     assert "reference" in message
 
     p, _results = predicted_over(
@@ -581,7 +584,8 @@ def test_validation_runs_every_frame_under_the_cap_its_density_gives_it(
     )
     kept = [len(output["boxes"]) for output, _record in calls]
 
-    assert len(kept) == 2 and max(kept) <= 1
+    assert len(kept) == 2
+    assert max(kept) <= 1
 
 
 def test_validation_keeps_every_box_the_cap_admits_whatever_the_builders_own_floor(
@@ -724,7 +728,8 @@ def test_the_density_the_trainer_validates_under_is_the_one_its_checkpoint_recor
     recorded = load_registered_checkpoint(
         observation.checkpoint.path, project=tmp_path
     )
-    assert handed and set(handed) == {recorded.geometry.object_density}
+    assert handed
+    assert set(handed) == {recorded.geometry.object_density}
 
 
 def test_a_bespoke_detection_dataset_exposing_regions_records_its_density_and_validates(

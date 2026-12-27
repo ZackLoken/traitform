@@ -127,7 +127,9 @@ class TestFullClassificationPipeline:
         assert [row.epoch for row in rows] == [1, 2]
         assert (
             "train_loss" in rows[0].model_dump()
-            and "val_loss" in rows[-1].model_dump()
+        )
+        assert (
+            "val_loss" in rows[-1].model_dump()
         )
 
         # Verify checkpoint has required keys
@@ -136,7 +138,10 @@ class TestFullClassificationPipeline:
         )
         assert STATE_DICT_KEY in ckpt
         assert (
-            "model_source" in ckpt[CONFIG_KEY] and "model_source" not in ckpt
+            "model_source" in ckpt[CONFIG_KEY]
+        )
+        assert (
+            "model_source" not in ckpt
         )
 
         # --- Step 5: Load the checkpoint its completion registered, and run inference ---
@@ -157,7 +162,8 @@ class TestFullClassificationPipeline:
 
         assert len(results) == 4
         for r in results:
-            assert r.image and r.outputs
+            assert r.image
+            assert r.outputs
 
 
 # ---------------------------------------------------------------------------
@@ -222,9 +228,13 @@ class TestDetectionPipelineRealData:
 
         # Sample 0 may be a confirmed negative (zero boxes is a valid training sample).
         img, target = dataset[0]
-        assert img.ndim == 3 and img.shape[0] == 3  # [C, H, W]
+        assert img.ndim == 3
+        assert img.shape[0] == 3  # [C, H, W]
         assert (
-            target["boxes"].ndim == 2 and target["boxes"].shape[1] == 4
+            target["boxes"].ndim == 2
+        )
+        assert (
+            target["boxes"].shape[1] == 4
         )  # [N, 4], N may be 0
         assert target["labels"].ndim == 1
         assert any(
@@ -261,7 +271,10 @@ class TestDetectionPipelineRealData:
         )
         assert STATE_DICT_KEY in ckpt
         assert (
-            "model_source" in ckpt[CONFIG_KEY] and "model_source" not in ckpt
+            "model_source" in ckpt[CONFIG_KEY]
+        )
+        assert (
+            "model_source" not in ckpt
         )
 
         # --- Step 4: Load the checkpoint its completion registered, and run inference ---

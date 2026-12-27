@@ -160,7 +160,8 @@ def test_run_hyperparameter_search_refuses_split_draws_above_one_with_no_trial_b
         actor=None,
     )
 
-    assert "error" in result and "trial_budget=2" in result["error"]
+    assert "error" in result
+    assert "trial_budget=2" in result["error"]
     assert "would launch 2 trials" in result["error"]
     assert not ran
 
@@ -235,7 +236,8 @@ def test_run_hyperparameter_search_refuses_split_draws_over_a_zero_validation_sh
         actor=None,
     )
 
-    assert "error" in result and "val_ratio zero" in result["error"]
+    assert "error" in result
+    assert "val_ratio zero" in result["error"]
     assert not ran
 
 
@@ -278,7 +280,8 @@ def test_run_hyperparameter_search_refuses_split_draws_with_a_non_native_search_
         actor=None,
     )
 
-    assert "error" in result and "search_alg" in result["error"]
+    assert "error" in result
+    assert "search_alg" in result["error"]
     assert not ran
 
 
@@ -306,7 +309,8 @@ def test_run_hyperparameter_search_refuses_split_draws_with_a_pruning_scheduler(
         actor=None,
     )
 
-    assert "error" in result and "scheduler" in result["error"]
+    assert "error" in result
+    assert "scheduler" in result["error"]
     assert not ran
 
 
@@ -334,7 +338,8 @@ def test_run_hyperparameter_search_refuses_split_draw_seeds_of_the_wrong_length(
         actor=None,
     )
 
-    assert "error" in result and "split_draw_seeds" in result["error"]
+    assert "error" in result
+    assert "split_draw_seeds" in result["error"]
     assert not ran
 
 
@@ -363,7 +368,8 @@ def test_run_hyperparameter_search_refuses_split_draws_when_param_space_already_
         actor=None,
     )
 
-    assert "error" in result and "data.split.seed" in result["error"]
+    assert "error" in result
+    assert "data.split.seed" in result["error"]
     assert not ran
 
 
@@ -391,7 +397,8 @@ def test_run_hyperparameter_search_refuses_split_draws_when_the_baseline_names_t
         actor=None,
     )
 
-    assert "error" in result and "baseline_params" in result["error"]
+    assert "error" in result
+    assert "baseline_params" in result["error"]
     assert not ran
 
 
@@ -424,7 +431,8 @@ def test_run_hyperparameter_search_refuses_split_draws_when_param_space_sweeps_a
         actor=None,
     )
 
-    assert "error" in result and "data.split.val_ratio" in result["error"]
+    assert "error" in result
+    assert "data.split.val_ratio" in result["error"]
     assert not ran
 
 
@@ -525,7 +533,9 @@ def test_run_hyperparameter_search_refuses_a_caller_split_seed_axis_at_one_draw(
 
     assert (
         "error" in result
-        and "cannot be replayed as recorded" in result["error"]
+    )
+    assert (
+        "cannot be replayed as recorded" in result["error"]
     )
     assert "drop data.split.seed from param_space" in result["error"]
     assert not ran
@@ -706,7 +716,9 @@ def test_run_hyperparameter_search_reports_the_seed_axis_refusal_over_a_prefligh
 
     assert (
         "error" in result
-        and "cannot be replayed as recorded" in result["error"]
+    )
+    assert (
+        "cannot be replayed as recorded" in result["error"]
     )
     assert "preflight" not in result["error"]
     assert not ran
@@ -742,10 +754,8 @@ def test_the_seed_axis_refusal_answers_before_a_later_points_schema_error(
         actor=None,
     )
 
-    assert (
-        "error" in result
-        and "cannot be replayed as recorded" in result["error"]
-    ), result
+    assert "error" in result, result
+    assert "cannot be replayed as recorded" in result["error"], result
     assert not ran
 
 
@@ -1139,8 +1149,10 @@ def test_run_hyperparameter_search_refuses_a_budget_that_admits_fewer_than_every
     )
 
     assert "error" in result
-    assert "12" in result["error"] and "trial_budget=10" in result["error"]
-    assert "4" in result["error"] and "2 draw" in result["error"]
+    assert "12" in result["error"]
+    assert "trial_budget=10" in result["error"]
+    assert "4" in result["error"]
+    assert "2 draw" in result["error"]
     assert not ran
 
 
@@ -1176,7 +1188,8 @@ def test_run_hyperparameter_search_refuses_a_budget_at_the_quotient_boundary(
     )
 
     assert "error" in result
-    assert "18" in result["error"] and "trial_budget=6" in result["error"]
+    assert "18" in result["error"]
+    assert "trial_budget=6" in result["error"]
     assert "1 draw" in result["error"]
     assert "exceeds" not in result["error"]
     assert not ran
@@ -1214,10 +1227,13 @@ def test_run_hyperparameter_search_refuses_a_budget_a_single_draw_already_exceed
     )
 
     assert "error" in result
-    assert "12" in result["error"] and "trial_budget=5" in result["error"]
+    assert "12" in result["error"]
+    assert "trial_budget=5" in result["error"]
     assert (
         "exceeds at one draw" in result["error"]
-        and "6 trials per draw" in result["error"]
+    )
+    assert (
+        "6 trials per draw" in result["error"]
     )
     assert not ran
 
@@ -1283,7 +1299,8 @@ def test_run_hyperparameter_search_refuses_a_one_draw_launch_a_stated_budget_exc
     )
 
     assert "error" in result
-    assert "5" in result["error"] and "trial_budget=3" in result["error"]
+    assert "5" in result["error"]
+    assert "trial_budget=3" in result["error"]
     assert "exceeds at one draw" in result["error"]
     assert not ran
 
@@ -1372,7 +1389,8 @@ def test_run_hyperparameter_search_relaunch_with_a_budget_is_still_checked(
         actor=None,
     )
 
-    assert "error" in result and "2" in result["error"]
+    assert "error" in result
+    assert "2" in result["error"]
     assert not ran
 
 
@@ -1408,7 +1426,8 @@ def test_run_hyperparameter_search_refuses_a_categorical_with_no_choices_before_
         actor=None,
     )
 
-    assert "error" in result and "not a search space" in result["error"]
+    assert "error" in result
+    assert "not a search space" in result["error"]
     assert not ran
 
 
@@ -1443,7 +1462,8 @@ def test_run_hyperparameter_search_refuses_an_inverted_int_bound_before_minting(
         actor=None,
     )
 
-    assert "error" in result and "not a search space" in result["error"]
+    assert "error" in result
+    assert "not a search space" in result["error"]
     assert "exceeds high" in result["error"]
     assert not ran
 
@@ -1512,9 +1532,8 @@ def test_run_hyperparameter_search_refuses_a_sampled_int_axis_the_sampler_cannot
         actor=None,
     )
 
-    assert "'x'" in result.get("error", "") and "int64" in result["error"], (
-        result
-    )
+    assert "'x'" in result.get("error", ""), result
+    assert "int64" in result["error"], result
     assert not ran
 
 
@@ -1587,7 +1606,8 @@ def test_run_hyperparameter_search_counts_an_empty_param_space_at_one_draw_as_it
         actor=None,
     )
 
-    assert "error" in result and "2 trials" in result["error"]
+    assert "error" in result
+    assert "2 trials" in result["error"]
     assert "trial_budget=1" in result["error"]
     assert not ran
 
@@ -1624,8 +1644,12 @@ def test_run_hyperparameter_search_an_empty_param_space_above_one_draw_counts_th
 
     assert (
         "error" in result
-        and "2" in result["error"]
-        and "1 per draw" in result["error"]
+    )
+    assert (
+        "2" in result["error"]
+    )
+    assert (
+        "1 per draw" in result["error"]
     )
     assert not ran
 
@@ -1755,8 +1779,10 @@ def test_a_sweeps_outcome_groups_trials_by_point_and_picks_the_best_by_mean(
     assert outcome.best_params == {"optimizer.head_lr": 0.2}
     assert outcome.best_value == pytest.approx(0.3)
     spread = outcome.best_value_spread
-    assert spread is not None and outcome.split_sensitivity is not None
-    assert spread.n == 2 and spread.n_complete == 2
+    assert spread is not None
+    assert outcome.split_sensitivity is not None
+    assert spread.n == 2
+    assert spread.n_complete == 2
     assert spread.seeds_complete == [42, 43]
     assert spread.values == [0.2, 0.4]
     assert spread.std == pytest.approx(0.14142135623730951)
@@ -2169,6 +2195,7 @@ def test_run_hyperparameter_search_reads_an_earlier_legs_reason_before_this_one(
         actor=None,
     )
 
-    assert "error" in result and "val_ratio zero" in result["error"]
+    assert "error" in result
+    assert "val_ratio zero" in result["error"]
     assert "over its own pixels" not in result["error"]
     assert not ran

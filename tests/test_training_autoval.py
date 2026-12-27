@@ -190,7 +190,8 @@ def test_auto_train_val_ordinal_draws_over_the_tables_own_rows(
     assert train_ds.num_samples + val_ds.num_samples == 4
     # Each side reads the rows its own samples name, keyed by their own sources.
     assert set(train_ds.stems).isdisjoint(val_ds.stems)
-    assert recorded_side(partition, "train") and recorded_side(
+    assert recorded_side(partition, "train")
+    assert recorded_side(
         partition, "val"
     )
     assert sorted(
@@ -225,7 +226,8 @@ def test_auto_train_val_single_untiled_source_refuses_validation_and_trains_with
 
     data_cfg["split"] = _drawn(val_ratio=0.0)
     train_ds, val_ds, _, _data = _train_val(tmp_path, "detection", data_cfg)
-    assert val_ds is None and train_ds.num_samples == 1
+    assert val_ds is None
+    assert train_ds.num_samples == 1
 
 
 def test_auto_train_val_single_source_tiled_spatial_split(
@@ -247,13 +249,16 @@ def test_auto_train_val_single_source_tiled_spatial_split(
         tmp_path, "detection", data_cfg
     )
     assert val_ds is not None
-    assert train_ds.tile_size == 128 and val_ds.tile_size == 128
-    assert train_ds.num_samples > 0 and val_ds.num_samples > 0
+    assert train_ds.tile_size == 128
+    assert val_ds.tile_size == 128
+    assert train_ds.num_samples > 0
+    assert val_ds.num_samples > 0
     assert set(train_ds.tile_entries).isdisjoint(set(val_ds.tile_entries))
     # The partition holds the one source and its spatial regions.
     assert recorded_side(partition, "train") == [stem]
     manifest = _manifest(partition)
-    assert manifest.train_identities and manifest.val_identities
+    assert manifest.train_identities
+    assert manifest.val_identities
     assert set(manifest.train_identities).isdisjoint(
         set(manifest.val_identities)
     )
@@ -381,8 +386,12 @@ def test_spatial_manifest_persists_train_and_val_regions_too(
     manifest = _manifest(_train_val(tmp_path, "detection", data_cfg)[2])
     assert (
         manifest.train_region
-        and manifest.val_region
-        and manifest.holdout_region
+    )
+    assert (
+        manifest.val_region
+    )
+    assert (
+        manifest.holdout_region
     )
     for region in (
         manifest.train_region,
@@ -495,8 +504,12 @@ def test_a_calibration_ratio_of_zero_reserves_no_calibration_region(
     assert manifest.kept_calibration_tiles == 0
     assert (
         manifest.train_region
-        and manifest.val_region
-        and manifest.holdout_region
+    )
+    assert (
+        manifest.val_region
+    )
+    assert (
+        manifest.holdout_region
     )
 
 
@@ -983,7 +996,8 @@ def test_a_spatial_split_records_raster_content_identity(
     manifest = _manifest(_train_val(tmp_path, "detection", data_cfg)[2])
     identity = manifest.raster_content_identity
     assert identity is not None
-    assert identity.width == 4000 and identity.height == 3000
+    assert identity.width == 4000
+    assert identity.height == 3000
     assert identity.pixel_checksum
 
 

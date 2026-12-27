@@ -68,7 +68,10 @@ def test_removal_archives_moves_and_records_one_line(
     assert resp.status_code == 200, resp.text
     archive = Path(resp.json()["archive_path"])
     assert (
-        archive.parent == ws / workspace.REMOVED_DIRNAME and archive.is_file()
+        archive.parent == ws / workspace.REMOVED_DIRNAME
+    )
+    assert (
+        archive.is_file()
     )
     (moved_to,) = [
         p for p in (ws / workspace.REMOVED_DIRNAME).iterdir() if p.is_dir()

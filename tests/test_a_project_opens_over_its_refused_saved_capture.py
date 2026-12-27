@@ -173,7 +173,8 @@ def test_the_refused_choice_survives_a_change_that_selects_nothing(
         moved = client.post("/api/state/tab", json={"active_tab": tab})
         assert moved.status_code == 200, moved.text
         read = read_gui_snapshot(scene.project.root)
-        assert read is not None and read.refused_choice is not None
+        assert read is not None
+        assert read.refused_choice is not None
         reads.append(read.refused_choice)
         _assert_states_the_refused_capture(
             read.refused_choice.model_dump(mode="json"), scene.written
@@ -194,7 +195,8 @@ def test_an_act_on_the_selection_states_the_refused_capture(
     assert (
         detail == client.get("/api/state").json()["refused_choice"]["sentence"]
     )
-    assert str(scene.written.images_dir) in detail and detail.endswith(
+    assert str(scene.written.images_dir) in detail
+    assert detail.endswith(
         NEXT_STEP
     )
 

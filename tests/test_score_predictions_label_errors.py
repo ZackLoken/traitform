@@ -147,7 +147,8 @@ def test_a_predicted_image_with_no_label_document_is_refused_as_a_reference(
 
     res = score_predictions(tmp_path, str(img), "baseline", *SCORED_AT)
 
-    assert "IMG_0000" in res["error"] and "has no record" in res["error"], res
+    assert "IMG_0000" in res["error"], res
+    assert "has no record" in res["error"], res
     with pytest.raises(
         UnreadableLabelDocumentError, match="IMG_0000.*has no record"
     ):

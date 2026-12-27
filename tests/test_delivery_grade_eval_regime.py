@@ -219,7 +219,9 @@ def test_bare_checkpoint_path_reuses_its_own_stamped_tiling_and_subject(
     assert captured["checkpoint"].spec.data.recorded_scope.subject == "bud"
     assert (
         captured["stated"].tile_size is None
-        and captured["stated"].overlap is None
+    )
+    assert (
+        captured["stated"].overlap is None
     )
 
     from traitform_mcp.pipelines.execution import prepare
@@ -328,10 +330,8 @@ def test_both_regimes_refuse_a_stray_labels_dir_by_name(
         iou_threshold=IOU_THRESHOLD,
     )
 
-    assert (
-        "stray_labels" in r["error"]
-        and "admits nothing to evaluate" in r["error"]
-    ), r
+    assert "stray_labels" in r["error"], r
+    assert "admits nothing to evaluate" in r["error"], r
 
 
 def test_tiled_inference_on_a_checkpoint_whose_task_does_not_tile_refuses_by_name(
@@ -367,12 +367,11 @@ def test_tiled_inference_on_a_checkpoint_whose_task_does_not_tile_refuses_by_nam
         )
 
     refused = evaluated(use_tiled_inference=True)
-    assert (
-        "use_tiled_inference" in refused["error"]
-        and "'classification'" in refused["error"]
-    ), refused
+    assert "use_tiled_inference" in refused["error"], refused
+    assert "'classification'" in refused["error"], refused
     scored = evaluated()
-    assert "error" not in scored and "accuracy" in scored, scored
+    assert "error" not in scored, scored
+    assert "accuracy" in scored, scored
 
 
 def test_a_frame_that_hits_its_cap_is_reported_saturated(

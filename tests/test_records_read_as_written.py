@@ -35,7 +35,8 @@ def test_a_registered_entry_ranks_through_best_model(tmp_path: Path) -> None:
     best, _ = best_model(
         models, "val_map50", direction="higher", include_unverified=True
     )
-    assert best is not None and best.entry.name == "m"
+    assert best is not None
+    assert best.entry.name == "m"
     # Each entry's own recorded origin reads back: this one is foreign.
     assert [m.entry.origin for m in models] == ["foreign"]
 
@@ -174,9 +175,11 @@ def test_a_completion_mark_lacking_its_time_fails_at_the_read(
     assert read_label_document(label).state("bud") == "negative"
 
     stored = traitform_store.read(label)
-    assert isinstance(stored, dict) and isinstance(stored["complete"], dict)
+    assert isinstance(stored, dict)
+    assert isinstance(stored["complete"], dict)
     marks = stored["complete"]["bud"]
-    assert isinstance(marks, list) and isinstance(marks[0], dict)
+    assert isinstance(marks, list)
+    assert isinstance(marks[0], dict)
     del marks[0]["at"]
     traitform_store.replace(label, stored)
 

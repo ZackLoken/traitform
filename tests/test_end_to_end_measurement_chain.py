@@ -222,7 +222,8 @@ def test_the_assessment_passes_and_the_bucket_published_under_it_names_it(
     chain = run_the_chain(tmp_path, experiment_id="exp-chain-publish")
 
     record = read_assessment(tmp_path, chain.assessment["assessment_id"])
-    assert record.passed is True and record.failures == []
+    assert record.passed is True
+    assert record.failures == []
     assert record.kind == "checkpoint"
     (produced,) = registered_entries(tmp_path)
     assert (produced.origin, produced.name) == ("run", "exp-chain-publish")

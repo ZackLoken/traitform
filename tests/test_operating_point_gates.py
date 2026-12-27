@@ -657,7 +657,8 @@ def test_a_systematic_overcount_is_not_excused_by_the_negatives_beside_it() -> (
     _conf, evidence, failures = _criterion(cal, hold)
 
     hb = evidence.holdout_at_conf
-    assert hb["n_images"] == 50 and hb["n_present"] == 10
+    assert hb["n_images"] == 50
+    assert hb["n_present"] == 10
     assert hb["count_bias_mean_present"] == pytest.approx(2.0)
     assert evidence.typical_count == pytest.approx(100.0)
     assert evidence.scope_equivalence()[1] == pytest.approx(1.0)

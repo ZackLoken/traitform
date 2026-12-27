@@ -63,7 +63,8 @@ def test_a_report_names_the_record_id_it_was_stored_under(
         read_memory(FrictionReport, str(tmp_path), stored["id"]).detail == "x"
     )
     listed = load_project_memory(tmp_path, MemoryKind.reports)["entries"][0]
-    assert listed["id"] == stored["id"] and "path" not in listed
+    assert listed["id"] == stored["id"]
+    assert "path" not in listed
 
 
 def _advertised_enum(schema: dict, parameter: str) -> list:
@@ -122,11 +123,8 @@ def test_a_category_or_kind_outside_its_vocabulary_is_refused_at_the_mcp_door(
 
     for (name, parameter, arguments), result in zip(refusals, refused):
         advertised = _advertised_enum(tools[name].input_schema, parameter)
-        assert advertised and arguments[parameter] not in advertised, (
-            name,
-            parameter,
-            advertised,
-        )
+        assert advertised, (name, parameter, advertised)
+        assert arguments[parameter] not in advertised, (name, parameter, advertised)
         (answer,) = result.content
         assert result.is_error
         assert f"validation error for {name}Arguments\n{parameter}\n" in (
@@ -185,7 +183,8 @@ def test_two_reports_in_one_instant_under_one_category_land_under_ids_naming_nei
 
     assert first != second
     for record_id in (first, second):
-        assert "20260304" not in record_id and "missing_tool" not in record_id
+        assert "20260304" not in record_id
+        assert "missing_tool" not in record_id
     assert [
         read_memory(FrictionReport, str(tmp_path), record_id).detail
         for record_id in (first, second)
@@ -472,7 +471,8 @@ def test_a_retrospective_that_will_not_read_sorts_after_every_dated_one_by_id(
         "zzz-unreadable",
     ]
     (issue,) = entries[1]["reason"]["refusal"]["issues"]
-    assert issue["loc"] == [] and "Retrospective" in issue["msg"]
+    assert issue["loc"] == []
+    assert "Retrospective" in issue["msg"]
 
 
 def test_load_reports_filters_by_category(tmp_path: Path) -> None:
@@ -654,4 +654,5 @@ def test_record_distillation_pass_never_touches_reports_or_retrospectives(
     after = memory_entries(FrictionReport, str(tmp_path))
     assert after == before
     (entry, *_) = after
-    assert entry.kind == "read" and entry.record.detail == "a"
+    assert entry.kind == "read"
+    assert entry.record.detail == "a"

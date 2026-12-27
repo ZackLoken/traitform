@@ -186,8 +186,10 @@ def test_synthetic_detection_box_covers_a_positive_area_inside_the_frame() -> (
     x1, y1, x2, y2 = (float(v) for v in boxes[0])
     assert x2 > x1
     assert y2 > y1
-    assert 0.0 <= x1 and x2 <= width
-    assert 0.0 <= y1 and y2 <= height
+    assert 0.0 <= x1
+    assert x2 <= width
+    assert 0.0 <= y1
+    assert y2 <= height
 
 
 def test_synthetic_detection_target_carries_only_keys_the_real_loader_carries(

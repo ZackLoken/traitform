@@ -65,7 +65,8 @@ def test_a_change_persists_to_the_project_open_when_it_is_made(
     )
 
     snapshot = read_gui_snapshot(proj_b.root)
-    assert snapshot is not None and snapshot.active_tab == "results"
+    assert snapshot is not None
+    assert snapshot.active_tab == "results"
     assert not traitform_store.exists(gui_snapshot_key(proj_a.root))
 
 

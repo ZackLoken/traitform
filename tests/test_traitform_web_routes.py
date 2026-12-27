@@ -373,7 +373,10 @@ def test_dataset_select_advisory_reflects_actual_labels(
         "/api/dataset/select", json={**body, "bucket": bucket}
     )
     assert (
-        refused.status_code == 400 and "no bucket" in refused.json()["detail"]
+        refused.status_code == 400
+    )
+    assert (
+        "no bucket" in refused.json()["detail"]
     )
     body["bucket"] = bucket
 
@@ -561,7 +564,8 @@ def test_images_etag_revalidation(
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
     first = opened_client.get("/api/images", params=_view(img_path))
     etag = first.headers.get("etag")
-    assert etag and "cache-control" in first.headers
+    assert etag
+    assert "cache-control" in first.headers
 
     again = opened_client.get(
         "/api/images", params=_view(img_path), headers={"If-None-Match": etag}
@@ -594,7 +598,8 @@ def test_images_serve_returns_400_for_a_stem_collision(
 
     resp = opened_client.get("/api/images", params=_view(img_path))
     assert resp.status_code == 400
-    assert "IMG_0000.JPG" in resp.text and "IMG_0000.PNG" in resp.text
+    assert "IMG_0000.JPG" in resp.text
+    assert "IMG_0000.PNG" in resp.text
 
 
 def test_images_bands_returns_400_for_a_stem_collision(
@@ -2508,7 +2513,8 @@ def test_the_mcp_read_and_the_web_load_project_an_annotation_alike(
     ] == mcp
     assert [a["authorship"] for a in web] == ["person", "unattributed"]
     assert [a["index"] for a in web] == [0, 1]
-    assert mcp[0]["iscrowd"] is True and mcp[1]["iscrowd"] is False
+    assert mcp[0]["iscrowd"] is True
+    assert mcp[1]["iscrowd"] is False
 
 
 def test_annotate_polygons_keep_and_stamp_provenance(

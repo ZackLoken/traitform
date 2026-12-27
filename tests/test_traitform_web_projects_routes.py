@@ -243,7 +243,8 @@ def _assert_listed_unread_for_its_wait(
         p for p in listing["projects"] if p["root"] == str(held.resolve())
     )
     assert entry["kind"] == "unread", entry
-    assert "tree" not in entry and "image_count" not in entry, entry
+    assert "tree" not in entry, entry
+    assert "image_count" not in entry, entry
     sentence = entry["problem"]["refusal"]["message"]
     assert "was busy" in sentence, sentence
     waited_s = seconds_given_up_after(sentence)
@@ -611,7 +612,8 @@ def test_the_listing_reads_a_stated_rotation_angle_back_as_degrees(
     (listed,) = client.get("/api/projects").json()["projects"]
 
     rotation = listed["record"]["invariances"]["rotation"]
-    assert isinstance(rotation, float) and rotation == 5.0, listed
+    assert isinstance(rotation, float), listed
+    assert rotation == 5.0, listed
 
 
 def _correction(project_id: str, user: str = "tester") -> dict:

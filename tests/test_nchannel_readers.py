@@ -40,13 +40,17 @@ def test_load_image_grayscale_pil_and_npy_multiband(tmp_path: Path) -> None:
     png = write_image(tmp_path / "x.png", (16, 16), (200, 100, 50))
     g = load_image(png, 1)
     assert (
-        isinstance(g, Image.Image) and g.mode == "L"
+        isinstance(g, Image.Image)
+    )
+    assert (
+        g.mode == "L"
     )  # RGB -> grayscale on request
 
     npy = tmp_path / "ms.npy"
     np.save(npy, np.zeros((16, 16, 6), dtype=np.float32))
     arr = load_image(npy, 6)
-    assert isinstance(arr, np.ndarray) and arr.shape == (16, 16, 6)
+    assert isinstance(arr, np.ndarray)
+    assert arr.shape == (16, 16, 6)
 
 
 def test_build_dataset_grayscale_yields_one_channel(tmp_path: Path) -> None:

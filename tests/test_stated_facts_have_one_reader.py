@@ -129,7 +129,8 @@ def test_the_instance_loader_builds_its_target_from_the_polygons_it_reads(
 
     assert target["boxes"].tolist() == [[50.0, 50.0, 70.0, 70.0]]
     assert target["labels"].tolist() == [1]
-    assert len(target["masks"]) == 1 and int(target["masks"][0].sum()) > 0
+    assert len(target["masks"]) == 1
+    assert int(target["masks"][0].sum()) > 0
 
 
 def test_the_completion_digest_reads_a_box_on_the_writers_own_grid(

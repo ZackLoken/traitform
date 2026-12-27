@@ -122,7 +122,8 @@ def test_every_sample_groups_each_member_the_way_the_stem_policy_records_it(
     key = recorded_group_key_fn("stem", date=admitted.date)
     samples = admitted.every_sample()
 
-    assert admitted.date == DATES[0] and samples
+    assert admitted.date == DATES[0]
+    assert samples
     assert {s.member: s.group for s in samples} == {
         s.member: key(s.member) for s in samples
     }
@@ -286,7 +287,8 @@ def test_auto_train_val_binds_the_selections_own_partition(
     held_out = {
         s.location for s in drawn.on("calibration") + drawn.on("holdout")
     }
-    assert held_out and not held_out & set(train_ds.stems + val_ds.stems)
+    assert held_out
+    assert not held_out & set(train_ds.stems + val_ds.stems)
     # The sources the two loaders will open, not a record written beside them.
     read_from = {
         parse_image_path(ds.sample_of(key).source)[1]
@@ -456,7 +458,8 @@ def test_a_scope_stated_beside_a_selection_refuses_the_bound_run(
         tmp_path, "detection", _run_data_cfg(root, out)
     )
     assert resolved.scope == drawn.scope
-    assert train_ds.scope == drawn.scope and val_ds.scope == drawn.scope
+    assert train_ds.scope == drawn.scope
+    assert val_ds.scope == drawn.scope
 
 
 def test_a_ground_truth_place_stated_beside_a_selection_refuses_the_bound_run(
@@ -669,7 +672,8 @@ def test_crops_of_one_parent_cannot_cross_sides(tmp_path: Path) -> None:
 
     # And the record itself refuses a hand-made partition that splits one parent's crops.
     document = stored_selection_document(drawn, tmp_path)
-    assert isinstance(document, dict) and isinstance(document["samples"], list)
+    assert isinstance(document, dict)
+    assert isinstance(document["samples"], list)
     samples = [s for s in document["samples"] if isinstance(s, dict)]
     a_train = next(s for s in samples if s["side"] == "train")
     moved = dict(a_train, side="val")
@@ -805,7 +809,10 @@ def test_an_unbound_bespoke_run_is_handed_the_same_samples_a_bound_one_is(
         tmp_path, task, unbound_cfg
     )
 
-    assert bound_val is not None and unbound_val is not None, (
+    assert bound_val is not None, (
+        "each route draws both sides over the samples its producer named"
+    )
+    assert unbound_val is not None, (
         "each route draws both sides over the samples its producer named"
     )
 
@@ -843,7 +850,8 @@ def test_an_unbound_bespoke_run_is_handed_the_same_samples_a_bound_one_is(
     }
     unbound_trained = [s for s in unbound_here if s[0] not in held_out]
 
-    assert bound_here and unbound_trained
+    assert bound_here
+    assert unbound_trained
     assert len(bound_here) == len(set(bound_here)), (
         "each sample is handed once, not repeated"
     )
@@ -1140,7 +1148,8 @@ def test_a_redraw_refuses_a_starved_pool_through_the_draws_own_floor(
     redrawn = redrawn_selection(
         read_selection(drawn_dir, project=tmp_path), str(drawn_dir), 3
     )
-    assert redrawn.counts()["train"] and redrawn.counts()["val"]
+    assert redrawn.counts()["train"]
+    assert redrawn.counts()["val"]
 
     _root, one_group = one_foreground_group_selection(tmp_path / "one")
     with pytest.raises(ValueError) as refused:
@@ -1430,7 +1439,8 @@ def test_a_bound_detection_run_stating_the_composite_objective_selects_by_it(
     for row in rows:
         assert row["selection_metric"] == "objective"
         assert row["selection"] == row["val_objective"]
-        assert math.isfinite(row["selection"]) and row["selection"] > 0
+        assert math.isfinite(row["selection"])
+        assert row["selection"] > 0
 
 
 def test_a_run_that_draws_its_own_split_records_no_binding(

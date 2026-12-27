@@ -821,7 +821,9 @@ def test_the_admissions_import_reads_the_files_its_run_holds(
         },
     )
     spec, sources, issues = _admitted(config, {}, project)
-    assert spec is not None and sources is not None and not issues, issues
+    assert spec is not None, issues
+    assert sources is not None, issues
+    assert not issues, issues
     run_dir = experiments.experiment_dir("agree", project=project)
     open_run(
         run_dir,

@@ -229,9 +229,13 @@ def test_semantic_seg_head_weighted_ce() -> None:
     )
     out = h(torch.randn(2, 64, 16, 16))
     losses = h.compute_loss(out, {"masks": torch.randint(0, 3, (2, 16, 16))})
-    assert "ce_loss" in losses and "dice_loss" in losses
+    assert "ce_loss" in losses
+    assert "dice_loss" in losses
     assert (
-        losses["ce_loss"].requires_grad and losses["dice_loss"].requires_grad
+        losses["ce_loss"].requires_grad
+    )
+    assert (
+        losses["dice_loss"].requires_grad
     )
 
 
@@ -365,10 +369,12 @@ def test_random_rotation_detection_keeps_boxes_valid() -> None:
     assert out.size == (64, 64)
     boxes = t["boxes"]
     if len(boxes):
-        assert (boxes[:, 2] > boxes[:, 0]).all() and (
+        assert (boxes[:, 2] > boxes[:, 0]).all()
+        assert (
             boxes[:, 3] > boxes[:, 1]
         ).all()
-        assert (boxes >= 0).all() and (boxes <= 64).all()
+        assert (boxes >= 0).all()
+        assert (boxes <= 64).all()
     assert len(t["labels"]) == len(boxes)
 
 
@@ -669,13 +675,16 @@ def test_build_scheduler_builds_each_scheduler_at_the_settings_its_block_states(
 
     space = {"lr": tune.loguniform(1e-5, 1e-2)}
     asha = build_scheduler(asha_scheduler(max_t=7), hyperparam_mutations=space)
-    assert isinstance(asha, AsyncHyperBandScheduler) and asha._max_t == 7
+    assert isinstance(asha, AsyncHyperBandScheduler)
+    assert asha._max_t == 7
     hyperband = build_scheduler(
         HYPERBAND_SCHEDULER, hyperparam_mutations=space
     )
     assert (
         isinstance(hyperband, HyperBandScheduler)
-        and hyperband._max_t_attr == 9
+    )
+    assert (
+        hyperband._max_t_attr == 9
     )
     assert isinstance(
         build_scheduler(MEDIAN_SCHEDULER, hyperparam_mutations=space),
@@ -684,7 +693,9 @@ def test_build_scheduler_builds_each_scheduler_at_the_settings_its_block_states(
     pbt = build_scheduler(PBT_SCHEDULER, hyperparam_mutations=space)
     assert (
         isinstance(pbt, PopulationBasedTraining)
-        and pbt._hyperparam_mutations == space
+    )
+    assert (
+        pbt._hyperparam_mutations == space
     )
     assert (
         type(build_scheduler({"name": "fifo"}, hyperparam_mutations=space))
@@ -901,8 +912,10 @@ def test_run_hyperparameter_search_exposes_agent_search_choices_not_pinned() -> 
     from traitform_mcp.tools.training_tools import run_hyperparameter_search
 
     params = inspect.signature(run_hyperparameter_search).parameters
-    assert "search_alg" in params and "scheduler" in params
-    assert "pruner" not in params and "direction" not in params
+    assert "search_alg" in params
+    assert "scheduler" in params
+    assert "pruner" not in params
+    assert "direction" not in params
     assert params["param_space"].default is inspect.Parameter.empty
     assert "warm_start" not in params
     assert not hasattr(hpo, "get_default_space")

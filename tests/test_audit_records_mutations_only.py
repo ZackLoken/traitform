@@ -48,7 +48,8 @@ def test_a_successful_monitor_result_audits_nothing_and_carries_no_refusal_key(
 
     assert status["state"] == "running"
     assert status["status_error"] is None
-    assert "error" not in result and "error" not in status
+    assert "error" not in result
+    assert "error" not in status
     assert len(audit_rows(tmp_path)) == before
 
 

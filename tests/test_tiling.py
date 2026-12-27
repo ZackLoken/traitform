@@ -172,7 +172,8 @@ def test_tiled_detection_dataset_wrapper(tmp_path: Path) -> None:
     img, target = ds[0]
     assert tuple(img.shape) == (3, 64, 64)
     assert target["boxes"].shape[1] == 4
-    assert (target["boxes"] >= 0).all() and (target["boxes"] <= 64).all()
+    assert (target["boxes"] >= 0).all()
+    assert (target["boxes"] <= 64).all()
     assert target["labels"].dtype == torch.int64
 
 
@@ -324,7 +325,8 @@ def test_tiled_dataset_collate_roundtrip(tmp_path: Path) -> None:
     )
     loader = DataLoader(ds, batch_size=2, collate_fn=task_collate("detection"))
     imgs, targets = next(iter(loader))
-    assert isinstance(imgs, list) and isinstance(targets, list)
+    assert isinstance(imgs, list)
+    assert isinstance(targets, list)
     assert len(imgs) == len(targets)
     for t in targets:
         assert t["boxes"].shape[0] == t["labels"].shape[0]
@@ -461,5 +463,6 @@ def test_keep_regions_two_views_share_one_base_and_partition_disjointly(
         keep_regions=[(128, 0, 256, 256)],
     )
 
-    assert left.num_samples > 0 and right.num_samples > 0
+    assert left.num_samples > 0
+    assert right.num_samples > 0
     assert set(left.tile_entries).isdisjoint(set(right.tile_entries))

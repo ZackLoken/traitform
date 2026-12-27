@@ -103,7 +103,8 @@ def test_get_experiment_metrics_pagination(tmp_path: Path) -> None:
         log_epoch(run_dir, e, {"loss": float(e)})
 
     full = get_experiment("exp1", project=tmp_path)
-    assert full["n_epochs"] == 10 and len(full["metrics"]) == 10
+    assert full["n_epochs"] == 10
+    assert len(full["metrics"]) == 10
 
     page = get_experiment(
         "exp1", metrics_offset=3, metrics_limit=4, project=tmp_path

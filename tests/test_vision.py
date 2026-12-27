@@ -640,10 +640,8 @@ def test_scoring_and_the_comparison_render_state_one_count_for_one_image(
         bucket=PUBLISHED,
     )
 
-    assert "error" not in scored and "error" not in rendered, (
-        scored,
-        rendered,
-    )
+    assert "error" not in scored, (scored, rendered)
+    assert "error" not in rendered, (scored, rendered)
     tags = [d["tag"] for d in scored["detections"]]
     counted = {
         "tp": tags.count("tp"),
@@ -1031,7 +1029,8 @@ class TestVisualizeDatasetSample:
 
         assert "error" not in result
         viz_dir = (tmp_path / ".traitform" / "artifacts" / "viz").resolve()
-        assert tiled and tiled[0]
+        assert tiled
+        assert tiled[0]
         for cell in tiled[0]:
             assert (
                 Path(cell).parent == viz_dir
@@ -1330,7 +1329,8 @@ class TestVisualizeGridOverlayTool:
         assert result["height"] == 480
         assert result["tile_size"] == derive_pointing_tile_size(640, 480)
         assert result["overlap"] == 0.0
-        assert result["cols"] >= 1 and result["rows"] >= 1
+        assert result["cols"] >= 1
+        assert result["rows"] >= 1
 
     def test_explicit_tile_size_echoes_back(
         self, viz_dataset: WrittenDataset
@@ -1491,7 +1491,8 @@ class TestAcceptProposalsTool:
         assert {a.subject for a in anns} == {"bud", "nut"}
 
         # Each staged object is the engine's output: created_by="stub" and a numeric score.
-        assert objs and all(o["created_by"] == "stub" for o in objs)
+        assert objs
+        assert all(o["created_by"] == "stub" for o in objs)
         assert all(isinstance(o["score"], float) for o in objs)
 
 
@@ -1716,11 +1717,13 @@ class TestFullPipelineIntegration:
         assert len(anns) == 1
         assert {a.subject for a in anns} == {"bud"}
         rings = anns[0].geometry.rings
-        assert rings and all(len(r) >= 3 for r in rings)
+        assert rings
+        assert all(len(r) >= 3 for r in rings)
         for x, y in (pt for ring in rings for pt in ring):
             assert 0.0 <= x <= 640.0
             assert 0.0 <= y <= 480.0
-        assert objs and all(o["created_by"] == "stub" for o in objs)
+        assert objs
+        assert all(o["created_by"] == "stub" for o in objs)
         assert all(isinstance(o["score"], float) for o in objs)
 
     def test_detect_and_segment_consistent(
@@ -1856,7 +1859,8 @@ class TestEnginePredictionStaging:
         assert result.proposal_count == 1
 
         anns, _objs = _staged(sample_dataset.root, Path(img_path), result)
-        assert len(anns) == 1 and {a.subject for a in anns} == {"bud"}
+        assert len(anns) == 1
+        assert {a.subject for a in anns} == {"bud"}
         # The staged object carries a polygon (mask) with a derivable box: both views of one object.
         assert anns[0].geometry is not None
         assert bbox_of(anns[0].geometry) is not None

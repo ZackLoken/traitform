@@ -76,7 +76,8 @@ def test_list_logical_images_folds_a_group_and_keeps_the_rest(
     assert isinstance(logical["plain"], Path)
     assert isinstance(logical["loose"], Path)
     # The group's own sibling files never also appear as their own raw-file entries.
-    assert "cap_G" not in logical and "cap_R" not in logical
+    assert "cap_G" not in logical
+    assert "cap_R" not in logical
 
 
 def test_resolve_image_path_answers_what_the_listing_names(
@@ -236,7 +237,8 @@ def test_list_logical_images_refuses_two_raw_files_sharing_one_stem(
     with pytest.raises(AmbiguousImageStemError) as raised:
         list_logical_images(d)
     message = str(raised.value)
-    assert "foo.jpg" in message and "foo.png" in message
+    assert "foo.jpg" in message
+    assert "foo.png" in message
 
 
 def test_list_logical_images_refuses_a_case_variant_stem_pair(
@@ -255,7 +257,8 @@ def test_list_logical_images_refuses_a_case_variant_stem_pair(
     with pytest.raises(AmbiguousImageStemError) as raised:
         list_logical_images(d)
     message = str(raised.value)
-    assert "Foo.jpg" in message and "foo.png" in message
+    assert "Foo.jpg" in message
+    assert "foo.png" in message
 
 
 def test_resolving_a_raw_file_beside_a_same_stem_manifest_that_will_not_read_refuses(

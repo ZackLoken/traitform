@@ -248,7 +248,10 @@ def test_images_sitting_flat_under_images_are_no_capture_to_import_into(
 
     assert f"lists no capture of {[DATE]}" in result["error"], result
     assert (
-        capture_label_keys(root, UNDATED_BUCKET) == [] and _written(root) == []
+        capture_label_keys(root, UNDATED_BUCKET) == []
+    )
+    assert (
+        _written(root) == []
     )
 
 
@@ -393,7 +396,8 @@ def test_every_declared_category_must_be_registered(tmp_path: Path) -> None:
     result = _import(document, root)
 
     assert "error" in result
-    assert "'husk'" in result["error"] and "registry" in result["error"]
+    assert "'husk'" in result["error"]
+    assert "registry" in result["error"]
     assert _written(root) == []
 
 
@@ -437,7 +441,9 @@ def test_an_image_not_under_the_dataset_refuses_the_whole_import(
 
     assert (
         "error" in result
-        and f"{DATE}/tree_99.png names no image" in result["error"]
+    )
+    assert (
+        f"{DATE}/tree_99.png names no image" in result["error"]
     )
     assert _written(root) == []
 
@@ -490,7 +496,9 @@ def test_an_ordinary_image_is_named_by_its_own_file_name(
 
     assert (
         "error" in result
-        and f"{DATE}/{file_name} names no image" in result["error"]
+    )
+    assert (
+        f"{DATE}/{file_name} names no image" in result["error"]
     )
     assert _written(root) == []
 
@@ -519,7 +527,9 @@ def test_an_existing_per_image_document_refuses_the_whole_import(
 
     assert (
         "error" in result
-        and f"already holds label records for ['{DATE}/tree_02']"
+    )
+    assert (
+        f"already holds label records for ['{DATE}/tree_02']"
         in result["error"]
     )
     assert ts.read_versioned(_label(root, "tree_02")).version == before
@@ -640,7 +650,9 @@ def test_a_frame_the_image_does_not_have_refuses_the_whole_import(
 
     assert (
         "error" in result
-        and f"{DATE}/tree_01.png is labeled at" in result["error"]
+    )
+    assert (
+        f"{DATE}/tree_01.png is labeled at" in result["error"]
     )
     assert _written(root) == []
 
@@ -687,7 +699,10 @@ def test_image_and_category_ids_listed_twice_refuse_by_name(
     )
 
     assert (
-        "error" in result and "image id 1 is listed twice" in result["error"]
+        "error" in result
+    )
+    assert (
+        "image id 1 is listed twice" in result["error"]
     )
     assert _written(root) == []
 
@@ -698,7 +713,9 @@ def test_image_and_category_ids_listed_twice_refuse_by_name(
 
     assert (
         "error" in result
-        and "category id 7 is declared twice" in result["error"]
+    )
+    assert (
+        "category id 7 is declared twice" in result["error"]
     )
     assert _written(root) == []
 
@@ -724,7 +741,8 @@ def test_a_record_the_writer_refuses_writes_nothing(tmp_path: Path) -> None:
         _document(tmp_path / "external.json", annotations=annotations), root
     )
 
-    assert "error" in result and "'tree_02.png'" in result["error"]
+    assert "error" in result
+    assert "'tree_02.png'" in result["error"]
     assert _written(root) == []
 
 
@@ -899,7 +917,8 @@ def test_an_annotation_naming_no_listed_image_refuses_the_whole_import(
         _document(tmp_path / "external.json", annotations=annotations), root
     )
 
-    assert "error" in result and "42" in result["error"]
+    assert "error" in result
+    assert "42" in result["error"]
     assert _written(root) == []
 
 
@@ -934,7 +953,8 @@ def test_a_document_that_lists_no_image_refuses(tmp_path: Path) -> None:
     result = _import(
         _document(tmp_path / "external.json", images=[], annotations=[]), root
     )
-    assert "error" in result and "nothing to import" in result["error"]
+    assert "error" in result
+    assert "nothing to import" in result["error"]
 
 
 @pytest.mark.parametrize(
@@ -959,7 +979,8 @@ def test_a_malformed_annotations_container_refuses_by_name_through_the_tool(
 
     result = _import(document, root)
 
-    assert "error" in result and "external.json" in result["error"]
+    assert "error" in result
+    assert "external.json" in result["error"]
 
 
 def _grouped(tmp_path: Path) -> Path:
@@ -1148,7 +1169,8 @@ def test_a_crowd_region_imports_and_reaches_training_and_evaluation_as_one(
     }  # the one object; the crowd region is none
     (heads,) = instance_targets([target])
     x, y, w, h = BOX
-    assert heads["boxes"].tolist() == [[x, y, x + w, y + h]] and heads[
+    assert heads["boxes"].tolist() == [[x, y, x + w, y + h]]
+    assert heads[
         "iscrowd"
     ].tolist() == [0]
 
@@ -1349,7 +1371,8 @@ def test_a_malformed_identity_refuses_by_index(
 
     result = _import(document, root)
 
-    assert "error" in result and fault in result["error"], result
+    assert "error" in result, result
+    assert fault in result["error"], result
     assert _written(root) == []
 
 

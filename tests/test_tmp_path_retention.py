@@ -58,5 +58,6 @@ def test_a_passed_tests_workspace_is_emptied_and_a_failed_ones_kept(
         .splitlines()
     )
     passed_root = Path(roots["passes"])
-    assert passed_root.is_dir() and not any(passed_root.iterdir()), roots
+    assert passed_root.is_dir(), roots
+    assert not any(passed_root.iterdir()), roots
     assert (Path(roots["fails"]) / "payload.bin").exists(), roots

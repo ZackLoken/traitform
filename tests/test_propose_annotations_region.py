@@ -124,7 +124,9 @@ def test_fixture_rotation_is_actually_reversed_by_exif_orientation(
         abs(int(c) - 20) <= 15 for c in corrected[5, 5]
     )  # far corner, upright's placement
     r, g, b = (int(c) for c in corrected[(y1 + y2) // 2, (x1 + x2) // 2])
-    assert r > 200 and g < 50 and b < 50  # patch interior, still red
+    assert r > 200
+    assert g < 50
+    assert b < 50  # patch interior, still red
 
 
 def test_region_crop_carries_no_exif_orientation_tag(

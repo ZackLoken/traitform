@@ -500,7 +500,8 @@ def test_a_masked_bucket_delivers_the_same_counts_on_every_read(
         )
 
     assert "no assessment answers" in refused["error"]
-    assert len(rows[0]) == 1 and rows[0] == rows[1]
+    assert len(rows[0]) == 1
+    assert rows[0] == rows[1]
 
 
 def test_run_inference_never_stamps_a_mask_threshold_into_annotation_attributes(

@@ -161,9 +161,12 @@ def test_empty_mask_is_handled_without_inventing_a_measurement() -> None:
     assert g["area_px"] == 0.0
     assert (
         g["principal_axis_extent_px"] == 0.0
-        and g["secondary_axis_extent_px"] == 0.0
     )
-    assert g["centroid_px"] is None and g["centroid_mm"] is None
+    assert (
+        g["secondary_axis_extent_px"] == 0.0
+    )
+    assert g["centroid_px"] is None
+    assert g["centroid_mm"] is None
     assert g["area_mm2"] == 0.0  # scale still applied, still zero
 
 
@@ -175,7 +178,9 @@ def test_single_row_line_is_1px_wide() -> None:
     assert g["area_px"] == 10.0
     assert (
         g["principal_axis_extent_px"] == 10.0
-        and g["secondary_axis_extent_px"] == 1.0
+    )
+    assert (
+        g["secondary_axis_extent_px"] == 1.0
     )
     assert g["perimeter_px"] == 2 * (10 + 1)
 
@@ -194,7 +199,8 @@ def test_accepts_torch_tensor() -> None:
     g = mask_geometry(
         torch.from_numpy(_rect_mask()), unit="mm", threshold=MASK_BINARIZE
     )
-    assert g["area_px"] == 40 * 20 and g["principal_axis_extent_px"] == 40.0
+    assert g["area_px"] == 40 * 20
+    assert g["principal_axis_extent_px"] == 40.0
 
 
 def test_instance_geometries_over_a_stack() -> None:

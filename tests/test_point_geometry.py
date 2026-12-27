@@ -76,7 +76,8 @@ def test_point_round_trips_through_the_per_image_document(
     )
 
     stored = traitform_store.read(key)
-    assert isinstance(stored, dict) and isinstance(stored["annotations"], list)
+    assert isinstance(stored, dict)
+    assert isinstance(stored["annotations"], list)
     (rec,) = stored["annotations"]
     assert isinstance(rec, dict)
     assert rec["point"] == [12.5, 34.25]
@@ -234,7 +235,8 @@ def test_records_from_annotation_omits_a_point_and_its_category() -> None:
         height=80,
         cap=None,
     )
-    assert len(rec.gt) == 1 and len(rec.dt) == 1
+    assert len(rec.gt) == 1
+    assert len(rec.dt) == 1
     # 'prompt' minted no category, so the box keeps id 1 rather than being pushed to 2 by a subject
     # that contributes no record at all.
     assert rec.gt[0]["category_id"] == 1
@@ -542,7 +544,8 @@ def test_the_proposals_route_pairs_no_proposal_with_a_point(
 
     # The point makes no spatial claim: the box proposal pairs with nothing.
     (proposal,) = resp.json()["proposals"]
-    assert proposal["paired"] is None and proposal["bbox"] == [
+    assert proposal["paired"] is None
+    assert proposal["bbox"] == [
         BOX.x1,
         BOX.y1,
         BOX.x2,

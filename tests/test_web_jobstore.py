@@ -130,10 +130,13 @@ def test_job_registry_answers_snapshots_and_hands_the_live_job_to_its_worker() -
     assert job.thread is not None
     job.thread.join(timeout=10)
 
-    assert worked == [job] and worked[0] is job
-    assert launched.model_dump() == job.model_dump() and launched is not job
+    assert worked == [job]
+    assert worked[0] is job
+    assert launched.model_dump() == job.model_dump()
+    assert launched is not job
     got = registry.get("j1")
-    assert got == job and got is not job
+    assert got == job
+    assert got is not job
     assert registry.list("root-a") == [job]
     assert registry.list("root-b") == []
 
@@ -149,14 +152,16 @@ def test_job_registry_answers_snapshots_and_hands_the_live_job_to_its_worker() -
         lambda _job: None,
     )
     j3 = registry.get("j3")
-    assert created is True and j3 is not None
+    assert created is True
+    assert j3 is not None
     assert j3.model_dump() == made.model_dump()
 
     signaled = registry.signal(
         "j1", lambda live: setattr(live, "state", Failed(error="x"))
     )
     assert job.state == Failed(error="x")
-    assert signaled == job and signaled is not job
+    assert signaled == job
+    assert signaled is not job
     assert registry.signal("missing", worked.append) is None
 
 
@@ -195,7 +200,8 @@ def test_inference_cancel_endpoint_and_worker(
     _registry.launch(job, lambda _job: None)
 
     res = cancel_job("j1", PersonPayload(user="Alice"))
-    assert res == job and job.cancel_event.is_set()
+    assert res == job
+    assert job.cancel_event.is_set()
     (line,) = audit_rows(tmp_path, "inference_canceled")
     assert (line["actor"], line["arguments"]["job_id"]) == ("user:Alice", "j1")
     # Canceling a job that was never registered is a client-side miss, so it has to reach the

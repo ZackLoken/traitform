@@ -302,16 +302,20 @@ def test_detection_metrics_over_an_empty_side() -> None:
     # (a) no predictions over ground truth: every object missed, so recall, F1 and average
     # precision are defined and 0.0, and no prediction leaves precision undefined.
     m = metrics(gt, [])
-    assert m["fn"] == 1 and m["precision"] is None
+    assert m["fn"] == 1
+    assert m["precision"] is None
     assert (m["recall"], m["f1"], m["map50"], m["map"]) == (0.0, 0.0, 0.0, 0.0)
     # (b) predictions over no ground truth: precision and F1 are defined and 0.0; no object to
     # find leaves recall and average precision undefined.
     m = metrics([], dt)
     assert (m["precision"], m["f1"]) == (0.0, 0.0)
-    assert m["recall"] is None and m["map50"] is None and m["map"] is None
+    assert m["recall"] is None
+    assert m["map50"] is None
+    assert m["map"] is None
     # (c) both empty: every score is undefined.
     m = metrics([], [])
-    assert m["tp"] == 0 and m["fp"] == 0
+    assert m["tp"] == 0
+    assert m["fp"] == 0
     assert all(
         m[k] is None for k in ("precision", "recall", "f1", "map50", "map")
     )
@@ -788,7 +792,8 @@ def test_classification_undefined_scores_are_none_and_out_of_the_macro_mean() ->
     assert predicted_only["f1"] == 0.0
     assert predicted_only["count_bias"] is None
     assert m["f1"] == pytest.approx((2 / 3 + 0.5 + 0.0) / 3)
-    assert m["count_bias"]["1"] is None and m["count_bias"]["3"] is None
+    assert m["count_bias"]["1"] is None
+    assert m["count_bias"]["3"] is None
     assert m["count_bias"]["0"] == pytest.approx(-0.5)
 
 
@@ -1702,7 +1707,8 @@ def test_validate_classification_metrics(tmp_path: Path) -> None:
 
     assert run.status == "completed", run.status_error
     last = run.metrics_history[-1]
-    assert "val_accuracy" in last and "val_f1" in last
+    assert "val_accuracy" in last
+    assert "val_f1" in last
     assert run.best_metric == pytest.approx(last["val_loss"])
 
 
@@ -1723,7 +1729,9 @@ def test_score_predictions_folder_counts_every_image_through_the_matcher(
     assert "map50" in r
     # fixture: each image has 2 GT, predictions = 1 TP + 1 FP -> tp=1,fp=1,fn=1 per image
     # (x3 images).
-    assert r["total_tp"] == 3 and r["total_fp"] == 3 and r["total_fn"] == 3
+    assert r["total_tp"] == 3
+    assert r["total_fp"] == 3
+    assert r["total_fn"] == 3
     assert r["precision"] == pytest.approx(0.5)
     assert all(
         p["tp"] == 1 and p["fp"] == 1 and p["fn"] == 1 for p in r["per_image"]

@@ -159,7 +159,8 @@ def test_a_launched_run_completes_and_its_completion_is_its_registration(
     assert (run_dir / RUN_FILE).is_file()
     assert read_rows(run_dir / METRICS_FILE)[0]
     checkpoint = observation.checkpoint
-    assert checkpoint is not None and Path(checkpoint.path).is_file()
+    assert checkpoint is not None
+    assert Path(checkpoint.path).is_file()
     assert final.checkpoint is not None
     assert final.checkpoint.sha256 == checkpoint.sha256
     (listed,) = [
@@ -705,7 +706,8 @@ def test_a_trial_whose_resolution_fails_is_a_directory_whose_final_status_names_
 
     final = observe_run(trial_dir).final
     assert final is not None
-    assert final.state == "failed" and final.status_error
+    assert final.state == "failed"
+    assert final.status_error
     assert reported == []
     row = _trial_row(tmp_path, trial_dir)
     assert (row["state"], row["status_error"], row["best"]) == (
@@ -813,7 +815,8 @@ def test_a_runs_and_a_sweeps_records_carry_no_metric_and_every_reader_answers_th
     rows = read_rows(ctx.run_dir / METRICS_FILE)[0]
     assert rows[-1].model_dump()["selection_metric"] == "mae"
     best = run_summary(observe(ctx.run_dir), rows, {}).best
-    assert best is not None and best.metric == "mae"
+    assert best is not None
+    assert best.metric == "mae"
 
     monkeypatch.setattr(
         subprocess_worker, "run_directory", lambda *a, **k: None

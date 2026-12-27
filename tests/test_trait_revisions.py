@@ -168,7 +168,8 @@ def test_a_later_proposal_leaves_deliveries_under_the_confirmed_one_until_it_is_
         _count_entry(statement="stems per frame, broken tips excluded"),
     )
 
-    assert second.number == 2 and second.state.kind == "proposed"
+    assert second.number == 2
+    assert second.state.kind == "proposed"
     assert second.entry_sha256 != first.entry_sha256
     assert traits.read_trait(fx.COUNT_TRAIT, tmp_path).revisions[0] == first
     under_first = _deliver_counts(tmp_path, "under_first")
@@ -333,7 +334,10 @@ def test_the_proposing_tool_takes_the_complete_entry_and_refuses_one_missing_a_f
         actor=None,
     )
     assert (
-        written["number"] == 1 and written["entry"]["name"] == fx.COUNT_TRAIT
+        written["number"] == 1
+    )
+    assert (
+        written["entry"]["name"] == fx.COUNT_TRAIT
     )
 
     partial = fx.COUNT_SPEC.model_dump()
@@ -713,7 +717,8 @@ def test_the_doctor_warns_on_an_unconfirmed_latest_revision_and_errors_on_an_unr
     findings: list = []
     check_traits(tmp_path, findings)
 
-    assert "warn" in {level for level, _ in findings} and any(
+    assert "warn" in {level for level, _ in findings}
+    assert any(
         "latest revision (2)" in text for _, text in findings
     )
     assert any(

@@ -291,7 +291,8 @@ def test_a_project_moved_after_training_resolves_every_path_its_records_name(
         assert Path(data.images_dir).is_dir()
         assert Path(data.images_dir).is_relative_to(moved.resolve())
     for sample in observed.record.resolution.partition.samples:
-        assert Path(sample.source).is_file() and ts.exists(sample.ground_truth)
+        assert Path(sample.source).is_file()
+        assert ts.exists(sample.ground_truth)
         assert Path(sample.ground_truth.root).is_relative_to(moved.resolve())
 
     moved_run_checkpoint = observe_run(
@@ -299,7 +300,8 @@ def test_a_project_moved_after_training_resolves_every_path_its_records_name(
     ).checkpoint
     assert moved_run_checkpoint is not None
     moved_checkpoint = Path(moved_run_checkpoint.path)
-    assert moved_checkpoint.is_file() and moved_checkpoint.is_relative_to(
+    assert moved_checkpoint.is_file()
+    assert moved_checkpoint.is_relative_to(
         moved
     )
     (entry,) = [
@@ -310,7 +312,8 @@ def test_a_project_moved_after_training_resolves_every_path_its_records_name(
     assert Path(entry.checkpoint_path).resolve() == moved_checkpoint.resolve()
 
     record = read_bucket(moved / "data", bucket)
-    assert record.document_keys and all(
+    assert record.document_keys
+    assert all(
         ts.exists(key) for key in record.document_keys
     )
 

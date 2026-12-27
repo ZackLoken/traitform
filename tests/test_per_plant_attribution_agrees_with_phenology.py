@@ -171,7 +171,8 @@ def _per_plant_csv(
     answer = called_through_the_server(
         tool, arguments, bound=binding_for(project)
     )
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     return out
 
 

@@ -74,7 +74,8 @@ def test_build_overviews_writes_a_sidecar_gdal_serves_reduced_reads_from(
     assert sidecar.is_file()
     assert sidecar_valid(path)
     assert overview_dims(path) == [(4096, 4), (2048, 2), (1024, 1)]
-    assert written and written[-1] == sidecar.stat().st_size
+    assert written
+    assert written[-1] == sidecar.stat().st_size
 
     with open_raster(path, 1) as src:
         # The path-holding answer and the open reader's own agree on the levels it serves from.

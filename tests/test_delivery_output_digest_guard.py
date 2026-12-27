@@ -18,7 +18,7 @@ def test_a_delivered_files_own_bytes_are_the_recorded_digest(
 
     (event,) = delivery.read_delivery_events(tmp_path)
     delivered = Path(event.output_path).read_bytes()
+    assert delivered
     assert (
-        delivered
-        and event.output_sha256 == hashlib.sha256(delivered).hexdigest()
+        event.output_sha256 == hashlib.sha256(delivered).hexdigest()
     )

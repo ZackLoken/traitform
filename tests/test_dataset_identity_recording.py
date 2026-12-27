@@ -115,14 +115,16 @@ def test_compare_experiments_surfaces_shared_fingerprint(
     opened_run(tmp_path, first, experiment_id="a")
     opened_run(tmp_path, first, experiment_id="b")
     a, b = _fingerprints(["a", "b"], tmp_path)
-    assert a is not None and a == b
+    assert a is not None
+    assert a == b
     opened_run(
         tmp_path,
         _config(tmp_path, _make_dataset(tmp_path / "second", shade=200)),
         experiment_id="c",
     )
     a, c = _fingerprints(["a", "c"], tmp_path)
-    assert None not in (a, c) and a != c
+    assert None not in (a, c)
+    assert a != c
 
 
 def test_compare_experiments_mixed_none_fingerprint_is_unknown_not_same(
@@ -140,7 +142,8 @@ def test_compare_experiments_mixed_none_fingerprint_is_unknown_not_same(
     )
     _open_loose_run(tmp_path, "b")
     a, b = _fingerprints(["a", "b"], tmp_path)
-    assert a is not None and b is None
+    assert a is not None
+    assert b is None
 
 
 def test_dataset_identity_helper_registered_vs_bespoke(tmp_path: Path) -> None:
@@ -160,7 +163,8 @@ def test_dataset_identity_helper_registered_vs_bespoke(tmp_path: Path) -> None:
             }
         )
     )
-    assert ds_id == reg["id"] and fp == reg["fingerprint"]
+    assert ds_id == reg["id"]
+    assert fp == reg["fingerprint"]
     # bespoke / imageless run -> no fabricated identity
     assert dataset_identity(
         DataSpec.model_validate({"split": drawn_split()})

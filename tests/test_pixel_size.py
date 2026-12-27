@@ -98,7 +98,8 @@ class TestRasterPixelSize:
         reason = _refused(path)
         assert reason == "its georeferencing tags are incomplete"
         assert str(path.parent) not in reason
-        assert "\\" not in reason and "/" not in reason
+        assert "\\" not in reason
+        assert "/" not in reason
 
     def test_a_geographic_model_type_is_refused_by_the_tag_reads_own_check(
         self, tmp_path: Path

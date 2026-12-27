@@ -121,7 +121,9 @@ def test_a_trait_proposed_through_a_handshake_is_named_by_its_audit_line(
     stored = traits.read_trait(fx.COUNT_TRAIT, project).latest
     assert (
         stored.entry == entry
-        and stored.entry_sha256 == traits.entry_sha256(entry)
+    )
+    assert (
+        stored.entry_sha256 == traits.entry_sha256(entry)
     )
 
 

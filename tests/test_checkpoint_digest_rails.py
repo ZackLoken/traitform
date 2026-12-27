@@ -434,7 +434,8 @@ def test_a_foreign_registration_before_its_run_completed_leaves_the_run_its_one_
     run = observe(
         finished_run(tmp_path, experiment_id="expA", seed=7, data=data)
     ).checkpoint
-    assert run is not None and run.sha256 == elsewhere.sha256
+    assert run is not None
+    assert run.sha256 == elsewhere.sha256
 
     (entry,) = registered_entries(tmp_path)
     assert (entry.origin, entry.name) == ("run", "expA")
@@ -674,7 +675,13 @@ def test_doctor_lists_a_bucket_naming_an_unregistered_digest_and_stays_silent_on
     # A bucket is any name its caller gives, a date segment or none.
     undated = _infer(tmp_path, ckpt, "undated-model")
     assert (
-        "error" not in good and "error" not in stale and "error" not in undated
+        "error" not in good
+    )
+    assert (
+        "error" not in stale
+    )
+    assert (
+        "error" not in undated
     )
     assert good["producer"]["checkpoint_sha256"] == reg.entry.sha256
     for bucket, digest in (

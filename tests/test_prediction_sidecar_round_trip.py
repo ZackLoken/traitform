@@ -96,7 +96,8 @@ def test_the_record_the_publication_writes_is_the_record_the_reader_takes_back(
         bucket.execution.tile_size,
         bucket.execution.sources["tile_size"],
     ) == (64, "explicit")
-    assert bucket.date == "2026-03-01" and bucket.documents == {
+    assert bucket.date == "2026-03-01"
+    assert bucket.documents == {
         "capture_a": "capture_a.png"
     }
     assert bucket.producer == Producer.model_validate(result["producer"])

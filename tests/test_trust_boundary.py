@@ -57,7 +57,8 @@ def test_an_arrival_is_local_or_not() -> None:
     assert not local_arrival(_scope(("localhost", 80), None))
     for unclassifiable in (("testserver", 80), ("", None), None):
         assert not local_arrival(_scope(unclassifiable, None))
-    assert is_loopback_host("[::ffff:127.0.0.1]") and not is_loopback_host(
+    assert is_loopback_host("[::ffff:127.0.0.1]")
+    assert not is_loopback_host(
         "0.0.0.0"
     )
 

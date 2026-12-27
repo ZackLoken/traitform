@@ -313,7 +313,8 @@ def test_a_semantic_run_reads_each_mask_once(
     _consume(train, val)
 
     masks = {k: n for k, n in counts.items() if Path(k).parent == masks_dir}
-    assert len(masks) == 4 and set(masks.values()) == {1}, counts
+    assert len(masks) == 4, counts
+    assert set(masks.values()) == {1}, counts
 
 
 def test_a_freeze_reads_each_document_once_with_its_fingerprint(
@@ -331,7 +332,8 @@ def test_a_freeze_reads_each_document_once_with_its_fingerprint(
     result = freeze_selection(tmp_path, "exp-frozen", actor=None)
 
     assert "error" not in result, result
-    assert counts and set(counts.values()) == {1}, counts
+    assert counts, counts
+    assert set(counts.values()) == {1}, counts
 
 
 def test_a_physical_scale_assessment_reads_its_references_and_table_once(

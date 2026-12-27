@@ -65,7 +65,8 @@ def test_the_audit_line_names_the_records_event_id_and_nothing_else(
     _record(tmp_path, revision, bucket)
 
     records = delivery.read_delivery_events(tmp_path.resolve())
-    assert len(records) == 1 and records[0].door == "test_door"
+    assert len(records) == 1
+    assert records[0].door == "test_door"
     lines = audit_rows(dataset)[before:]
     assert len(lines) == 1
     stated = {

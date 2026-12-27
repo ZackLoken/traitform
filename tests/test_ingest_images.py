@@ -407,7 +407,8 @@ def test_ingest_stem_collision_across_two_calls_refuses_naming_both_files(
     _make_image(src2 / "foo.png", exif_date="2026:02:11 11:00:00")
     refusal = _refusal(project, src2)
 
-    assert "foo.jpg" in refusal and "foo.png" in refusal
+    assert "foo.jpg" in refusal
+    assert "foo.png" in refusal
     assert placed.is_file()
     assert not (image_dir(project, "2026-02-11") / "foo.png").exists()
     assert placed.read_bytes() == original_bytes
@@ -431,7 +432,8 @@ def test_ingest_case_variant_stem_collision_across_two_calls_refuses(
     _make_image(src2 / "foo.png", exif_date="2026:02:11 11:00:00")
     refusal = _refusal(project, src2)
 
-    assert "Foo.jpg" in refusal and "foo.png" in refusal
+    assert "Foo.jpg" in refusal
+    assert "foo.png" in refusal
     assert placed.is_file()
     assert not (image_dir(project, "2026-02-11") / "foo.png").exists()
     assert placed.read_bytes() == original_bytes
@@ -641,7 +643,8 @@ def test_a_stated_date_moves_an_undated_image_with_every_record_keyed_by_it(
         "date": "2026-05-15",
         "moved": [{"source": str(image), "dest": str(dest)}],
     }
-    assert dest.is_file() and not image.exists()
+    assert dest.is_file()
+    assert not image.exists()
     assert saved_annotations(dest) == before
     assert [ts.read(key) for key in _image_records(dest, runs)] == records
     assert not any(ts.exists(key) for key in _image_records(image, runs))
@@ -974,7 +977,8 @@ def test_a_stated_date_over_images_under_two_roots_refuses_naming_both(
         "error": two_roots_refusal([project, other], "the images to move")
     }, refused
     assert "bucket" not in refused["error"], refused
-    assert here.is_file() and there.is_file()
+    assert here.is_file()
+    assert there.is_file()
 
 
 def test_a_stated_date_over_an_image_under_no_image_tree_refuses_naming_it(

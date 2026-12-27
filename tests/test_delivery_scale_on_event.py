@@ -249,7 +249,8 @@ def _delivered_acknowledged(
 def _unanswered(event: DeliveryEventRecord) -> UnansweredScale:
     """Return the event's scale read, which must be an unanswered one."""
     scale = event.scale
-    assert scale is not None and scale.kind == "unanswered", scale
+    assert scale is not None, scale
+    assert scale.kind == "unanswered", scale
     return scale
 
 

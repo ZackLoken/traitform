@@ -779,7 +779,9 @@ def test_full_frame_counts_straddling_object_once(
 
     assert r["eval_regime"] == "full-frame-tiled-inference"
     # counted once against un-fragmented full-frame GT (tile-level would split/duplicate it)
-    assert r["tp"] == 1 and r["fp"] == 0 and r["fn"] == 0
+    assert r["tp"] == 1
+    assert r["fp"] == 0
+    assert r["fn"] == 0
 
 
 def test_full_frame_scores_a_detection_in_a_crowd_region_as_neither(
@@ -951,7 +953,8 @@ def test_a_stated_edge_contradicting_the_checkpoint_refuses_naming_both(
             tile=True,
             tile_size=512,
         )
-    assert "512" in str(exc_info.value) and "224" in str(exc_info.value)
+    assert "512" in str(exc_info.value)
+    assert "224" in str(exc_info.value)
 
 
 # ── the delivery-grade evaluation resolves tile geometry the same way ──────

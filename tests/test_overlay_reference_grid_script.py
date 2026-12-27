@@ -65,5 +65,6 @@ def test_renders_the_overlay_and_echoes_grid_geometry_under_the_named_project(
         == (project / ".traitform" / "artifacts" / "viz").resolve()
     )
     assert body["tile_size"] == 80
-    assert body["cols"] == 8 and body["rows"] == 6
+    assert body["cols"] == 8
+    assert body["rows"] == 6
     assert not (cwd / ".traitform").exists()

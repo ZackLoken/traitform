@@ -618,7 +618,8 @@ def test_json_det_targets_marks_an_unassessed_row_and_refuses_an_undeclared_valu
         json_io.read_label_document(image_label_key(image_a)).annotations,
         scope,
     )
-    assert len(target["boxes"]) == 2 and target["labels"] == [1, 1]
+    assert len(target["boxes"]) == 2
+    assert target["labels"] == [1, 1]
     assert target["attributes"].tolist() == [[1], [json_io.UNASSESSED]]
 
     _label(

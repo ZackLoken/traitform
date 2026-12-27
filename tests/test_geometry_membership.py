@@ -296,5 +296,8 @@ def test_the_train_only_and_drawn_routes_record_one_directory_the_same_way(
     assert len(_held(whole)) == len(stems)
     assert all(digest for *_, digest in _held(whole))
     assert (
-        recorded_side(whole, "val") == [] and recorded_side(drawn, "val") != []
+        recorded_side(whole, "val") == []
+    )
+    assert (
+        recorded_side(drawn, "val") != []
     )

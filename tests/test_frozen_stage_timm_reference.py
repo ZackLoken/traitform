@@ -162,7 +162,8 @@ def test_a_wholly_frozen_beit_keeps_its_attention_dropout_and_its_state() -> (
         if getattr(m, "fused_attn", False)
         and next(m.buffers(recurse=False), None) is not None
     ]
-    assert gated and all(m.attn_drop.p > 0 for m in gated)
+    assert gated
+    assert all(m.attn_drop.p > 0 for m in gated)
     initial = _state(model.backbone)
 
     _frozen_and_stepped(model, FREEZE_BACKBONE)
@@ -201,7 +202,8 @@ def test_a_wholly_frozen_evonorm_backbone_keeps_every_buffer_it_held() -> None:
     torch.manual_seed(0)
     model = _evonorm_resnet()
     initial = _buffers(model.backbone)
-    assert initial and all(n.endswith("running_var") for n in initial)
+    assert initial
+    assert all(n.endswith("running_var") for n in initial)
 
     _frozen_and_stepped(model, FREEZE_BACKBONE)
 

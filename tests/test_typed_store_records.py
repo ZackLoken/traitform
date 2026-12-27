@@ -533,7 +533,8 @@ def test_a_raised_flag_reads_back_as_raised_and_one_missing_a_field_refuses(
         True,
     )
     entries = flags_record([flag])["flags"]
-    assert isinstance(entries, list) and isinstance(entries[0], dict)
+    assert isinstance(entries, list)
+    assert isinstance(entries[0], dict)
     entry = entries[0]
     del entry["by"]
     ts.replace(flag_key(key), {"flags": [entry]})

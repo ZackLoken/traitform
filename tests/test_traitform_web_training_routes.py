@@ -241,7 +241,8 @@ def test_a_finite_value_logged_after_a_non_finite_one_at_one_epoch_streams_alone
     )
 
     (row,) = [msg["row"] for msg in sent if msg["type"] == "metric"]
-    assert row["loss"] == 0.1 and f"loss{NOT_FINITE_SUFFIX}" not in row
+    assert row["loss"] == 0.1
+    assert f"loss{NOT_FINITE_SUFFIX}" not in row
 
 
 def test_the_stream_sends_epoch_rows_as_epochs_and_the_latest_batch_row_as_its_own_frame(
@@ -285,7 +286,9 @@ def test_the_stream_sends_epoch_rows_as_epochs_and_the_latest_batch_row_as_its_o
     )
     assert (
         sent[-1]["type"] == "status"
-        and sent[-1]["status"]["current_epoch"] == 1
+    )
+    assert (
+        sent[-1]["status"]["current_epoch"] == 1
     )
 
 
@@ -1243,7 +1246,8 @@ def test_a_sweep_and_its_trial_each_have_one_board_whichever_door_launches_it(
         assert resp.status_code == 200, resp.text
 
     sweep_dir = named_directory(sweep_id, sweep_dirs(opened_project))
-    assert sweep_dir is not None and board_of(sweep_dir) == sweep_dir
+    assert sweep_dir is not None
+    assert board_of(sweep_dir) == sweep_dir
     assert [canonical_path(directory) for directory in tb_launches] == [
         canonical_path(sweep_dir),
         canonical_path(sweep_dir),
@@ -1290,7 +1294,8 @@ def test_the_relaunch_route_answers_the_launch_s_own_typed_answer(
     )
 
     assert isinstance(answer, tt.RunLaunched)
-    assert returned == [answer] and returned[0] is answer
+    assert returned == [answer]
+    assert returned[0] is answer
 
 
 def test_a_recorded_sweep_relaunches_through_the_run_launch_door(

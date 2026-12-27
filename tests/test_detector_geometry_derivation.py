@@ -76,7 +76,8 @@ def test_the_geometry_agrees_with_numpy_and_the_aspect_ratio_derivation() -> (
     sizes = np.sqrt([w * h for w, h in SIZES_WH])
     low, high = np.quantile(sizes, [0.1, 0.9])
     levels = [geometry.anchor_base_size * 2**i for i in range(4)]
-    assert levels[0] <= low and levels[-1] >= high
+    assert levels[0] <= low
+    assert levels[-1] >= high
     assert char_sizes([regions[0].boxes]) == pytest.approx(sizes.tolist())
     assert list(values["aspect_ratios"]) == gt_aspect_ratios(SIZES_WH)
     assert DERIVATION_IMPLEMENTATIONS[str(geometry.source)] == (

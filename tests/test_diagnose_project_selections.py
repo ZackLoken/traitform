@@ -65,7 +65,8 @@ def _without_extent(selection_dir: Path) -> None:
     document = ts.read(selection_key(selection_dir))
     assert isinstance(document, dict)
     samples = document["samples"]
-    assert isinstance(samples, list) and samples
+    assert isinstance(samples, list)
+    assert samples
     for sample in samples:
         assert isinstance(sample, dict)
         del sample["extent"]
@@ -101,7 +102,8 @@ def test_the_doctor_command_reports_a_selection_that_will_not_read(
     found = _findings(project)
 
     assert _naming(found, rekeyed) == ["error"], found
-    assert not _naming(found, intact) and not _naming(found, damaged), found
+    assert not _naming(found, intact), found
+    assert not _naming(found, damaged), found
 
 
 def test_the_doctor_command_reports_a_selection_whose_database_will_not_open(
@@ -117,7 +119,8 @@ def test_the_doctor_command_reports_a_selection_whose_database_will_not_open(
         found = _findings(project)
 
     assert _naming(found, damaged) == ["error"], found
-    assert not _naming(found, intact) and not _naming(found, rekeyed), found
+    assert not _naming(found, intact), found
+    assert not _naming(found, rekeyed), found
 
 
 def test_the_doctor_command_reports_no_selection_finding_for_readable_selections(

@@ -127,7 +127,8 @@ def test_a_same_name_registration_with_another_crop_refuses_naming_both(
     refused = _registered_plants(tmp_path, other)
 
     error = refused.get("error", "")
-    assert repr(first) in error and repr(other) in error, refused
+    assert repr(first) in error, refused
+    assert repr(other) in error, refused
     assert plant_mapping.load_registry(tmp_path, "valley") == stored
 
 

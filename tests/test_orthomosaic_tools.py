@@ -320,7 +320,9 @@ def test_run_inference_over_a_raster_publishes_one_document_and_the_raster_it_ra
     assert bucket.raster(tmp_path) == str(raster_path)
     assert (
         bucket.raster_identity is not None
-        and bucket.raster_identity.width == 64
+    )
+    assert (
+        bucket.raster_identity.width == 64
     )
     assert bucket.execution.tile_size == TILE
     assert bucket.execution.sources["tile_size"] == "explicit"
@@ -536,7 +538,9 @@ def test_detections_are_counted_to_their_nearest_plant_at_detection_granularity(
     assert "error" not in delivered, delivered
     assert (
         delivered["n_detections"] == 3
-        and delivered["plant_mapping"]["detections_unattributed"] == 0
+    )
+    assert (
+        delivered["plant_mapping"]["detections_unattributed"] == 0
     )
     assert delivered["n_plants"] == 4
     rows = _rows(tmp_path)
@@ -636,7 +640,9 @@ def test_a_far_detection_is_counted_to_no_plant(tmp_path: Path) -> None:
     assert "error" not in result, result
     assert (
         result["n_detections"] == 2
-        and result["plant_mapping"]["detections_unattributed"] == 1
+    )
+    assert (
+        result["plant_mapping"]["detections_unattributed"] == 1
     )
     rows = _rows(tmp_path)
     assert rows["plot0"]["value"] == "1"
@@ -727,7 +733,8 @@ def test_the_delivery_event_discloses_the_registry_raster_and_tolerance_it_match
     assert "error" not in _deliver(tmp_path, bucket, registry, _GRID)
     (event,) = read_delivery_events(tmp_path)
     pm = event.plant_mapping
-    assert pm is not None and pm.kind == "plant_registry"
+    assert pm is not None
+    assert pm.kind == "plant_registry"
     plants = read_plant_csvs([plant_csv])
     assert pm.plant_registry.name == registry
     assert pm.detections_unattributed == 1
@@ -752,7 +759,8 @@ def test_the_delivery_event_discloses_the_registry_raster_and_tolerance_it_match
         for e in read_delivery_events(tmp_path)
         if e.event_id != event.event_id
     ][0]
-    assert latest is not None and latest.kind == "plant_registry"
+    assert latest is not None
+    assert latest.kind == "plant_registry"
     assert latest.nn_tolerance_m == MatchTolerance(
         value=stated, source="stated"
     )
@@ -840,7 +848,9 @@ def test_a_plant_outside_the_raster_is_named_and_an_edge_detection_is_not_given_
     assert _rows(tmp_path)["plot_in"]["value"] == "0"
     assert (
         "plot_out" in refused["error"]
-        and "outside the raster's frame" in refused["error"]
+    )
+    assert (
+        "outside the raster's frame" in refused["error"]
     )
 
 
@@ -969,7 +979,9 @@ def test_canopy_segments_attribute_by_containment_and_name_every_gap(
     assert "detections_unattributed" not in pm
     assert (
         pm["canopy_segments"]["n_segments"] == 3
-        and pm["canopy_segments"]["subject"] == "canopy"
+    )
+    assert (
+        pm["canopy_segments"]["subject"] == "canopy"
     )
     assert pm["segments_without_plant"] == 1
     assert sorted(pm["plants_without_segment"]) == ["plot1", "plot3"]
@@ -993,7 +1005,9 @@ def test_canopy_segments_attribute_by_containment_and_name_every_gap(
     )
     assert (
         "plot1" in refused["error"]
-        and "inside no canopy segment" in refused["error"]
+    )
+    assert (
+        "inside no canopy segment" in refused["error"]
     )
 
 
@@ -1118,7 +1132,8 @@ def test_an_ambiguous_overlap_drops_both_implicated_plants_and_keeps_the_third(
     assert "error" not in result, result
     assert _rows(tmp_path) == {"plot2": _rows(tmp_path)["plot2"]}
     assert _rows(tmp_path)["plot2"]["value"] == "1"
-    assert "plot0" in refused["error"] and "ambiguous" in refused["error"]
+    assert "plot0" in refused["error"]
+    assert "ambiguous" in refused["error"]
 
 
 def test_a_stated_tolerance_beside_canopy_subject_refuses(

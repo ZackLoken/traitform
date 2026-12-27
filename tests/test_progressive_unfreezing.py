@@ -266,7 +266,8 @@ def test_an_optimizer_trains_a_built_detectors_backbone_at_backbone_lr_and_the_r
     )
     rate = {id(p): g["lr"] for g in opt.param_groups for p in g["params"]}
     backbone = {id(p) for p in model.backbone.parameters()}
-    assert backbone and len(backbone) < len(rate)
+    assert backbone
+    assert len(backbone) < len(rate)
     assert {rate[i] for i in backbone} == {1e-4}
     assert {r for i, r in rate.items() if i not in backbone} == {1e-3}
 
@@ -371,7 +372,8 @@ def test_a_resume_restore_puts_back_every_scheduled_group_setting() -> None:
 
     handed = torch.optim.AdamW(model.parameters(), lr=5e-4)
     restore_training_state(model, handed, state, group_settings=False)
-    assert handed.param_groups[0]["lr"] == 5e-4 and handed.param_groups[0][
+    assert handed.param_groups[0]["lr"] == 5e-4
+    assert handed.param_groups[0][
         "betas"
     ] == (0.9, 0.999)
 
@@ -554,7 +556,8 @@ def test_warmup_lr_ramps_at_stage_boundary(tmp_path: Path) -> None:
     assert BASE_HEAD_LR < stage1[0]["lr"] < stage1[1]["lr"]
     assert stage1[1]["lr"] == pytest.approx(BASE_HEAD_LR * 2.0)
     for m in run.metrics_history:
-        assert "target_eff_batch" in m and "trainable_params" in m
+        assert "target_eff_batch" in m
+        assert "trainable_params" in m
 
 
 def test_lr_scaling_is_relative_to_the_first_stage_effective_batch(

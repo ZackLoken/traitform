@@ -197,4 +197,5 @@ def test_a_regression_pass_publishes_its_own_output_and_the_document_decodes(
     assert (decoded["task"], decoded["width"]) == ("regression", 32)
     outputs = decoded["outputs"]
     assert isinstance(outputs, dict)
-    assert outputs and all(isinstance(v, list) for v in outputs.values())
+    assert outputs
+    assert all(isinstance(v, list) for v in outputs.values())

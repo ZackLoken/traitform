@@ -281,7 +281,9 @@ def test_labels_imported_into_a_new_project_export_as_they_left(
     )[0].annotations
     assert (
         accepted.created_by is not None
-        and not accepted.created_by.startswith("user:")
+    )
+    assert (
+        not accepted.created_by.startswith("user:")
     )
     assert accepted.accepted_by == BREEDER
     assert read_flags(

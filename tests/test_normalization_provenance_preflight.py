@@ -188,7 +188,8 @@ def test_a_model_reading_more_bands_than_its_weights_states_every_band_with_its_
         },
     )
     spec, issues = checked_train_config(reasoned)
-    assert issues == [] and spec is not None
+    assert issues == []
+    assert spec is not None
     normalization = spec.model_source.normalization
     assert normalization.pretrained_weights == weights
     model = build_bespoke_detection(

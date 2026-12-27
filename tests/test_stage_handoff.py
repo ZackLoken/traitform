@@ -238,14 +238,16 @@ def test_a_stage_starts_from_the_weights_and_optimizer_state_of_the_prior_stage_
 
     assert run.status == "completed", run.status_error
     stage0 = [m["val_loss"] for m in run.metrics_history if m["stage"] == 0]
-    assert stage0 == sorted(stage0) and len(set(stage0)) == 3
+    assert stage0 == sorted(stage0)
+    assert len(set(stage0)) == 3
     best_weight, best_momentum, best_forwards = per_epoch[0]
     last_weight, _, last_forwards = per_epoch[2]
     assert not torch.equal(best_weight, last_weight)
     assert not torch.equal(best_forwards, last_forwards)
     weight, momentum, forwards = at_stage_start[1]
     assert torch.equal(weight, best_weight)
-    assert momentum is not None and torch.equal(momentum, best_momentum)
+    assert momentum is not None
+    assert torch.equal(momentum, best_momentum)
     assert torch.equal(forwards, best_forwards)
     # Every held epoch state is as it was taken, after the later stage's steps, and holds the
     # optimizer's tensor setting as the optimizer held it then.
@@ -255,7 +257,8 @@ def test_a_stage_starts_from_the_weights_and_optimizer_state_of_the_prior_stage_
         assert len(now) == len(then)
         assert all(torch.equal(a, b) for a, b in zip(now, then))
         held = [group["settings"]["rates"] for group in state[GROUPS_KEY]]
-        assert len(held) == len(rates) and all(map(torch.equal, held, rates))
+        assert len(held) == len(rates)
+        assert all(map(torch.equal, held, rates))
 
 
 def test_a_resume_puts_back_the_buffer_and_the_tensor_setting_its_capture_holds(
@@ -717,7 +720,8 @@ def test_a_cancel_seen_as_a_stage_starts_saves_its_best_epoch_with_that_epoch_ro
 
     assert run.status == "canceled", run.status_error
     stage0 = [m["val_loss"] for m in run.metrics_history]
-    assert len(stage0) == 3 and stage0 == sorted(stage0)
+    assert len(stage0) == 3
+    assert stage0 == sorted(stage0)
     final = torch.load(run_dir / "model_final.pt", weights_only=False)
     best = torch.load(run_dir / "model_best.pt", weights_only=False)
     assert best["epoch"] == 1
@@ -925,7 +929,8 @@ def test_a_onecycle_schedule_trains_at_the_stated_sgd_momentum() -> None:
     spec = train_config(
         _unrun(optimizer=sgd_optimizer(), scheduler=schedule("onecycle"))
     )
-    assert spec.optimizer is not None and spec.scheduler is not None
+    assert spec.optimizer is not None
+    assert spec.scheduler is not None
     model = nn.Linear(2, 1)
     optimizer = torch.optim.SGD(
         model.parameters(),
@@ -1028,7 +1033,8 @@ def test_a_built_scheduler_is_the_torch_class_built_at_the_block_it_states(
             evaluation=evaluation_block(selection_metric=selection_metric),
         )
     )
-    assert spec.optimizer is not None and spec.scheduler is not None
+    assert spec.optimizer is not None
+    assert spec.scheduler is not None
     torch_class, horizon_keyword = TORCH_SCHEDULER[kind]
     settings = {
         name: value

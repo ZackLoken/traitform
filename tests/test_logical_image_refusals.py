@@ -374,7 +374,8 @@ def test_selecting_an_ambiguous_capture_answers_400_and_a_snapshot_over_it_state
     assert refused.status_code == 400, refused.text
     assert refused.json()["detail"] == sentence
     read = read_gui_snapshot(opened.root)
-    assert read is not None and read.dataset is None
+    assert read is not None
+    assert read.dataset is None
     assert read.refused_choice is not None
     assert read.refused_choice.choice.date == CAPTURE
     assert read.refused_choice.sentence == sentence
@@ -560,9 +561,8 @@ def test_the_project_listing_states_an_uncounted_capture_and_counts_a_sound_proj
 
     assert counts[str(census.sound.root)] == 1
     uncounted = counts[str(census.damaged.root)]
-    assert isinstance(uncounted, dict) and set(uncounted) == {"problem"}, (
-        uncounted
-    )
+    assert isinstance(uncounted, dict), uncounted
+    assert set(uncounted) == {"problem"}, uncounted
     _assert_names_the_unread_manifest(
         uncounted["problem"], census.written.manifest
     )
@@ -580,9 +580,8 @@ def test_the_overview_states_an_uncounted_capture_and_keeps_its_date(
 
     assert status["dates"] == [CAPTURE, LATER]
     uncounted = status["image_count"]
-    assert isinstance(uncounted, dict) and set(uncounted) == {"problem"}, (
-        uncounted
-    )
+    assert isinstance(uncounted, dict), uncounted
+    assert set(uncounted) == {"problem"}, uncounted
     _assert_names_the_unread_manifest(
         uncounted["problem"], census.written.manifest
     )

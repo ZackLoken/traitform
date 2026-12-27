@@ -80,7 +80,8 @@ def test_encode_predictions_roundtrip_and_negative(tmp_path: Path) -> None:
     assert ann["bbox"] == [10.0, 10.0, 20.0, 20.0]
     assert ann["score"] == pytest.approx(0.9)
     preds = json_io.label_document(encoded).annotations  # symmetric read
-    assert len(preds) == 1 and preds[0].score == pytest.approx(0.9)
+    assert len(preds) == 1
+    assert preds[0].score == pytest.approx(0.9)
 
     # Negative invariant: a zero-detection image still yields an {"annotations": []} record.
     empty, _dropped = encode_predictions(
@@ -123,7 +124,8 @@ def test_web_worker_uses_generic_predictor_and_publishes_its_documents(
     _worker(job)
 
     assert job.state == Completed()
-    assert job.done == 1 and job.total == 1
+    assert job.done == 1
+    assert job.total == 1
     assert predictor.checkpoint == str(ckpt)
     (execution,) = predictor.executions
     assert execution.tile_size == 640  # tile=True -> pipeline tiling

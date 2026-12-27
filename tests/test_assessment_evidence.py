@@ -102,9 +102,11 @@ def test_each_scopes_derived_pass_agrees_with_the_bias_equivalence_over_its_curv
     frac = latest_confirmed(
         fx.COUNT_TRAIT, unmet[0]
     ).entry.count_bias_tolerance_frac
-    assert frac is not None and count.count_bias_tolerance_frac == frac
+    assert frac is not None
+    assert count.count_bias_tolerance_frac == frac
     rows = count.holdout_at_conf["per_class"]
-    assert isinstance(rows, dict) and rows
+    assert isinstance(rows, dict)
+    assert rows
     scopes = {
         None: (count.holdout_at_conf, count.typical_count),
         **{

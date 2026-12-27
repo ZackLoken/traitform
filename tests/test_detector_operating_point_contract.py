@@ -113,8 +113,10 @@ def test_a_built_detector_holds_both_knobs_on_itself_and_its_eval_forward_honors
         return out["scores"].tolist()
 
     two = kept(0.0, 2)
-    assert model.score_thresh == 0.0 and model.detections_per_img == 2
-    assert len(two) == 2 and two[0] >= two[1], two
+    assert model.score_thresh == 0.0
+    assert model.detections_per_img == 2
+    assert len(two) == 2, two
+    assert two[0] >= two[1], two
     assert kept(0.0, 1) == two[:1]
     assert kept(2 * two[0], 2) == []
 
@@ -250,7 +252,8 @@ def test_the_contract_refuses_a_detection_model_whose_eval_forward_ignores_a_set
 
     assert report["ok"] is False
     (issue,) = [i for i in report["issues"] if f"ignores {knob}" in i]
-    assert f"set to {value}" in issue and "kept 3" in issue, issue
+    assert f"set to {value}" in issue, issue
+    assert "kept 3" in issue, issue
     assert report["unfiltered_counts"] == [3]
 
 
@@ -385,7 +388,8 @@ def test_the_contract_holds_the_attributes_output_to_int64_one_row_per_box_one_c
         assert report["ok"], report["issues"]
         return
     (issue,) = issues
-    assert str(dtype) in issue and f"[{3 - short}, {width}]" in issue, issue
+    assert str(dtype) in issue, issue
+    assert f"[{3 - short}, {width}]" in issue, issue
     assert "[len(boxes), 2]" in issue, issue
 
 

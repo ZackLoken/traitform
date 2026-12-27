@@ -115,7 +115,8 @@ def test_a_diverged_stock_run_ends_failed_and_registers_nothing(
     run_dir = _stock_run(tmp_path, ALWAYS_DIVERGED_MODEL, 3, "exp-diverged")
 
     final = observe(run_dir).final
-    assert final is not None and final.state == "failed"
+    assert final is not None
+    assert final.state == "failed"
     assert final.status_error is not None
     assert "2 consecutive full training passes" in final.status_error
     assert final.checkpoint is None

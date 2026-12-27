@@ -407,7 +407,8 @@ def test_the_tiling_question_and_the_detector_question_each_read_their_own_set(
         )
     )
 
-    assert spec.data.tiling is not None and spec.data.tiling.tile_size == 64
+    assert spec.data.tiling is not None
+    assert spec.data.tiling.tile_size == 64
     assert spec.trainer_reads().conf_threshold is None
     assert task_collate("semantic_seg") is task_collate("classification")
 
@@ -430,7 +431,8 @@ def test_an_untiled_runs_resolved_record_carries_no_tiling(
     run_dir = opened_run(tmp_path, config)
 
     data = _resolved_data(run_dir)
-    assert "tiling" in data and data["tiling"] is None
+    assert "tiling" in data
+    assert data["tiling"] is None
     assert data["images_dir"] == config["data"]["images_dir"]
     assert observed_run(observe_run(run_dir)).spec.data.tiling is None
 
@@ -443,7 +445,8 @@ def test_an_untiled_runs_resolved_record_carries_no_tiling(
         )
     )["tiling"]
     assert isinstance(tiled, dict)
-    assert tiled["tile_size"] == 32 and tiled["rationale"]
+    assert tiled["tile_size"] == 32
+    assert tiled["rationale"]
 
 
 def _trial(tmp_path: Path, base_config: dict) -> Path:

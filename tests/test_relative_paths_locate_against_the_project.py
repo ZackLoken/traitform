@@ -258,7 +258,8 @@ def _read_audit_log(project: Path) -> Path:
     from traitform_mcp.tools.meta_tools import read_audit_log
 
     result = read_audit_log(project, scope=".")
-    assert "error" not in result and result["entries"], result
+    assert "error" not in result, result
+    assert result["entries"], result
     return Path(result["scope_resolved"])
 
 
@@ -455,7 +456,8 @@ def _scan_dataset(project: Path) -> dict:
     from traitform_mcp.tools.data_tools import scan_dataset
 
     result = scan_dataset(project, ".")
-    assert "error" not in result and result["image_count"], result
+    assert "error" not in result, result
+    assert result["image_count"], result
     return {k: v for k, v in result.items() if k != "images_sample"}
 
 
@@ -679,9 +681,11 @@ def test_a_sweep_records_the_base_the_caller_stated_never_its_first_corner(
     base_data = observe_sweep(sweep).record.input.base_config["data"]
     assert isinstance(base_data, dict)
     base_split = base_data["split"]
-    assert isinstance(base_split, dict) and base_split["val_ratio"] == 0.2
+    assert isinstance(base_split, dict)
+    assert base_split["val_ratio"] == 0.2
     trial_split = observe_run(trial).record.spec.data.split
-    assert isinstance(trial_split, DrawnSplit) and trial_split.val_ratio == 0.2
+    assert isinstance(trial_split, DrawnSplit)
+    assert trial_split.val_ratio == 0.2
 
 
 def test_a_runs_source_files_are_stored_against_its_project_like_its_data(
@@ -716,7 +720,8 @@ def test_a_runs_source_files_are_stored_against_its_project_like_its_data(
     run_dir = opened_run(project, train_config(config, project).record())
 
     stored = read_record(run_dir / RUN_FILE)
-    assert isinstance(stored, dict) and isinstance(stored["config"], dict)
+    assert isinstance(stored, dict)
+    assert isinstance(stored["config"], dict)
     stored_source = stored["config"]["model_source"]
     assert isinstance(stored_source, dict)
     assert isinstance(stored_source["source_files"], list)
@@ -806,7 +811,8 @@ def test_a_copied_projects_run_and_sweep_trial_read_the_copys_source_files(
     trial = open_trial(copied_sweep, "t0", point)
 
     dataset_source = copied_run.resolution.data.dataset_source
-    assert dataset_source is not None and dataset_source.source_files
+    assert dataset_source is not None
+    assert dataset_source.source_files
     assert dataset_source.source_files[0] == str(
         (copy / "agent_code.py").resolve()
     )
@@ -814,7 +820,8 @@ def test_a_copied_projects_run_and_sweep_trial_read_the_copys_source_files(
     assert isinstance(baseline_files, list)
     assert baseline_files[0] == str((copy / "other.py").resolve())
     axis = sweep_input.param_space["model_source.source_files"]
-    assert isinstance(axis, dict) and isinstance(axis["choices"], list)
+    assert isinstance(axis, dict)
+    assert isinstance(axis["choices"], list)
     first_choice = axis["choices"][0]
     assert isinstance(first_choice, list)
     assert first_choice[0] == str((copy / "agent_code.py").resolve())
@@ -867,7 +874,8 @@ def test_a_copied_sweeps_whole_mapping_choices_open_a_trial_naming_the_copy(
     stored = observe_sweep(copied_sweep).record.input.param_space
     point: dict[str, JsonValue] = {}
     for name, axis in stored.items():
-        assert isinstance(axis, dict) and isinstance(axis["choices"], list)
+        assert isinstance(axis, dict)
+        assert isinstance(axis["choices"], list)
         point[name] = axis["choices"][0]
     trial = observe_run(open_trial(copied_sweep, "t0", point)).record.spec
 
@@ -967,7 +975,10 @@ def test_a_checkpoint_builds_from_its_runs_snapshot_in_its_own_project(
     built = _built_from(checkpoint, project)
 
     assert (
-        built.is_relative_to(project.resolve()) and SNAPSHOT_DIR in built.parts
+        built.is_relative_to(project.resolve())
+    )
+    assert (
+        SNAPSHOT_DIR in built.parts
     )
 
 
@@ -996,10 +1007,14 @@ def test_a_copied_project_builds_from_the_copys_snapshot_with_the_original_gone(
 
     built = _built_from(copy / checkpoint.relative_to(project), copy)
 
-    assert built.is_relative_to(copy.resolve()) and SNAPSHOT_DIR in built.parts
+    assert built.is_relative_to(copy.resolve())
+    assert SNAPSHOT_DIR in built.parts
     helper = Path(sys.modules[f"{module}_helper"].__file__).resolve()
     assert (
-        helper.is_relative_to(copy.resolve()) and SNAPSHOT_DIR in helper.parts
+        helper.is_relative_to(copy.resolve())
+    )
+    assert (
+        SNAPSHOT_DIR in helper.parts
     )
 
 
@@ -1037,7 +1052,9 @@ def test_a_run_carried_whole_builds_from_its_snapshot_never_a_same_named_file(
 
     assert (
         built.is_relative_to(carried.resolve())
-        and built != (carried / f"{module}.py").resolve()
+    )
+    assert (
+        built != (carried / f"{module}.py").resolve()
     )
 
 
@@ -1170,7 +1187,8 @@ def test_evaluation_takes_a_run_id_and_a_relative_checkpoint_path(
         iou_threshold=IOU_THRESHOLD,
     )
 
-    assert "error" not in by_id and "error" not in by_path, (by_id, by_path)
+    assert "error" not in by_id, (by_id, by_path)
+    assert "error" not in by_path, (by_id, by_path)
 
 
 def test_a_resumed_run_records_the_project_rooted_checkpoint(
@@ -1483,7 +1501,8 @@ def test_a_per_plant_delivery_reads_and_writes_under_the_project(
         )
 
         assert "error" not in delivered, delivered
-        assert (project / "out.csv").is_file() and list(cwd.iterdir()) == []
+        assert (project / "out.csv").is_file()
+        assert list(cwd.iterdir()) == []
         found.append(
             sorted(row["plant_id"] for row in csv_rows(project / "out.csv"))
         )

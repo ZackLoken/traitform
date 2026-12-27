@@ -50,7 +50,8 @@ def test_backbone_accepts_in_chans() -> None:
     )
     bb = BackboneWrapper(_m, _m.feature_info.channels())
     out = bb(torch.rand(1, 4, 64, 64))
-    assert isinstance(out, dict) and len(out) == 4  # 4 feature stages
+    assert isinstance(out, dict)
+    assert len(out) == 4  # 4 feature stages
     assert bb.out_channels == [256, 512, 1024, 2048]
 
 
@@ -62,7 +63,8 @@ def test_compose_and_forward_4_channel_model() -> None:
         num_classes=3, in_chans=4, **band_statistics(4)
     )
     out = model(torch.rand(2, 4, 64, 64))
-    assert isinstance(out, dict) and len(out) > 0  # forward runs on 4 channels
+    assert isinstance(out, dict)
+    assert len(out) > 0  # forward runs on 4 channels
 
 
 def test_train_start_channel_guard() -> None:
@@ -294,7 +296,8 @@ def test_sampled_band_normalization_stats_over_full_coverage_match_the_exact_sib
         max_windows_per_image=999,
         max_images=1,
     )
-    assert exact is not None and sampled is not None
+    assert exact is not None
+    assert sampled is not None
     assert _sampling(sampled).pixel_fraction == 1.0
     assert sampled.image_mean == pytest.approx(
         exact.image_mean, rel=1e-12, abs=1e-12

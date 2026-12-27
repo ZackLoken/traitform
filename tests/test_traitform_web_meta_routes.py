@@ -120,7 +120,8 @@ def test_a_retrospective_that_will_not_read_is_answered_with_its_reason(
 
     assert entry["id"] == "unreadable"
     (issue,) = entry["reason"]["refusal"]["issues"]
-    assert issue["loc"] == [] and "Retrospective" in issue["msg"]
+    assert issue["loc"] == []
+    assert "Retrospective" in issue["msg"]
 
 
 def test_the_meta_routes_refuse_while_no_project_is_open(
