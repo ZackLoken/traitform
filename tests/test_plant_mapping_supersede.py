@@ -306,7 +306,7 @@ def test_a_rebuild_over_a_refused_delivery_event_answers_the_event_readers_sente
     ts.replace(key, ts.read(key) | {"produced_at": "not an instant"})
     asyncio.run(store.open_project(project))
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(ts.ReadRefusedError) as refused:
         read_delivery_events(tmp_path)
     resp = client.post(
         "/api/results/plant_mapping/build",

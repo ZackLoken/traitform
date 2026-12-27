@@ -194,7 +194,7 @@ def test_stop_ends_a_child_that_ignores_sigterm_before_the_call_returns(
     monkeypatch.setattr(
         tb,
         "_tensorboard_argv",
-        lambda logdir, port, prefix: listening_argv(port, ignore_term=True),
+        lambda _logdir, port, _prefix: listening_argv(port, ignore_term=True),
     )
 
     guardian_identity: tuple[int, float] | None = None

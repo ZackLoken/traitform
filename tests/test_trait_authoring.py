@@ -55,7 +55,7 @@ def test_an_entry_delivering_a_vocabulary_phenotype_is_admitted_and_reads_back(
 
 
 @pytest.mark.parametrize(
-    "fields, refusal",
+    ("fields", "refusal"),
     [
         ({"not_a_field": 3}, "not_a_field"),
         ({"provenance": ["name: vocabulary_derived"]}, "provenance"),
@@ -72,7 +72,7 @@ def test_an_entry_the_schema_refuses_names_why(
 
 
 @pytest.mark.parametrize(
-    "delivers, refusal",
+    ("delivers", "refusal"),
     [
         (("unicorn_horn_length",), "unicorn_horn_length"),
         ((), r"delivers\s+Tuple should have at least 1 item"),
@@ -171,7 +171,7 @@ def test_an_entry_naming_what_no_table_implements_refuses_naming_the_field(
 
 
 @pytest.mark.parametrize(
-    "vocabulary, table",
+    ("vocabulary", "table"),
     [
         (
             "CountObjective",
@@ -393,7 +393,7 @@ def test_a_positive_state_its_registry_does_not_declare_refuses_at_proposal(
 
 
 @pytest.mark.parametrize(
-    "kind, field",
+    ("kind", "field"),
     [
         (traits.STATE_CROSSING_DATES, "crossing_rule"),
         (traits.PER_PLANT_COUNT_AGGREGATE, "plant_aggregation"),

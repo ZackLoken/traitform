@@ -123,7 +123,9 @@ def test_an_archive_that_refuses_leaves_the_project_where_it_was_and_still_open(
     monkeypatch.setattr(
         project_tools,
         "write_archive",
-        lambda *a, **k: {"error": "the store under the project is unreadable"},
+        lambda *_args, **_kwargs: {
+            "error": "the store under the project is unreadable"
+        },
     )
 
     resp = client.post(
@@ -419,7 +421,7 @@ def test_a_move_the_filesystem_denies_removes_the_archive_and_leaves_the_project
     project = _project(ws, "valley_block", "Valley block").root
     _deny_moves(project, monkeypatch)
 
-    with pytest.raises(OSError):
+    with pytest.raises(PermissionError):
         workspace.remove_project(
             ws, project, actor="user:tester", release=lambda: None
         )

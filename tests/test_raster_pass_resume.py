@@ -482,7 +482,7 @@ def test_content_identity_failure_after_open_refuses_naming_the_raster(
     def _flaky_open(header: SourceHeader, num_channels: int) -> RasterSource:
         reader = real_open(header, num_channels)
 
-        def _raise(*args: object, **kwargs: object) -> None:
+        def _raise(*_args: object, **_kwargs: object) -> None:
             raise OSError("simulated disk read failure")
 
         reader.read_region = _raise

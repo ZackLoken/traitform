@@ -825,7 +825,7 @@ class TestDisplayRead:
         assert (read.rect.width, read.rect.height) == (640, 480)
 
     @pytest.mark.parametrize(
-        "shape,native_point,served_point",
+        ("shape", "native_point", "served_point"),
         [
             ((200_000, 1), (0, 100_000), (0, 800)),
             ((1, 200_000), (100_000, 0), (800, 0)),

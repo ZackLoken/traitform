@@ -26,8 +26,7 @@ from tests._training_values import (
 )
 
 if TYPE_CHECKING:
-    from torch import Generator, nn
-    from torch.optim import Optimizer
+    from torch import Generator
     from traitform_mcp.pipelines.training.run_registry import TrainRun
 
 torch = pytest.importorskip("torch")
@@ -263,13 +262,7 @@ def test_a_resume_whose_optimizer_restore_raises_fails_the_run(
 
     import traitform_mcp.pipelines.training.generic_trainer as trainer
 
-    def _refuse(
-        model: nn.Module,
-        optimizer: Optimizer,
-        state: dict,
-        *,
-        group_settings: bool,
-    ) -> None:
+    def _refuse(*_args: object, **_kwargs: object) -> None:
         raise ValueError("optimizer state does not fit")
 
     monkeypatch.setattr(trainer, "restore_training_state", _refuse)
@@ -386,7 +379,7 @@ def test_loader_worker_init_configures_gdal_cache_and_seeds(
     monkeypatch.setattr(
         raster_source,
         "configure_gdal_cache",
-        lambda share=1.0: calls.append("cache"),
+        lambda **_kwargs: calls.append("cache"),
     )
 
     with torch.random.fork_rng():

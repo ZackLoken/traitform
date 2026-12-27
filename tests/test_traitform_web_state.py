@@ -135,7 +135,7 @@ def test_a_state_that_cannot_be_persisted_raises_and_is_not_held(
     store = StateStore()
     asyncio.run(store.open_project(named_project(tmp_path / "A", "A")))
 
-    def _refuse(*args: object, **kwargs: object) -> NoReturn:
+    def _refuse(*_args: object, **_kwargs: object) -> NoReturn:
         raise traitform_store.StoreError("the store refused the write")
 
     monkeypatch.setattr(web_client.traitform_store, "replace", _refuse)

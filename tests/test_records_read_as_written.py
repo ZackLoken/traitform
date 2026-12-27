@@ -123,7 +123,7 @@ def test_a_sweep_final_status_lacking_its_state_fails_at_the_read(
 
     from tests._training_values import fifo_search, sweep_space
 
-    def fake_search(**kw: object) -> None:
+    def fake_search(**_kwargs: object) -> None:
         return None
 
     monkeypatch.setattr(

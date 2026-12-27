@@ -57,8 +57,8 @@ def stub_scorer(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         al_scorer,
         "resolve_scorer",
-        lambda block, task: SimpleNamespace(
-            score=lambda sources, labeled, predictor: [
+        lambda _block, _task: SimpleNamespace(
+            score=lambda sources, _finished, _predictor: [
                 (s, float(i)) for i, s in enumerate(sources)
             ][::-1]
         ),

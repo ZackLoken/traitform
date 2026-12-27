@@ -161,7 +161,7 @@ def test_point_geometry_reprojects_to_correct_unswapped_wgs84(
     assert rows[0]["plot_number"] == "1.0"
 
 
-def test_swapped_axis_order_would_fail_this_test(tmp_path: Path) -> None:
+def test_swapped_axis_order_would_fail_this_test() -> None:
     """Without ``always_xy``, pyproj's UTM 15N transform answers latitude first.
 
     With ``always_xy`` omitted, the default (authority-compliant, lat/lon) axis order puts the

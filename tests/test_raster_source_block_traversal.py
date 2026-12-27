@@ -136,9 +136,9 @@ def test_an_interior_window_of_a_multi_tile_raster_is_its_own_pixels(
     assert np.array_equal(window, arr[y0:y1, x0:x1])
 
 
+@pytest.mark.usefixtures("restored_gdal_cache")
 def test_a_worker_share_scales_the_block_cache_budget_it_commits(
     monkeypatch: pytest.MonkeyPatch,
-    restored_gdal_cache: None,
 ) -> None:
     """A worker share scales the block cache budget it commits.
 
@@ -157,9 +157,9 @@ def test_a_worker_share_scales_the_block_cache_budget_it_commits(
     assert quarter * 4 == whole
 
 
+@pytest.mark.usefixtures("restored_gdal_cache")
 def test_a_host_too_small_to_budget_still_commits_an_unambiguous_byte_count(
     monkeypatch: pytest.MonkeyPatch,
-    restored_gdal_cache: None,
 ) -> None:
     """A host too small to budget still commits an unambiguous byte count.
 

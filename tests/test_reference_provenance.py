@@ -85,10 +85,10 @@ def test_a_reference_of_the_models_own_predictions_refuses_whole(
     documents = _documents(
         tmp_path,
         STEMS,
-        lambda s: [_prediction(), _prediction(box=(15, 15, 25, 25))],
+        lambda _stem: [_prediction(), _prediction(box=(15, 15, 25, 25))],
     )
 
-    with pytest.raises(ValueError) as exc:
+    with pytest.raises(ValueError, match="carry a prediction score") as exc:
         json_io.require_reference_ground_truth(documents)
 
     assert "16 of 16 annotations" in str(exc.value)
@@ -115,12 +115,12 @@ def test_ground_truth_an_agent_authored_that_nobody_ruled_on_refuses(
     documents = _documents(
         tmp_path,
         STEMS,
-        lambda s: [
+        lambda _stem: [
             _hand(created_by=PRODUCER, created_at="2026-01-01T00:00:00+00:00")
         ],
     )
 
-    with pytest.raises(ValueError) as exc:
+    with pytest.raises(ValueError, match="names no person") as exc:
         json_io.require_reference_ground_truth(documents)
 
     message = str(exc.value)
@@ -131,7 +131,7 @@ def test_ground_truth_an_agent_authored_that_nobody_ruled_on_refuses(
 
 def test_a_bare_tool_name_reads_as_a_machine_author(tmp_path: Path) -> None:
     documents = _documents(
-        tmp_path, ["a"], lambda s: [_hand(created_by="sam")]
+        tmp_path, ["a"], lambda _stem: [_hand(created_by="sam")]
     )
 
     with pytest.raises(ValueError, match="authored by sam"):
@@ -146,7 +146,7 @@ def test_the_prefix_naming_no_one_is_no_persons_authorship(
     tmp_path: Path, producer: str
 ) -> None:
     documents = _documents(
-        tmp_path, ["a"], lambda s: [_hand(created_by=producer)]
+        tmp_path, ["a"], lambda _stem: [_hand(created_by=producer)]
     )
 
     with pytest.raises(ValueError, match=f"authored by {producer}"):
@@ -172,7 +172,7 @@ def test_ground_truth_a_person_stands_behind_is_a_reference(
     tmp_path: Path, record: Annotation
 ) -> None:
     json_io.require_reference_ground_truth(
-        _documents(tmp_path, STEMS, lambda s: [record])
+        _documents(tmp_path, STEMS, lambda _stem: [record])
     )
 
 

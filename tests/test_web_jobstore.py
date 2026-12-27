@@ -171,8 +171,9 @@ def _fake_predictor(monkeypatch: pytest.MonkeyPatch) -> None:
     install(monkeypatch, StubPredictor(width=16, height=16, detections=()))
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_inference_cancel_endpoint_and_worker(
-    tmp_path: Path, opened_project: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     pytest.importorskip("fastapi")
     monkeypatch.chdir(tmp_path)

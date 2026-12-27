@@ -698,7 +698,7 @@ def test_phenology_csv_columns_name_no_column_without_a_producer(
 
 
 @pytest.mark.parametrize(
-    "fields, refusal",
+    ("fields", "refusal"),
     [
         (
             {"majority_label": "peak"},

@@ -80,7 +80,7 @@ def _context(
     return run_context(
         tmp_path,
         config,
-        epoch_hook=lambda epoch, metrics: hook_calls.append(epoch),
+        epoch_hook=lambda epoch, _metrics: hook_calls.append(epoch),
     )
 
 

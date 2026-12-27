@@ -30,7 +30,7 @@ def test_a_pre_envelope_crash_marks_the_run_failed_and_opens_a_training_run_even
         experiment_id="exp-worker-crash",
     )
 
-    def _boom(*args: object, **kwargs: object) -> NoReturn:
+    def _boom(*_args: object, **_kwargs: object) -> NoReturn:
         raise RuntimeError("dataset build exploded")
 
     # recorded_datasets is imported inside prepare_run_context at call time, so patching the
@@ -66,7 +66,7 @@ def test_a_pre_envelope_crash_whose_audit_line_is_refused_names_both_causes(
         experiment_id="exp-worker-crash-unaudited",
     )
 
-    def _boom(*args: object, **kwargs: object) -> NoReturn:
+    def _boom(*_args: object, **_kwargs: object) -> NoReturn:
         raise RuntimeError("dataset build exploded")
 
     monkeypatch.setattr(sc, "recorded_datasets", _boom)

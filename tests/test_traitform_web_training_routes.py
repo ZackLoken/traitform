@@ -567,10 +567,10 @@ def test_a_board_path_reaches_the_tensorboard_serving_it_as_received(
         stop_tensorboard(str(board_of(run_dir)))
 
 
+@pytest.mark.usefixtures("tb_launches")
 def test_a_forward_whose_connection_fails_closes_its_client(
     opened_client: TestClient,
     tmp_path: Path,
-    tb_launches: list[Path],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A forward whose send to the TensorBoard raises still closes the client it opened."""
@@ -585,7 +585,7 @@ def test_a_forward_whose_connection_fails_closes_its_client(
             opened.append(self)
 
         async def send(
-            self, request: httpx.Request, **kwargs: object
+            self, request: httpx.Request, **_kwargs: object
         ) -> httpx.Response:
             raise httpx.ConnectError("refused", request=request)
 
@@ -639,7 +639,7 @@ def _upstream(
             if close_error is not None:
                 raise close_error
 
-    def answer(request: httpx.Request) -> httpx.Response:
+    def answer(_request: httpx.Request) -> httpx.Response:
         bodies.append(_Body())
         return httpx.Response(200, headers=headers, stream=bodies[-1])
 
@@ -711,11 +711,11 @@ async def _never() -> Mapping[str, object]:
     raise AssertionError("an event no one sets was set")
 
 
+@pytest.mark.usefixtures("tb_launches")
 @pytest.mark.parametrize("spec_version", ["2.3", "2.4"])
 def test_a_forwarded_answer_sends_each_chunk_on_as_the_upstream_sends_it(
     opened_client: TestClient,
     tmp_path: Path,
-    tb_launches: list[Path],
     monkeypatch: pytest.MonkeyPatch,
     spec_version: str,
 ) -> None:
@@ -773,6 +773,7 @@ def test_a_forwarded_answer_sends_each_chunk_on_as_the_upstream_sends_it(
     assert [getattr(body, "closed") for body in bodies] == [True]
 
 
+@pytest.mark.usefixtures("tb_launches")
 @pytest.mark.parametrize(
     "close_error",
     [None, RuntimeError("the upstream close failed")],
@@ -781,7 +782,6 @@ def test_a_forwarded_answer_sends_each_chunk_on_as_the_upstream_sends_it(
 def test_a_forward_closes_its_upstream_once_it_hears_the_browser_leave(
     opened_client: TestClient,
     tmp_path: Path,
-    tb_launches: list[Path],
     monkeypatch: pytest.MonkeyPatch,
     close_error: Exception | None,
 ) -> None:
@@ -847,10 +847,10 @@ def test_a_forward_closes_its_upstream_once_it_hears_the_browser_leave(
     assert [client.is_closed for client in opened] == [True]
 
 
+@pytest.mark.usefixtures("tb_launches")
 def test_a_forward_closes_its_upstream_once_a_send_to_the_browser_fails(
     opened_client: TestClient,
     tmp_path: Path,
-    tb_launches: list[Path],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Under ASGI 2.4, a send failing after the first chunk was sent closes the upstream.
@@ -943,7 +943,7 @@ def test_tensorboard_route_404s_with_no_logs_carrying_the_recorded_error(
     assert "produced no logs" in message
 
 
-def _fails_at_data_load(ctx: TrainContext) -> None:
+def _fails_at_data_load(_ctx: TrainContext) -> None:
     """Raise a RuntimeError naming the dataset's unopenable images_dir."""
     raise RuntimeError("could not open the dataset's images_dir")
 
@@ -1083,10 +1083,10 @@ def test_relaunch_route_forks_a_run_s_config_and_names_the_parent(
     assert forked.config == parent.config
 
 
+@pytest.mark.usefixtures("opened_client")
 def test_list_runs_route_names_the_run_s_selection_metric(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    opened_client: TestClient,
 ) -> None:
     """The run listing lists a run the agent launched unended, then its selection metric and best.
 

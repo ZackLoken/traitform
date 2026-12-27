@@ -180,7 +180,7 @@ class _CustomGroupRegressor(nn.Linear):
         super().__init__(2, 1)
 
     def get_param_groups(
-        self, backbone_lr: float, head_lr: float
+        self, _backbone_lr: float, head_lr: float
     ) -> list[dict]:
         return [
             {
@@ -286,7 +286,7 @@ class _NoStageCount(nn.Module):
         super().__init__()
         self.backbone = nn.Linear(2, 2)
 
-    def freeze_backbone(self, to_stage: int) -> None:
+    def freeze_backbone(self, _to_stage: int) -> None:
         for p in self.backbone.parameters():
             p.requires_grad = False
 

@@ -346,7 +346,7 @@ def test_the_instruction_token_is_added_to_each_instruction_file_and_each_restor
 
 
 def test_the_websocket_url_is_absolute_and_carries_the_served_host(
-    tmp_path: Path, client: TestClient
+    client: TestClient,
 ) -> None:
     """``terminal_ws_url`` is absolute, names the client's own host and carries the socket path.
 

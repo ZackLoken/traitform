@@ -477,7 +477,7 @@ def test_a_native_region_decodes_to_exactly_the_source_pixels(
 
 
 @pytest.mark.parametrize(
-    "raster_shape,display,rows",
+    ("raster_shape", "display", "rows"),
     [
         ((300, 400), 10_000, 100),
         ((300, 400), 15_000, 100),
@@ -647,7 +647,7 @@ def test_a_display_read_comes_off_the_overview_level_it_planned(
 
 
 @pytest.mark.parametrize(
-    "size,display,served_size",
+    ("size", "display", "served_size"),
     [
         ((4000, 3006), 2_073_600, "1000x751"),
         ((1920, 1086), 300_000, "728x411"),
@@ -831,7 +831,7 @@ def _paint_levels(path: Path, values: tuple[int, ...]) -> None:
 
 
 @pytest.mark.parametrize(
-    "crop,display,served_size",
+    ("crop", "display", "served_size"),
     [
         ((0, 0, 1, 4096), 100, "1x100"),
         ((0, 0, 1, 4096), 600, "1x600"),

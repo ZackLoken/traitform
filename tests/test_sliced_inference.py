@@ -237,7 +237,7 @@ def _png(directory: Path, arr: np.ndarray, name: str = "frame.png") -> str:
 
 
 @pytest.mark.parametrize(
-    "height,width,tile,overlap",
+    ("height", "width", "tile", "overlap"),
     [
         (FRAME, 333, TILE, OVERLAP),
         (

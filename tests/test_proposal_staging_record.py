@@ -748,7 +748,7 @@ def test_accept_reports_an_unsampleable_image_as_an_error_dict(
     )
     assert "error" not in proposed, proposed
 
-    def _raises(*args: object, **kwargs: object) -> None:
+    def _raises(*_args: object, **_kwargs: object) -> None:
         raise ValueError(
             f"cannot open raster {img_path!r} for a content identity: boom"
         )
@@ -864,7 +864,7 @@ UNRUNNABLE_ENGINE = "tests.test_proposal_staging_record:unrunnable_proposer"
 class _UnrunnableProposer:
     """A proposal engine whose pass fails the test that reaches it."""
 
-    def propose(self, image_path: str, **params: object) -> NoReturn:
+    def propose(self, image_path: str, **_params: object) -> NoReturn:
         pytest.fail(f"the proposal engine ran over {image_path}")
 
 

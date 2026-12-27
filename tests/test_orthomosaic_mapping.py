@@ -703,7 +703,7 @@ def test_predict_sliced_windowed_source_channel_mismatch_refuses() -> None:
         height, width, num_channels = 64, 64, 5
 
         def read_window(
-            self, y0: int, y1: int, x0: int, x1: int
+            self, _y0: int, _y1: int, _x0: int, _x1: int
         ) -> np.ndarray:
             raise AssertionError(
                 "a channel mismatch must refuse before any tile is read"
@@ -738,7 +738,7 @@ def test_windowed_predict_sliced_reaches_real_slicing_for_instance_seg_with_and_
         height, width, num_channels = 64, 64, 3
 
         def read_window(
-            self, y0: int, y1: int, x0: int, x1: int
+            self, _y0: int, _y1: int, _x0: int, _x1: int
         ) -> np.ndarray:
             raise AssertionError("reached the real tile loop")
 
@@ -771,7 +771,7 @@ def test_predict_sliced_windowed_source_refuses_non_detection_task() -> None:
         height, width, num_channels = 64, 64, 3
 
         def read_window(
-            self, y0: int, y1: int, x0: int, x1: int
+            self, _y0: int, _y1: int, _x0: int, _x1: int
         ) -> np.ndarray:
             raise AssertionError(
                 "a non-detection task must refuse before any tile is read"

@@ -52,7 +52,7 @@ def _stub_gui(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         web_client,
         "post_panel_event",
-        lambda *a, **k: web_client.PanelEventNotPosted(
+        lambda *_args, **_kwargs: web_client.PanelEventNotPosted(
             reason="no backend answered"
         ),
     )
@@ -605,7 +605,7 @@ def test_stage_proposals_requires_a_shape(tmp_path: Path) -> None:
 class _FakeSingleBoxEngine:
     """A proposal engine whose ``propose`` answers one fixed candidate with one ring."""
 
-    def propose(self, image_path: str, **params: object) -> Proposal:
+    def propose(self, _image_path: str, **_params: object) -> Proposal:
         return Proposal(
             [
                 {
@@ -796,7 +796,7 @@ class _FakeMultiRingEngine:
         [(100.0, 100.0), (140.0, 100.0), (120.0, 140.0)],
     ]
 
-    def propose(self, image_path: str, **params: object) -> Proposal:
+    def propose(self, _image_path: str, **_params: object) -> Proposal:
         xs = [x for ring in self._RINGS for x, _ in ring]
         ys = [y for ring in self._RINGS for _, y in ring]
         return Proposal(

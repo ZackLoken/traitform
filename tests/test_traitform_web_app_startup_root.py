@@ -42,7 +42,9 @@ def test_the_backend_refuses_to_start_with_no_workspace(
     import traitform_web.__main__ as entry
 
     served: list = []
-    monkeypatch.setattr(entry.uvicorn, "run", lambda *a, **k: served.append(a))
+    monkeypatch.setattr(
+        entry.uvicorn, "run", lambda *a, **_kwargs: served.append(a)
+    )
     monkeypatch.delenv("TRAITFORM_WORKSPACE")
 
     with pytest.raises(ValueError, match="TRAITFORM_WORKSPACE"):

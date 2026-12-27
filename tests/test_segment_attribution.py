@@ -372,10 +372,10 @@ def test_load_canopy_segments_refuses_a_machine_authored_polygon_with_no_persons
         )
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_load_canopy_segments_admits_a_proposed_polygon_accepted_through_the_save_door(
     tmp_path: Path,
     client: TestClient,
-    opened_project: Path,
 ) -> None:
     """A polygon proposal accepted through the editor's save door loads as a canopy segment.
 

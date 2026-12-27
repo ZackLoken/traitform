@@ -710,7 +710,7 @@ def test_a_contribution_committed_without_its_line_answers_the_session_it_opened
     """
     from traitform_mcp import audit
 
-    def refuse(*args: object, **kwargs: object) -> NoReturn:
+    def refuse(*_args: object, **_kwargs: object) -> NoReturn:
         raise audit.AuditEntryNotWrittenError(
             "image_event", RuntimeError("log unwritable")
         )

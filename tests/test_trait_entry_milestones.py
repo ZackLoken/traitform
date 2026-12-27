@@ -100,7 +100,7 @@ def test_equal_fractions_are_refused_as_one_key_naming_both(
 
 
 @pytest.mark.parametrize(
-    "fraction, diagnostic",
+    ("fraction", "diagnostic"),
     [
         (0.0, "greater than 0"),
         (-0.05, "greater than 0"),
@@ -137,7 +137,7 @@ def test_a_fraction_that_is_not_a_whole_percent_is_refused(
 
 
 @pytest.mark.parametrize(
-    "fields, refusal",
+    ("fields", "refusal"),
     [
         (
             {"majority_fraction": 0.5, "majority_label": ""},
@@ -192,7 +192,7 @@ def test_a_label_or_prefix_that_cannot_name_its_column_is_refused(
 
 
 @pytest.mark.parametrize(
-    "majority, diagnostic",
+    ("majority", "diagnostic"),
     [
         (0.0, "Input should be greater than 0"),
         (1.5, "Input should be less than or equal to 1"),
@@ -241,7 +241,7 @@ def _crossing(**fields: object) -> dict[str, Any]:
 
 
 def test_a_crossing_entry_with_a_majority_and_no_fractions_is_asked_for_its_fractions(
-    bound: BoundProject, project: Path
+    bound: BoundProject,
 ) -> None:
     """The type never pre-empts the breeder's question for a crossing entry's unstated fractions."""
     answer = _proposed(

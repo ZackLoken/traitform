@@ -200,13 +200,13 @@ def test_ordinal_file_roundtrip_preserves_type_and_rank(
 def test_attribute_refuses_bad_values_at_construction() -> None:
     # The invariant travels with the type, so a positional id can never silently collapse a value,
     # however the Attribute was built, not only via the JSON parser.
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="duplicate values"):
         Attribute(
             name="opening", type="categorical", values=("closed", "closed")
         )  # duplicate
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="at least 1 item"):
         Attribute(name="opening", type="categorical", values=())  # empty
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="'categorical' or 'ordinal'"):
         Attribute(
             name="opening", type="numeric", values=("closed",)
         )  # numeric not an attr type

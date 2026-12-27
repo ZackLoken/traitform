@@ -45,9 +45,9 @@ def test_trusted_host_rejects_foreign_host(client: TestClient) -> None:
     )
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_inference_launch_confines_checkpoint_to_image_roots(
     client: TestClient,
-    opened_project: Path,
     tmp_path: Path,
     tmp_path_factory: pytest.TempPathFactory,
 ) -> None:
@@ -70,8 +70,9 @@ def test_inference_launch_confines_checkpoint_to_image_roots(
     assert resp.status_code == 403
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_inference_launch_unconfined_for_a_checkpoint_inside_the_workspace(
-    client: TestClient, opened_project: Path, tmp_path: Path
+    client: TestClient, tmp_path: Path
 ) -> None:
     # With no TRAITFORM_IMAGE_ROOTS the guard admits a workspace path, so a missing one answers 404.
     register_dataset_at(tmp_path, tmp_path, crop=CROP)
@@ -186,8 +187,9 @@ def test_ws_inference_stream_rejects_cross_site_origin(
             pass
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_ws_training_stream_rejects_cross_site_origin(
-    client: TestClient, opened_project: Path
+    client: TestClient,
 ) -> None:
     """A training-stream connect from a cross-site origin closes as origin not allowed.
 
@@ -202,8 +204,9 @@ def test_ws_training_stream_rejects_cross_site_origin(
     assert closed.value.reason == "origin not allowed"
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_ws_training_stream_of_the_open_project_opens_and_names_an_unknown_run(
-    client: TestClient, opened_project: Path
+    client: TestClient,
 ) -> None:
     # The rail must admit valid work: with a project open the socket opens and reaches its normal
     # "unknown run" error message.

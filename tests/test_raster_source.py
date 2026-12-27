@@ -254,7 +254,7 @@ def test_a_whole_decoded_tiff_is_never_opened_through_gdal_and_left_closed(
     """
     path, num_channels = _whole_tiff(tmp_path)
 
-    def no_gdal(*args: object, **kwargs: object) -> None:
+    def no_gdal(*args: object, **_kwargs: object) -> None:
         raise AssertionError(f"GDAL opened {args}")
 
     monkeypatch.setattr(raster_source, "open_gdal_dataset", no_gdal)
@@ -592,9 +592,9 @@ def test_a_region_outside_the_raster_refuses(
     build = _BACKENDS[name][0]
     source, num_channels = build(tmp_path)
     with open_raster(source, num_channels) as src:
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="is out of bounds for a"):
             src.read_region(Rect(0, 0, src.width + 1, src.height))
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="is out of bounds for a"):
             src.read_region(Rect(0, 0, 0, 0))
 
 
@@ -643,7 +643,7 @@ def test_read_window_out_of_bounds_raises(tmp_path: Path) -> None:
     path = tmp_path / "win.tif"
     _write_striped_tiff(path, arr, rowsperstrip=4)
     with open_raster(path, 3) as source:
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="is out of bounds for a"):
             source.read_window(0, 11, 0, 10)
 
 
@@ -1132,9 +1132,9 @@ def test_region_view_refuses_a_read_past_its_own_declared_bounds(
     _write_striped_tiff(path, arr, rowsperstrip=4)
     with open_raster(path, 3) as parent:
         view = _RegionView(parent, Rect(5, 5, 25, 20))  # height=15, width=20
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="is out of bounds for a"):
             view.read_window(0, view.height + 1, 0, view.width)
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="is out of bounds for a"):
             view.read_window(0, view.height, 0, view.width + 1)
 
 
@@ -1147,7 +1147,7 @@ def test_region_view_construction_refuses_a_rect_outside_the_parents_own_bounds(
     path = tmp_path / "region.tif"
     _write_striped_tiff(path, arr, rowsperstrip=4)
     with open_raster(path, 3) as parent:
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="is out of bounds for a"):
             _RegionView(parent, Rect(0, 0, 31, 20))  # x1=31 > parent.width=30
 
 

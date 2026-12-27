@@ -214,7 +214,7 @@ def test_a_stage_starts_from_the_weights_and_optimizer_state_of_the_prior_stage_
     monkeypatch.setattr(gt, "_epoch_state", recording_epoch_state)
     per_epoch: list = []
 
-    def record_epoch(epoch: int, metrics: dict) -> None:
+    def record_epoch(_epoch: int, _metrics: dict) -> None:
         weight = models[0].weight
         per_epoch.append(
             (
@@ -840,7 +840,7 @@ def test_the_trainer_runs_the_config_its_schema_admits(
         tmp_path,
         config,
         "admitted",
-        batch_callback=lambda step, epoch, metrics: steps.append(step),
+        batch_callback=lambda step, _epoch, _metrics: steps.append(step),
     )
 
     assert run.status == "completed", run.status_error

@@ -57,7 +57,7 @@ def test_disjoint_is_zero() -> None:
 
 
 def test_partial_overlap_hand_computed() -> None:
-    # gt   = [0,0,0,0, 1,1,1,1]; pred = [0,0,1,1, 1,1,1,1]
+    # Pixels 2 and 3 are class 0 and predicted class 1; the other six are predicted right.
     # class 0: inter=2 union=4 -> IoU 0.5,     dice 2*2/(2+4)=0.6667
     # class 1: inter=4 union=6 -> IoU 0.6667,  dice 2*4/(6+4)=0.8
     gt = torch.tensor([0, 0, 0, 0, 1, 1, 1, 1])

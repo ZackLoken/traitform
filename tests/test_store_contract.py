@@ -139,7 +139,7 @@ def test_release_root_releases_that_root_so_it_can_be_renamed_and_keeps_every_ot
     moved = store.root.parent / f"{store.root.name}-moved"
     denies_an_open_root = os.name == "nt"
     if denies_an_open_root:
-        with pytest.raises(OSError):
+        with pytest.raises(PermissionError):
             os.rename(str(store.root), str(moved))
 
     ts.release_root(store.root)
@@ -148,7 +148,7 @@ def test_release_root_releases_that_root_so_it_can_be_renamed_and_keeps_every_ot
     moved_key = ts.Key(key.store, str(moved), key.parts)
     assert ts.read(moved_key) == {"n": 1}
     if denies_an_open_root:
-        with pytest.raises(OSError):
+        with pytest.raises(PermissionError):
             os.rename(
                 str(other_root),
                 str(other_root.parent / f"{other_root.name}-moved"),
@@ -263,7 +263,7 @@ def test_a_creation_that_fails_before_wal_installs_no_database(
     """
     from traitform_store import sqlite_backend
 
-    def refused(conn: sqlite3.Connection) -> str:
+    def refused(_conn: sqlite3.Connection) -> str:
         raise RuntimeError("WAL refused")
 
     taken = sqlite_backend._set_wal
@@ -554,7 +554,7 @@ def test_a_second_creator_opens_the_first_s_database_beside_its_sidecars(
     def create() -> None:
         try:
             outcome.append(second.replace(key, {"by": "second"}))
-        except BaseException as exc:
+        except ts.StoreError as exc:
             outcome.append(exc)
 
     worker = threading.Thread(target=create)
@@ -627,7 +627,7 @@ def test_a_creation_decided_before_another_thread_held_the_root_publishes_nothin
     def create() -> None:
         try:
             outcome.append(ts.replace(key, {"by": "first"}))
-        except BaseException as exc:
+        except ts.StoreError as exc:
             outcome.append(exc)
 
     first = threading.Thread(target=create)
@@ -1096,11 +1096,14 @@ def test_a_transaction_over_a_record_and_a_log_commits_both_or_neither(
     log = store.key(LOG, "decisions")
     ts.replace(record, {"n": 0})
 
-    with pytest.raises(RuntimeError):
+    def write_both_then_raise() -> None:
         with ts.transaction(record, log) as txn:
             txn.write(record, {"n": 1})
             txn.append(log, {"i": 1})
             raise RuntimeError("the caller found a conflict")
+
+    with pytest.raises(RuntimeError, match="the caller found a conflict"):
+        write_both_then_raise()
     assert ts.read(record) == {"n": 0}
     assert ts.read_log(log).records == []
 
@@ -1559,8 +1562,9 @@ def test_traits_shares_the_state_database_rather_than_gaining_its_own(
     ]
 
 
+@pytest.mark.usefixtures("store")
 def test_a_backend_refuses_to_exist_without_cross_process_locking(
-    store: Harness, monkeypatch: pytest.MonkeyPatch
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setitem(sys.modules, "filelock", None)
     with pytest.raises(ts.BackendUnavailableError) as raised:
@@ -1749,10 +1753,13 @@ def test_a_file_write_inside_a_record_transaction_refuses_and_lands_outside_it(
     path = blob_path(store.root, "beside-a-record")
     ts.replace(record, {"n": 0})
 
-    with pytest.raises(ts.TransactionMisuseError):
+    def write_the_file_inside_the_transaction() -> None:
         with ts.transaction(record) as txn:
             txn.write(record, {"n": 1})
             ts.put_blob(path, b"new")
+
+    with pytest.raises(ts.TransactionMisuseError):
+        write_the_file_inside_the_transaction()
     assert ts.read(record) == {"n": 0}
     assert not path.exists()
 
@@ -1831,9 +1838,10 @@ def test_a_transaction_misuse_raised_inside_the_reader_escapes_as_itself(
             ts.read_raw(txn.read, other, "the record this test reads")
 
 
-def test_a_relative_root_raised_inside_the_reader_escapes_as_a_bad_key(
-    store: Harness,
-) -> None:
+@pytest.mark.usefixtures("store")
+def test_a_relative_root_raised_inside_the_reader_escapes_as_a_bad_key() -> (
+    None
+):
     """A read of a key whose root is relative is a programming error, not a data refusal."""
     relative = ts.Key(LWW, "not/absolute", ("anything",))
 

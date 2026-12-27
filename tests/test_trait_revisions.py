@@ -343,7 +343,7 @@ def test_the_proposing_tool_takes_the_complete_entry_and_refuses_one_missing_a_f
 
 
 @pytest.mark.parametrize(
-    "fields, refusal",
+    ("fields", "refusal"),
     [
         ({"delivers": ("not_a_vocabulary_phenotype",)}, "off-vocabulary"),
         ({"holdout_match_quality_floor": None}, "holdout_match_quality_floor"),
@@ -521,7 +521,7 @@ def test_the_vocabulary_is_read_whole_or_the_read_raises(
         dataclasses.replace(knowledge.CROPS, path=tmp_path / "missing.yml"),
     )
 
-    with pytest.raises(OSError):
+    with pytest.raises(FileNotFoundError):
         traits.crops_units()
 
 

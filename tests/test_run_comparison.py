@@ -386,7 +386,7 @@ def test_compare_best_route_409s_when_the_index_will_not_decode(
     import traitform_mcp.model_registry as model_registry
     from traitform_store import DecodeError
 
-    def _boom(project_path: str | Path) -> list[dict]:
+    def _boom(_project_path: str | Path) -> list[dict]:
         raise DecodeError("simulated unreadable registry index")
 
     monkeypatch.setattr(model_registry, "read_registry_index", _boom)

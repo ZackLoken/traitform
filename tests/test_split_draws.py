@@ -48,7 +48,7 @@ THREE_CHOICE_SPACE = {
 def _never_search(ran: list) -> Callable[..., None]:
     """Return a ``tune_search`` stand-in that records into ``ran`` that it ran."""
 
-    def fake_search(**kw: object) -> None:
+    def fake_search(**_kwargs: object) -> None:
         ran.append(1)
 
     return fake_search
@@ -448,7 +448,7 @@ def test_tune_search_refuses_split_draws_without_the_axis_in_param_space(
 
     with pytest.raises(ValueError, match="data.split.seed"):
         tune_search(
-            objective_fn=lambda config, report: report(0.0),
+            objective_fn=lambda _config, report: report(0.0),
             param_space=sweep_space(),
             sweep_dir=tmp_path / "sweep",
             **tune_arguments(split_draws=2),
@@ -968,7 +968,9 @@ def test_run_hyperparameter_search_admits_split_draws_with_explicit_seeds(
     assert captured["param_space"]["data.split.seed"]["choices"] == [7, 99]
 
 
-@pytest.mark.parametrize("search_alg, budget", [("grid", 6), ("random", 2)])
+@pytest.mark.parametrize(
+    ("search_alg", "budget"), [("grid", 6), ("random", 2)]
+)
 def test_run_hyperparameter_search_admits_split_draws_with_a_native_search_alg(
     tmp_path: Path,
     real_hpo_base_config: dict,
@@ -1382,7 +1384,7 @@ def test_run_hyperparameter_search_relaunch_with_a_budget_is_still_checked(
     assert not ran
 
 
-@pytest.mark.parametrize("split_draws, trial_budget", [(2, 5), (1, None)])
+@pytest.mark.parametrize(("split_draws", "trial_budget"), [(2, 5), (1, None)])
 def test_run_hyperparameter_search_refuses_a_categorical_with_no_choices_before_minting(
     tmp_path: Path,
     real_hpo_base_config: dict,
@@ -1525,7 +1527,7 @@ def test_run_hyperparameter_search_refuses_a_sampled_int_axis_the_sampler_cannot
     assert not ran
 
 
-@pytest.mark.parametrize("split_draws, trial_budget", [(2, 5), (1, None)])
+@pytest.mark.parametrize(("split_draws", "trial_budget"), [(2, 5), (1, None)])
 def test_run_hyperparameter_search_refuses_a_grid_axis_past_its_bound_by_name(
     tmp_path: Path,
     real_hpo_base_config: dict,
@@ -1900,7 +1902,7 @@ def test_group_split_draws_ineligible_when_a_repeated_point_never_completes_ever
 
 @pytest.mark.ray_cluster
 def test_tune_search_split_draws_end_to_end_pairs_every_point_with_every_seed(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
 ) -> None:
     """A real Ray sweep at split_draws=2 pairs every sampled point with every seed.
 

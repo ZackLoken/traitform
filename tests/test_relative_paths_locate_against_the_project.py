@@ -1075,7 +1075,7 @@ def test_a_checkpoint_moved_without_its_run_refuses_before_importing(
     monkeypatch.setattr(
         model_build,
         "import_source_builder",
-        lambda dotted, layout: loaded.append(dotted),
+        lambda dotted, _layout: loaded.append(dotted),
     )
 
     with pytest.raises(ValueError, match="archive_project") as refused:

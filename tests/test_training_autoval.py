@@ -147,7 +147,7 @@ def test_auto_train_val_malformed_grouping_raises(tmp_path: Path) -> None:
         "scope": {"subject": "bud"},
         "split": _drawn(grouping="not_a_real_grouping_key", val_ratio=0.15),
     }
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Unknown grouping policy"):
         _train_val(tmp_path, "detection", data_cfg)
 
 

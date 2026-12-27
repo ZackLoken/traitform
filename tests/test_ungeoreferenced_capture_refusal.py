@@ -14,7 +14,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import pytest
 import traitform_store as ts
 from traitform_mcp.dataset_layout import image_dir
 from traitform_mcp.pipelines.postprocessing import plant_mapping
@@ -75,7 +74,6 @@ def _write_corrupt_image(path: Path) -> None:
 
 def test_build_plant_mapping_refuses_when_every_capture_carries_no_position(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A plant-mapping build over captures that carry no position is refused.
 
@@ -105,7 +103,6 @@ def test_build_plant_mapping_refuses_when_every_capture_carries_no_position(
 
 def test_build_plant_mapping_names_the_unreadable_capture_before_the_position_clause(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A plant-mapping build names a capture PIL cannot open as unreadable."""
     _init(tmp_path)
@@ -131,7 +128,6 @@ def test_build_plant_mapping_names_the_unreadable_capture_before_the_position_cl
 def test_build_route_refuses_when_every_capture_carries_no_position(
     tmp_path: Path,
     client: TestClient,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from traitform_web.state import store
 
@@ -160,7 +156,6 @@ def test_build_route_refuses_when_every_capture_carries_no_position(
 def test_build_route_refuses_a_selected_date_with_no_captures_never_persisting_an_empty_mapping(
     tmp_path: Path,
     client: TestClient,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The build route refuses a selected date with no captures.
 
@@ -194,7 +189,6 @@ def test_build_route_refuses_a_selected_date_with_no_captures_never_persisting_a
 def test_build_route_refuses_a_date_the_dataset_lists_no_capture_of_naming_it(
     tmp_path: Path,
     client: TestClient,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The build route refuses a selected date with no capture folder, beside a listed one.
 
@@ -287,7 +281,6 @@ def _persist_synthetic_mapping(
 
 def _delivery_scene(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> tuple[OpenProject, Path, dict[str, str]]:
     """Make ``tmp_path`` a project holding a registered dataset and one real prediction bucket.
 
@@ -353,11 +346,8 @@ def _assert_all_doors_refuse(
 def test_delivery_refuses_naming_the_plant_registry_when_it_holds_no_plant(
     tmp_path: Path,
     client: TestClient,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    project, dataset_root, preds_by_date = _delivery_scene(
-        tmp_path, monkeypatch
-    )
+    project, dataset_root, preds_by_date = _delivery_scene(tmp_path)
     _persist_synthetic_mapping(
         tmp_path,
         dataset_root,
@@ -379,11 +369,8 @@ def test_delivery_refuses_naming_the_plant_registry_when_it_holds_no_plant(
 def test_delivery_refuses_with_the_ungeoreferenced_sentence_when_every_distance_is_none(
     tmp_path: Path,
     client: TestClient,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    project, dataset_root, preds_by_date = _delivery_scene(
-        tmp_path, monkeypatch
-    )
+    project, dataset_root, preds_by_date = _delivery_scene(tmp_path)
     plant_csv = tmp_path / "plants.csv"
     write_plant_csv(plant_csv, PLANTS)
     plant_csvs = [
@@ -410,11 +397,8 @@ def test_delivery_refuses_with_the_ungeoreferenced_sentence_when_every_distance_
 def test_delivery_refuses_naming_the_match_distance_when_every_position_is_too_far(
     tmp_path: Path,
     client: TestClient,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    project, dataset_root, preds_by_date = _delivery_scene(
-        tmp_path, monkeypatch
-    )
+    project, dataset_root, preds_by_date = _delivery_scene(tmp_path)
     plant_csv = tmp_path / "plants.csv"
     write_plant_csv(plant_csv, PLANTS)
     plant_csvs = [
@@ -441,9 +425,7 @@ def test_delivery_refuses_naming_the_match_distance_when_every_position_is_too_f
 # ── the predicate: a blank plant name is unattributed, everywhere it is decided ─────────
 
 
-def test_a_blank_plant_name_is_unattributed_by_the_one_predicate(
-    tmp_path: Path,
-) -> None:
+def test_a_blank_plant_name_is_unattributed_by_the_one_predicate() -> None:
     from traitform_mcp.pipelines.postprocessing import phenology
     from traitform_mcp.pipelines.postprocessing.plant_mapping import (
         assignment_is_attributed,
@@ -514,7 +496,6 @@ def _delivered_disclosure(
 def test_a_partly_positioned_scene_builds_and_delivers_with_the_count_disclosed(
     tmp_path: Path,
     client: TestClient,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A partly positioned scene builds and delivers with its unattributed count disclosed.
 
@@ -558,7 +539,6 @@ def test_a_partly_positioned_scene_builds_and_delivers_with_the_count_disclosed(
 
 def test_a_delivery_naming_one_of_two_mapping_dates_carries_the_delivered_scope(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A delivery naming one of two mapping dates discloses the delivered date's count alone.
 
@@ -596,7 +576,6 @@ def test_a_delivery_naming_one_of_two_mapping_dates_carries_the_delivered_scope(
 
 def test_a_date_left_out_for_holding_no_image_leaves_the_attributed_date_delivering(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A build beside a listed folder holding no image leaves it out and still delivers.
 
@@ -628,7 +607,6 @@ def test_a_date_left_out_for_holding_no_image_leaves_the_attributed_date_deliver
 
 def test_a_fully_positioned_scene_keeps_delivering_with_zero_unattributed(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -655,7 +633,6 @@ def test_a_fully_positioned_scene_keeps_delivering_with_zero_unattributed(
 
 def test_a_raster_beside_positioned_photographs_still_delivers(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -679,7 +656,6 @@ def test_a_raster_beside_positioned_photographs_still_delivers(
 
 def test_a_capture_at_the_origin_is_admitted_as_positioned(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A capture at ``(0.0, 0.0)`` is admitted as positioned.
 

@@ -212,7 +212,7 @@ def test_a_run_whose_opening_audit_line_is_refused_says_the_training_did_not_sta
     assert audit_rows(tmp_path, "training_run") == []
 
 
-def _agent_train_raises(ctx: TrainContext) -> NoReturn:
+def _agent_train_raises(_ctx: TrainContext) -> NoReturn:
     """Raise an error of the body's own."""
     raise RuntimeError("the body exploded")
 
@@ -414,7 +414,7 @@ def test_ctx_evaluate_counts_at_the_runs_validated_conf_and_takes_none_of_its_ow
 
     handed: dict = {}
     monkeypatch.setattr(
-        evaluation, "evaluate", lambda *a, **k: handed.update(k) or {}
+        evaluation, "evaluate", lambda *_args, **k: handed.update(k) or {}
     )
     ctx, _run_dir = _context(
         tmp_path, detection_config(tmp_path / "data", project=tmp_path)
@@ -459,11 +459,11 @@ def test_envelope_default_path_runs_default_train_and_audits(
 
     def _stub_train(
         run: TrainRun,
-        train_loader: DataLoader,
-        val_loader: DataLoader | None = None,
+        _train_loader: DataLoader,
+        _val_loader: DataLoader | None = None,
         epoch_callback: Callable[[int, dict], None] | None = None,
         batch_callback: Callable[[int, int, dict], None] | None = None,
-        resume_from: str = "",
+        **_kwargs: object,
     ) -> TrainRun:
         captured["epoch_callback"] = epoch_callback
         captured["batch_callback"] = batch_callback

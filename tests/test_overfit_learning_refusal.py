@@ -36,7 +36,7 @@ class _DisconnectedParameter(torch.nn.Module):
         self.scale = torch.nn.Parameter(torch.tensor(1.0))
 
     def forward(
-        self, images: torch.Tensor, targets: dict | None = None
+        self, _images: torch.Tensor, targets: dict | None = None
     ) -> dict[str, torch.Tensor]:
         if self.training and targets is not None:
             return {"loss": self.scale * 0.0 + 5.0}

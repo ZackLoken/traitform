@@ -88,7 +88,7 @@ def test_epoch_record_reports_the_value_the_best_checkpoint_was_chosen_by(
     ctx = run_context(
         tmp_path,
         _config(tmp_path),
-        epoch_hook=lambda epoch, metrics: callbacks.append(dict(metrics)),
+        epoch_hook=lambda _epoch, metrics: callbacks.append(dict(metrics)),
     )
     out_dir = ctx.run_dir
     run = ctx.default_train()
