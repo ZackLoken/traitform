@@ -13,10 +13,12 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-torch = pytest.importorskip("torch")
-metrics = pytest.importorskip("sklearn.metrics")
+pytest.importorskip("torch")
+pytest.importorskip("sklearn.metrics")
 
-from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
+import torch
+from sklearn import metrics
+from traitform_mcp.pipelines.training.evaluation import (
     semantic_seg_metrics,
 )
 

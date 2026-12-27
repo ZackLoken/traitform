@@ -17,22 +17,11 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
-torch = pytest.importorskip("torch")
-metrics = pytest.importorskip("sklearn.metrics")
+pytest.importorskip("torch")
+pytest.importorskip("sklearn.metrics")
 
-from tests._chain_fixtures import (  # noqa: E402
-    BESPOKE_CLASSIFIER,
-    BESPOKE_ORDINAL,
-    BESPOKE_REGRESSOR,
-)
-from tests._training_values import adamw_optimizer  # noqa: E402
-from tests._verified_checkpoint_fixtures import (  # noqa: E402
-    bespoke_source,
-    scored_tensors,
-    trained_run,
-)
-from tests.tiny_trainer_fixtures import write_regression_dataset  # noqa: E402
-from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
+from sklearn import metrics
+from traitform_mcp.pipelines.training.evaluation import (
     classification_metrics,
     nan_as_none,
     ordinal_metrics,
@@ -42,11 +31,23 @@ from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
     rounded,
 )
 
+from tests._chain_fixtures import (
+    BESPOKE_CLASSIFIER,
+    BESPOKE_ORDINAL,
+    BESPOKE_REGRESSOR,
+)
+from tests._training_values import adamw_optimizer
+from tests._verified_checkpoint_fixtures import (
+    bespoke_source,
+    scored_tensors,
+    trained_run,
+)
+from tests.tiny_trainer_fixtures import write_regression_dataset
+
 if TYPE_CHECKING:
     from pathlib import Path
 
     from torch import Tensor
-
     from traitform_mcp.pipelines.schemas import ModelDims
 
 FRAMES = 24

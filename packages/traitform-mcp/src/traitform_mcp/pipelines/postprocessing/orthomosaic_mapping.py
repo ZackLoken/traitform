@@ -15,6 +15,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
+from traitform_mcp.pipelines.postprocessing.plant_mapping import (
+    GpsSource,
+    PlantRecord,
+    nearest_plant,
+)
+
 if TYPE_CHECKING:
     import pyproj
     import tifffile
@@ -286,13 +292,6 @@ class OrthomosaicGeoreference:
                 f"this raster's distances cannot be stated in meters: {reason}"
             )
         return factor
-
-
-from traitform_mcp.pipelines.postprocessing.plant_mapping import (  # noqa: E402
-    GpsSource,
-    PlantRecord,
-    nearest_plant,
-)
 
 
 @dataclass

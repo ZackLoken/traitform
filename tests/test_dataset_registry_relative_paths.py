@@ -9,6 +9,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import image_dir
+from traitform_mcp.tools.project_tools import (
+    DatasetEntry,
+    read_datasets,
+    register_dataset,
+)
+
 from tests._cli_fixtures import run_traitform
 from tests._producer_fixtures import (
     label_image,
@@ -16,13 +24,6 @@ from tests._producer_fixtures import (
     registry_of,
     registry_over,
     write_image,
-)
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp.dataset_layout import image_dir
-from traitform_mcp.tools.project_tools import (
-    DatasetEntry,
-    read_datasets,
-    register_dataset,
 )
 
 
@@ -146,7 +147,6 @@ def test_stored_path_recognizes_containment_through_a_symlinked_project_root(
     relative path.
     """
     import pytest
-
     from traitform_mcp.registry_paths import stored_path
 
     real_project = tmp_path / "real_proj"
@@ -197,6 +197,7 @@ def test_check_dataset_identity_still_fires_for_a_genuinely_moved_dataset(
     import shutil
 
     import traitform_store
+
     from tests._web_fixtures import new_project
 
     orig = new_project(tmp_path / "orig").root

@@ -11,13 +11,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-torch = pytest.importorskip(
-    "torch"
-)  # evaluation.py imports torch at module load
+pytest.importorskip("torch")  # evaluation.py imports torch at module load
 
-from tests._dense_op_fixtures import gt_only  # noqa: E402
-from tests._trait_fixtures import IOU_JITTER_PX, IOU_MARGIN, confirm_bare  # noqa: E402
-from traitform_mcp.pipelines.derivations import DERIVATION_IMPLEMENTATIONS  # noqa: E402
+from traitform_mcp.pipelines.derivations import DERIVATION_IMPLEMENTATIONS
+
+from tests._dense_op_fixtures import gt_only
+from tests._trait_fixtures import IOU_JITTER_PX, IOU_MARGIN, confirm_bare
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -92,7 +91,7 @@ def test_registering_a_picker_registers_the_labels_it_can_stamp(
     monkeypatch.setitem(
         operating_point.COUNT_OBJECTIVE_PICKERS,
         "objective_registered_by_this_test",
-        (lambda records: 0.0, label),
+        (lambda _records: 0.0, label),
     )
 
     live = derivations.DERIVATION_IMPLEMENTATIONS

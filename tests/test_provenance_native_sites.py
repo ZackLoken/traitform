@@ -7,8 +7,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from tests._producer_fixtures import write_image
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+
+from tests._producer_fixtures import write_image
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -21,8 +22,9 @@ if TYPE_CHECKING:
 
 def _records(img: Path) -> list[Annotation]:
     """Return the records of ``img``'s label document as stored."""
-    from tests._producer_fixtures import image_label_key
     from traitform_annotation.json_io import read_label_document
+
+    from tests._producer_fixtures import image_label_key
 
     return read_label_document(image_label_key(img)).annotations
 
@@ -115,4 +117,5 @@ def test_the_read_path_states_no_provenance_a_record_does_not_carry() -> None:
         Annotation(subject="bud", geometry=BBox(1, 2, 3, 4))
     )
 
-    assert d.created_by is None and d.accepted_by is None
+    assert d.created_by is None
+    assert d.accepted_by is None

@@ -33,12 +33,12 @@ from pydantic import (
     ValidationInfo,
     model_validator,
 )
+from traitform_store import ReadRefusedError, validated
 
 from traitform_mcp.pipelines.data.selection import ClassScope, Sample
 from traitform_mcp.pipelines.derivations import DetectorGeometryDerivation
 from traitform_mcp.pipelines.execution import MaskCut
 from traitform_mcp.pipelines.raster_source import RasterIdentity
-from traitform_store import ReadRefusedError, validated
 
 if TYPE_CHECKING:
     from pydantic import JsonValue

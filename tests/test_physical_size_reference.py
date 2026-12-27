@@ -15,13 +15,15 @@ import pytest
 
 pytest.importorskip("torch")
 
-from tests import _trait_fixtures as fx, csv_rows  # noqa: E402
-from tests.test_physical_scale_assessment import (  # noqa: E402
+from traitform_mcp.dataset_layout import image_dir
+
+from tests import _trait_fixtures as fx
+from tests import csv_rows
+from tests.test_physical_scale_assessment import (
     DATE,
     SUBJECT,
     _reference,
 )
-from traitform_mcp.dataset_layout import image_dir  # noqa: E402
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -64,9 +66,10 @@ is not it."""
 
 def _calibrated(project: Path, trait: str) -> dict:
     """Calibrate the scale ``trait`` is measured at over :data:`BARS_MM`; return the assessment."""
-    from tests.test_assessment_guards import _resided
     from traitform_mcp.pipelines.data.selection import read_selection
     from traitform_mcp.tools.calibration_tools import calibrate_physical_scale
+
+    from tests.test_assessment_guards import _resided
 
     drawn, bars = _reference(project, extents_mm=BARS_MM)
     reference = _resided(
@@ -124,7 +127,6 @@ def _measured(bucket: Bucket, assessment: dict, value_key: str) -> list[float]:
 
     Each document's one detection is filled on its frame and measured at the assessment's scale.
     """
-    from tests._training_values import MASK_BINARIZE
     from traitform_annotation.json_io import (
         detection_annotations,
         read_label_document,
@@ -132,12 +134,15 @@ def _measured(bucket: Bucket, assessment: dict, value_key: str) -> list[float]:
     from traitform_mcp.pipelines.data.datasets import instance_masks
     from traitform_mcp.pipelines.measurement import mask_geometry
 
+    from tests._training_values import MASK_BINARIZE
+
     measured = []
     for stem in MASKS:
         key = bucket.document_key(stem)
         assert key is not None, stem
         document = read_label_document(key)
-        assert document.width is not None and document.height is not None
+        assert document.width is not None
+        assert document.height is not None
         (detection,) = detection_annotations(document.annotations)
         (mask,) = instance_masks(
             [detection.geometry], (document.width, document.height)
@@ -156,9 +161,10 @@ def _measured(bucket: Bucket, assessment: dict, value_key: str) -> list[float]:
 def test_a_diameter_measured_at_the_calibrated_scale_delivers_the_median_worked_by_hand(
     tmp_path: Path,
 ) -> None:
+    from traitform_mcp.traits import PER_PLANT_COUNT_AGGREGATE, phenotype_crops
+
     from tests._chain_fixtures import deliver_acknowledged, published
     from tests._mapping_fixtures import map_plants
-    from traitform_mcp.traits import PER_PLANT_COUNT_AGGREGATE, phenotype_crops
 
     fx.seed_delivery_traits(tmp_path)
     revision = fx.seed_confirmed_aggregate(

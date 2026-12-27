@@ -1,11 +1,4 @@
-# Platform-agnostic conda environment for Traitform, created as README.md's Setup states.
-#
-# This installs conda-managed Python + Node, then via pip the four local packages, editable,
-# with the dependencies and extras each declares. Run it from the
-# repository root so the editable paths resolve.
-#
-# torch resolves to the +cpu build from the CPU index on Linux and Windows, and on Apple silicon
-# with macOS 14 or later to PyPI's build, built for Apple's GPU; README.md's Setup names CUDA.
+# Python, Node, three tools, torch's CUDA build and the four local packages, for Windows and Linux.
 name: traitform
 channels:
   - conda-forge
@@ -14,9 +7,19 @@ dependencies:
   # Not 3.14 yet: fiona publishes no stable 3.14 wheel.
   - python=3.13.*
   - nodejs==22.23.4
+  # The linter of the repository's YAML files, configured by .yamllint.yaml.
+  - yamllint
+  # The linter of the GitHub Actions workflows.
+  - actionlint
+  # The audit of the installed Python packages for known vulnerabilities, run before a release.
+  - pip-audit
   - pip
   - pip:
-      - --extra-index-url https://download.pytorch.org/whl/cpu
+      # The label holds both to this index's CUDA build, for Windows and Linux; macOS has none.
+      - --extra-index-url https://download.pytorch.org/whl/cu134
+      - torch==2.16.0+cu134
+      - torchvision==0.29.2+cu134
+      # Editable, with the dependencies each declares; the paths resolve from the repository root.
       - -e ./packages/traitform-store
       - -e ./packages/traitform-annotation
       - -e ./packages/traitform-mcp[dev,hpo]

@@ -235,8 +235,9 @@ def ranked_registered_model(
     ``metric``, nothing registered, nothing registered by the marked experiments, an undeclared
     direction, every entry stamped with ``metric`` unverified, none stamped with it.
     """
-    from traitform_mcp.pipelines.schemas import declared_direction
     from traitform_store import NOT_FINITE_SUFFIX
+
+    from traitform_mcp.pipelines.schemas import declared_direction
 
     if not metric:
         return {

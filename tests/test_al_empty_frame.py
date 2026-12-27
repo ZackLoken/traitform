@@ -10,9 +10,10 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 pytest.importorskip("torch")
-from tests._producer_fixtures import write_image  # noqa: E402
-from tests.scorer_models import predictor_for  # noqa: E402
-from traitform_mcp.pipelines.active_learning.scorer import UncertaintyScorer  # noqa: E402
+from traitform_mcp.pipelines.active_learning.scorer import UncertaintyScorer
+
+from tests._producer_fixtures import write_image
+from tests.scorer_models import predictor_for
 
 
 def test_empty_frame_ranks_low_not_max(tmp_path: Path) -> None:

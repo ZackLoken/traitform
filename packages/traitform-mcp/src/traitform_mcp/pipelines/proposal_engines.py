@@ -30,13 +30,13 @@ from pydantic import (
     model_validator,
 )
 from sahi.models.base import DetectionModel
-
 from traitform_annotation import Polygon, bbox_of
 from traitform_annotation.mask_contours import mask_to_polygon_rings
 from traitform_annotation.text import Text
+from traitform_store import validated
+
 from traitform_mcp.pipelines.execution import NoPass, cross_tile_merge_of
 from traitform_mcp.pipelines.model_build import placement
-from traitform_store import validated
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -430,12 +430,12 @@ class PhraseDetectionModel(DetectionModel):
         self._model_device = model.device
         super().__init__(model=model)
 
-    def set_device(self, device: str | None = None) -> None:
-        """Take the device the model sits on; ``device`` is not read."""
+    def set_device(self, _device: str | None = None) -> None:
+        """Take the device the model sits on; the argument is not read."""
         self.device = self._model_device
 
-    def set_model(self, model: object, **kwargs: object) -> None:
-        """Hold ``model`` as the model the images run through; ``kwargs`` are not read."""
+    def set_model(self, model: object, **_kwargs: object) -> None:
+        """Hold ``model`` as the model the images run through; any keyword is not read."""
         self.model = model
 
     def perform_inference(self, image: np.ndarray) -> None:
@@ -471,7 +471,8 @@ class PhraseDetectionModel(DetectionModel):
     ) -> None:
         from sahi.prediction import ObjectPrediction
 
-        assert shift_amount_list is not None and full_shape_list is not None
+        assert shift_amount_list is not None
+        assert full_shape_list is not None
         self._object_prediction_list_per_image = [
             [
                 ObjectPrediction(

@@ -10,10 +10,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import traitform_store as ts
-from tests._producer_fixtures import label_image, write_image
 from traitform_annotation.state import Annotation, BBox
 from traitform_mcp.dataset_layout import image_dir, label_key
 from traitform_mcp.tools import doctor_tools as doctor
+
+from tests._producer_fixtures import label_image, write_image
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -25,7 +26,7 @@ def _check(root: Path) -> list[tuple[str, str]]:
     findings: list[tuple[str, str]] = []
     census = doctor._census(root, findings)
     assert census is not None, findings
-    doctor.check_data_quality(root, findings, census=census)
+    doctor.check_data_quality(findings, census=census)
     return findings
 
 
@@ -85,7 +86,8 @@ def test_a_label_with_no_matching_image_is_an_error(tmp_path: Path) -> None:
     errors = _errors(_check(root))
 
     assert len(errors) == 1
-    assert "plotZ_9_9" in errors[0] and "no matching image" in errors[0]
+    assert "plotZ_9_9" in errors[0]
+    assert "no matching image" in errors[0]
 
 
 def test_an_unreadable_first_label_hides_no_later_finding(
@@ -121,7 +123,8 @@ def test_an_empty_label_not_marked_complete_is_an_error(
     errors = _errors(_check(root))
 
     assert len(errors) == 1
-    assert "plotA_0_0" in errors[0] and "not marked complete" in errors[0]
+    assert "plotA_0_0" in errors[0]
+    assert "not marked complete" in errors[0]
 
 
 def test_a_confirmed_negative_empty_label_stays_clean(tmp_path: Path) -> None:
@@ -162,5 +165,6 @@ def test_an_unreadable_label_is_a_finding_beside_a_readable_one(
 
     errors = _errors(findings)
     assert len(errors) == 1
-    assert "plotB_0_0" in errors[0] and "will not read" in errors[0]
+    assert "plotB_0_0" in errors[0]
+    assert "will not read" in errors[0]
     assert [level for level, _ in findings if level == "warn"] == []

@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 
 import pytest
-
 from traitform_mcp.dataset_layout import image_root
 from traitform_web.paths import (
     assert_path_allowed,
@@ -18,13 +17,6 @@ from traitform_web.trust_boundary import origin_allowed
 
 # -- Origin trust boundary ------------------------------------------------
 
-LOCAL_ARRIVAL = {
-    "type": "websocket",
-    "scheme": "ws",
-    "server": ["127.0.0.1", 8765],
-    "headers": [(b"host", b"127.0.0.1:8765")],
-}
-
 
 def test_origin_without_a_parseable_host_is_not_local() -> None:
     """An Origin carrying no host is not same-machine and must not pass as loopback.
@@ -32,26 +24,26 @@ def test_origin_without_a_parseable_host_is_not_local() -> None:
     A sandboxed cross-site iframe and a ``file://`` page both send an opaque origin whose
     hostname does not parse; such origins, an empty one and a foreign host are refused.
     """
-    assert not origin_allowed("null", LOCAL_ARRIVAL)
-    assert not origin_allowed("file://", LOCAL_ARRIVAL)
-    assert not origin_allowed("http://", LOCAL_ARRIVAL)
-    assert not origin_allowed("http://evil.example.com", LOCAL_ARRIVAL)
+    assert not origin_allowed("null")
+    assert not origin_allowed("file://")
+    assert not origin_allowed("http://")
+    assert not origin_allowed("http://evil.example.com")
     # A present but empty Origin is checked like any other, not read as absent.
-    assert not origin_allowed("", LOCAL_ARRIVAL)
+    assert not origin_allowed("")
 
 
 def test_local_browser_and_non_browser_clients_are_still_admitted() -> None:
     """Loopback pages and a client sending no Origin at all are admitted."""
-    assert origin_allowed("http://127.0.0.1:8765", LOCAL_ARRIVAL)
-    assert origin_allowed("http://127.0.0.1:5173", LOCAL_ARRIVAL)
-    assert origin_allowed(None, LOCAL_ARRIVAL)
+    assert origin_allowed("http://127.0.0.1:8765")
+    assert origin_allowed("http://127.0.0.1:5173")
+    assert origin_allowed(None)
 
 
 # -- containment under the backend's workspace and image roots ------------
 
 
 def test_sibling_sharing_a_root_name_prefix_is_outside_the_root(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
 ) -> None:
     """A sibling whose name extends the allowed root's name is outside the root.
 

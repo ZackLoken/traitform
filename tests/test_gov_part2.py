@@ -148,7 +148,8 @@ def test_the_worksheet_lists_a_retrospective_that_will_not_read_as_malformed_wit
         for line in retrospectives.splitlines()
         if line.startswith("- [malformed]")
     ]
-    assert len(malformed) == 1 and "Retrospective" in malformed[0], malformed
+    assert len(malformed) == 1, malformed
+    assert "Retrospective" in malformed[0], malformed
     assert "- [valley-bloom-trial] a written hand-off" in retrospectives
 
 
@@ -236,7 +237,8 @@ def test_build_workspace_worksheet_gathers_across_projects(
 
     ws = distill.build_workspace_worksheet(workspace)
     assert "Cross-project recurring themes" in ws
-    assert "proj_a" in ws and "proj_b" in ws
+    assert "proj_a" in ws
+    assert "proj_b" in ws
     # same governance framing as the single-project worksheet
     assert "Nothing here is applied" in ws
     assert "the judgment is yours" in ws

@@ -45,7 +45,8 @@ def test_skill_asserts_no_fabricated_traits(name: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "name,crop_key", [(n, c) for n, c in CROP_SKILLS.items() if c is not None]
+    ("name", "crop_key"),
+    [(n, c) for n, c in CROP_SKILLS.items() if c is not None],
 )
 def test_skill_asserts_no_off_crop_traits(name: str, crop_key: str) -> None:
     """Every real trait a per-crop document backticks is assigned to that crop in crops.yml."""

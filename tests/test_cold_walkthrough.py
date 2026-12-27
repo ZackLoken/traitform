@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import NoReturn
 
 import pytest
+from traitform_web.page import STATIC_DIR, stale_bundle
 
 from tests._scratch_server_fixtures import (
     ON_WINDOWS,
@@ -28,7 +29,6 @@ from tests._scratch_server_fixtures import (
 )
 from tests._web_fixtures import new_project
 from tools import cold_reader, cold_walkthrough, serve_capture_app
-from traitform_web.page import STATIC_DIR, stale_bundle
 
 BUILT = (STATIC_DIR / "index.html").exists()
 NEEDS_PAGE = pytest.mark.skipif(

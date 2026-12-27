@@ -1,9 +1,9 @@
-# The YAML gate: CI runs `yamllint .` and pre-commit runs it on the staged files.
+# The YAML gate: yamllint, run from the repository root on each YAML file a change touches.
 extends: default
 ignore: |
   node_modules/
 rules:
-  # 100 columns, where the tree's prose and ruff.toml's gate sit.
+  # 100 columns, where the tree's prose sits.
   line-length:
     max: 100
     allow-non-breakable-words: true

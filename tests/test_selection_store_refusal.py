@@ -9,20 +9,20 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
-torch = pytest.importorskip("torch")
-pytest.importorskip("torchvision")
-
 import traitform_store as ts
-from tests._record_damage_fixtures import NON_DATABASE, unopenable_database
-from tests.test_freeze_selection import _real_drawn_experiment
-from tests.test_selection_binding import _draw, _two_subject_two_date_dataset
 from traitform_mcp.pipelines.data.selection import (
     read_selection,
     read_selection_checked,
     selection_place,
 )
 from traitform_mcp.tools.data_tools import freeze_selection
+
+from tests._record_damage_fixtures import NON_DATABASE, unopenable_database
+from tests.test_freeze_selection import _real_drawn_experiment
+from tests.test_selection_binding import _draw, _two_subject_two_date_dataset
+
+pytest.importorskip("torch")
+pytest.importorskip("torchvision")
 
 
 def test_both_readers_refuse_a_selection_whose_database_will_not_open(
@@ -38,7 +38,8 @@ def test_both_readers_refuse_a_selection_whose_database_will_not_open(
         with pytest.raises(ts.ReadRefusedError) as strict:
             read_selection(out, project=tmp_path)
 
-    assert selection is None and refused is not None
+    assert selection is None
+    assert refused is not None
     assert refused.where == selection_place(out)
     assert "could not complete this store's identity check" in str(refused)
     assert strict.value.served == refused

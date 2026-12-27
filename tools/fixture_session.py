@@ -31,7 +31,6 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
     from starlette.testclient import httpx
-
     from traitform_web.jobstore import Job, JobRegistry
     from traitform_web.routes.subjects import RegistryVersion
     from traitform_web.state import OpenProject
@@ -332,7 +331,8 @@ def ended[J: Job](registry: JobRegistry[J], job_id: str) -> J:
     The job's own thread is joined for at most :data:`WAIT_S`; one still running raises.
     """
     job = registry.get(job_id)
-    assert job is not None and job.thread is not None, job_id
+    assert job is not None, job_id
+    assert job.thread is not None, job_id
     job.thread.join(timeout=WAIT_S)
     assert not job.thread.is_alive(), job_id
     done = registry.get(job_id)

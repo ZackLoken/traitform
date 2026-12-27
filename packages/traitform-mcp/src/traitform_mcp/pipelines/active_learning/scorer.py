@@ -70,10 +70,10 @@ class UncertaintyScorer(BaseScorer):
     def score(
         self,
         image_paths: list[Path | BandGroupRef],
-        labeled: list[Path | BandGroupRef],
+        _labeled: list[Path | BandGroupRef],
         predictor: GenericPredictor,
     ) -> list[tuple[Path | BandGroupRef, float]]:
-        """Return (path, uncertainty) pairs sorted descending; ``labeled`` is not read.
+        """Return (path, uncertainty) pairs sorted descending; the labeled images are not read.
 
         A detector's uncertainty is one minus its mean detection score, 0.0 for no detection.
         Any other model's is the mean over its heads of each head's entropy over the class axis

@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Literal, TypedDict, get_args
 
+import traitform_store
 from pydantic import (
     BaseModel,
     BeforeValidator,
@@ -21,16 +22,7 @@ from pydantic import (
     PlainSerializer,
     TypeAdapter,
 )
-
-import traitform_store
 from traitform_annotation.text import Text
-from traitform_mcp.registry_paths import (
-    PathFields,
-    recorded_paths,
-    runtime_paths,
-    within,
-)
-from traitform_mcp.subject_registry import Attribute, named
 from traitform_store import (
     Key,
     ReadRefusedError,
@@ -38,6 +30,14 @@ from traitform_store import (
     Unreadable,
     encode_record,
 )
+
+from traitform_mcp.registry_paths import (
+    PathFields,
+    recorded_paths,
+    runtime_paths,
+    within,
+)
+from traitform_mcp.subject_registry import Attribute, named
 
 if TYPE_CHECKING:
     from pydantic import JsonValue

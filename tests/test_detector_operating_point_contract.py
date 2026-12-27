@@ -28,9 +28,9 @@ if TYPE_CHECKING:
 
 pytest.importorskip("torch")
 
-import torch  # noqa: E402
+import torch
 
-from tests.bespoke_models import _KeepsItsOperatingPoint  # noqa: E402
+from tests.bespoke_models import _KeepsItsOperatingPoint
 
 pytestmark = pytest.mark.usefixtures("seed_bud_trait_spec")
 
@@ -47,6 +47,12 @@ def _built(model_source: dict) -> nn.Module:
     """
     import tempfile
 
+    from traitform_mcp.pipelines.model_build import (
+        build_from_model_source,
+        staged_sources,
+    )
+    from traitform_mcp.pipelines.schemas import TrainGeometry, train_config
+
     from tests import REPO_ROOT
     from tests._chain_fixtures import (
         detector_geometry,
@@ -54,11 +60,6 @@ def _built(model_source: dict) -> nn.Module:
         training_config,
     )
     from tests._image_fixtures import write_noise_image
-    from traitform_mcp.pipelines.model_build import (
-        build_from_model_source,
-        staged_sources,
-    )
-    from traitform_mcp.pipelines.schemas import TrainGeometry, train_config
 
     with tempfile.TemporaryDirectory() as frames:
         frame = Path(frames) / "frame.png"
@@ -112,14 +113,16 @@ def test_a_built_detector_holds_both_knobs_on_itself_and_its_eval_forward_honors
         return out["scores"].tolist()
 
     two = kept(0.0, 2)
-    assert model.score_thresh == 0.0 and model.detections_per_img == 2
-    assert len(two) == 2 and two[0] >= two[1], two
+    assert model.score_thresh == 0.0
+    assert model.detections_per_img == 2
+    assert len(two) == 2, two
+    assert two[0] >= two[1], two
     assert kept(0.0, 1) == two[:1]
     assert kept(2 * two[0], 2) == []
 
 
 @pytest.mark.parametrize(
-    "model, missing",
+    ("model", "missing"),
     [
         (SimpleNamespace(unrelated=1), "score_thresh"),
         (SimpleNamespace(score_thresh=0.5), "detections_per_img"),
@@ -199,7 +202,7 @@ class _IgnoresItsFloor(_ThreeScoredBoxes):
     """A :class:`_ThreeScoredBoxes` keeping its first ``detections_per_img`` rows at any score."""
 
     def forward(
-        self, images: list[torch.Tensor], targets: list[dict] | None = None
+        self, images: list[torch.Tensor], _targets: list[dict] | None = None
     ) -> dict | list[dict]:
         if self.training:
             return self.zero_loss()
@@ -216,7 +219,7 @@ class _IgnoresItsCap(_ThreeScoredBoxes):
     """A :class:`_ThreeScoredBoxes` keeping every row scoring at least ``score_thresh``."""
 
     def forward(
-        self, images: list[torch.Tensor], targets: list[dict] | None = None
+        self, images: list[torch.Tensor], _targets: list[dict] | None = None
     ) -> dict | list[dict]:
         if self.training:
             return self.zero_loss()
@@ -229,7 +232,7 @@ class _IgnoresItsCap(_ThreeScoredBoxes):
 
 
 @pytest.mark.parametrize(
-    "model_type, knob, value",
+    ("model_type", "knob", "value"),
     [
         (_IgnoresItsFloor, "score_thresh", 0.9),
         (_IgnoresItsCap, "detections_per_img", 1),
@@ -249,7 +252,8 @@ def test_the_contract_refuses_a_detection_model_whose_eval_forward_ignores_a_set
 
     assert report["ok"] is False
     (issue,) = [i for i in report["issues"] if f"ignores {knob}" in i]
-    assert f"set to {value}" in issue and "kept 3" in issue, issue
+    assert f"set to {value}" in issue, issue
+    assert "kept 3" in issue, issue
     assert report["unfiltered_counts"] == [3]
 
 
@@ -294,7 +298,7 @@ class _KnobsOnAChild(_ThreeScoredBoxes):
         self.detector.roi_heads = _KnobHolder()
 
     def forward(
-        self, images: list[torch.Tensor], targets: list[dict] | None = None
+        self, images: list[torch.Tensor], _targets: list[dict] | None = None
     ) -> dict | list[dict]:
         if self.training:
             return self.zero_loss()
@@ -331,7 +335,7 @@ class _AnswersAttributes(_KeepsItsOperatingPoint, _ThreeScoredBoxes):
         self.dtype, self.width, self.short = dtype, width, short
 
     def forward(
-        self, images: list[torch.Tensor], targets: list[dict] | None = None
+        self, images: list[torch.Tensor], _targets: list[dict] | None = None
     ) -> dict | list[dict]:
         if self.training:
             return self.zero_loss()
@@ -350,7 +354,7 @@ class _AnswersAttributes(_KeepsItsOperatingPoint, _ThreeScoredBoxes):
 
 
 @pytest.mark.parametrize(
-    "dtype, width, short, refused",
+    ("dtype", "width", "short", "refused"),
     [
         (torch.int64, 2, 0, False),
         (torch.float32, 2, 0, True),
@@ -384,7 +388,8 @@ def test_the_contract_holds_the_attributes_output_to_int64_one_row_per_box_one_c
         assert report["ok"], report["issues"]
         return
     (issue,) = issues
-    assert str(dtype) in issue and f"[{3 - short}, {width}]" in issue, issue
+    assert str(dtype) in issue, issue
+    assert f"[{3 - short}, {width}]" in issue, issue
     assert "[len(boxes), 2]" in issue, issue
 
 
@@ -412,6 +417,10 @@ def _assessed(tmp_path: Path, builder: str) -> dict:
     The images are each their own size, each labeled at its central box spanning half its edge,
     in the dataset ``ds`` registered at :data:`~tests._mapping_fixtures.COUNT_CROP`.
     """
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp.dataset_layout import image_dir
+    from traitform_mcp.tools.data_tools import draw_splits
+
     from tests._chain_fixtures import assess, confirm_count_trait
     from tests._mapping_fixtures import COUNT_CROP
     from tests._producer_fixtures import (
@@ -419,9 +428,6 @@ def _assessed(tmp_path: Path, builder: str) -> dict:
         register_dataset_at,
         write_image,
     )
-    from traitform_annotation.state import Annotation, BBox
-    from traitform_mcp.dataset_layout import image_dir
-    from traitform_mcp.tools.data_tools import draw_splits
 
     root = tmp_path / "ds"
     images_dir = image_dir(root, "2-11-26")

@@ -12,9 +12,10 @@ import pytest
 if TYPE_CHECKING:
     from torch import Tensor
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
-from traitform_mcp.pipelines.components.necks import FPN, PAN  # noqa: E402
+import torch
+from traitform_mcp.pipelines.components.necks import FPN, PAN
 
 
 def _features() -> dict[str, Tensor]:
@@ -27,7 +28,7 @@ def _features() -> dict[str, Tensor]:
 
 
 # --------------------------------------------------------------------------
-# Necks: add_p2
+# The necks' add_p2 level
 # --------------------------------------------------------------------------
 
 

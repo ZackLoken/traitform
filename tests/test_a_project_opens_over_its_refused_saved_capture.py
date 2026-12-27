@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
+from traitform_mcp.dataset_layout import image_dir
 
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
@@ -23,12 +24,10 @@ from tests._producer_fixtures import (
     register_dataset_at,
     write_image,
 )
-from traitform_mcp.dataset_layout import image_dir
 
 if TYPE_CHECKING:
     import httpx
     from fastapi.testclient import TestClient
-
     from traitform_web.state import OpenProject
 
 CAPTURE = "2026-04-01"
@@ -95,8 +94,9 @@ def scene(
     The dataset holds :data:`CAPTURE` and :data:`SOUND`; another project stands beside this one
     in the workspace.
     """
-    from tests._web_fixtures import named_project, posted_focus
     from traitform_mcp.tools.gui_tools import focus_human_attention
+
+    from tests._web_fixtures import named_project, posted_focus
 
     written = labeled_grouped_capture(opened.root / "ds", CAPTURE)
     register_dataset_at(opened.root, written.root, crop=CROP)
@@ -173,7 +173,8 @@ def test_the_refused_choice_survives_a_change_that_selects_nothing(
         moved = client.post("/api/state/tab", json={"active_tab": tab})
         assert moved.status_code == 200, moved.text
         read = read_gui_snapshot(scene.project.root)
-        assert read is not None and read.refused_choice is not None
+        assert read is not None
+        assert read.refused_choice is not None
         reads.append(read.refused_choice)
         _assert_states_the_refused_capture(
             read.refused_choice.model_dump(mode="json"), scene.written
@@ -194,9 +195,8 @@ def test_an_act_on_the_selection_states_the_refused_capture(
     assert (
         detail == client.get("/api/state").json()["refused_choice"]["sentence"]
     )
-    assert str(scene.written.images_dir) in detail and detail.endswith(
-        NEXT_STEP
-    )
+    assert str(scene.written.images_dir) in detail
+    assert detail.endswith(NEXT_STEP)
 
 
 def test_a_select_that_builds_replaces_the_refused_choice(
@@ -274,8 +274,9 @@ def test_a_project_with_no_snapshot_opens_with_the_defaults(
     client: TestClient, opened: OpenProject
 ) -> None:
     """A project the application never saved a state for opens on the defaults, nothing refused."""
-    from tests._web_fixtures import named_project
     from traitform_mcp.web_client import GUI_STATE_DEFAULTS
+
+    from tests._web_fixtures import named_project
 
     fresh = named_project(opened.root.parent / "fresh", "fresh")
 

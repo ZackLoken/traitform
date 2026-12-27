@@ -20,6 +20,8 @@ from contextlib import AbstractContextManager, nullcontext
 from typing import TYPE_CHECKING
 from unittest import mock
 
+from traitform_mcp.web_client import free_port
+
 from tests import FRONTEND_SRC
 from tests._tensorboard_parent import DyingChild
 from tools.fixture_session import (
@@ -29,7 +31,6 @@ from tools.fixture_session import (
     scratch_session,
     write_fixture,
 )
-from traitform_mcp.web_client import free_port
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -74,12 +75,6 @@ def produce() -> dict[str, JsonValue]:
     exception is then the refusal's context.
     """
     from torch.utils.tensorboard import SummaryWriter
-
-    from tests._verified_checkpoint_fixtures import (
-        detection_config,
-        opened_run,
-    )
-    from tests._web_fixtures import named_project
     from traitform_mcp.experiments import board_of
     from traitform_mcp.pipelines.training.tensorboard_manager import (
         TensorboardFailure,
@@ -87,6 +82,12 @@ def produce() -> dict[str, JsonValue]:
         stop_tensorboard,
     )
     from traitform_web.routes._body_common import EmptyBodyPayload
+
+    from tests._verified_checkpoint_fixtures import (
+        detection_config,
+        opened_run,
+    )
+    from tests._web_fixtures import named_project
 
     with scratch_session() as (workspace, client):
         root = workspace / "boards"

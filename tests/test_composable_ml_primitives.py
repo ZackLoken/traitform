@@ -9,24 +9,23 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from torch.optim import Optimizer
-
     from traitform_mcp.pipelines.data.band_groups import BandGroupRef
     from traitform_mcp.pipelines.inference.generic_predictor import (
         GenericPredictor,
     )
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
+import torch
 import torch.nn as nn
 
-from tests._producer_fixtures import dataset_over, run_over  # noqa: E402
-from tests._training_values import adamw_optimizer, sgd_optimizer  # noqa: E402
+from tests._producer_fixtures import dataset_over, run_over
+from tests._training_values import adamw_optimizer, sgd_optimizer
 
 # ====================================================================
 # Data Layer & Datasets
@@ -49,8 +48,9 @@ class TestDatasets:
 
     def test_build_dataset_detection(self, tmp_path: Path) -> None:
         """A detection dataset over one labeled image holds one sample."""
-        from tests._producer_fixtures import label_image
         from traitform_annotation.state import Annotation, BBox
+
+        from tests._producer_fixtures import label_image
 
         imgs = image_dir(tmp_path, UNDATED_BUCKET)
         imgs.mkdir(parents=True)
@@ -200,8 +200,6 @@ class TestActiveLearningScoringLogic:
         """The combined ranking joins its two scorers' answers over a band group and a raster."""
         import numpy as np
         import tifffile
-
-        from tests._producer_fixtures import write_band_group
         from traitform_mcp.pipelines.active_learning.scorer import (
             BaseScorer,
             CombinedScorer,
@@ -210,6 +208,8 @@ class TestActiveLearningScoringLogic:
             list_logical_images,
             stem_of,
         )
+
+        from tests._producer_fixtures import write_band_group
 
         images = image_root(tmp_path)
         images.mkdir()
@@ -225,8 +225,8 @@ class TestActiveLearningScoringLogic:
             def score(
                 self,
                 image_paths: list[Path | BandGroupRef],
-                labeled: list[Path | BandGroupRef],
-                predictor: GenericPredictor | None,
+                _labeled: list[Path | BandGroupRef],
+                _predictor: GenericPredictor | None,
             ) -> list[tuple[Path | BandGroupRef, float]]:
                 """Return each candidate at its stem's table score, descending."""
                 by_stem = {"cap": 1.0, "plain": 0.0}
@@ -248,10 +248,11 @@ class TestActiveLearningScoringLogic:
         ]
 
     def test_review_queue(self) -> None:
-        from tests._chain_fixtures import detected, detection_pass
         from traitform_mcp.pipelines.active_learning.selector import (
             review_queue,
         )
+
+        from tests._chain_fixtures import detected, detection_pass
 
         predictions = [
             detection_pass(name, (8, 8), [detected((0, 0, 1, 1), s)], cap=2)

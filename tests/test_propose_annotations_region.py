@@ -13,6 +13,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 from PIL import Image
+from traitform_annotation.state import RING_MIN_POINTS
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.execution import NoPass
+from traitform_mcp.pipelines.proposal import Proposal
 
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
@@ -20,10 +24,6 @@ from tests._producer_fixtures import (
     install_stub_proposer,
     write_image,
 )
-from traitform_annotation.state import RING_MIN_POINTS
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from traitform_mcp.pipelines.execution import NoPass
-from traitform_mcp.pipelines.proposal import Proposal
 
 
 @pytest.fixture(autouse=True)
@@ -46,7 +46,7 @@ UNIT_CANDIDATE = {
 class PatchProposer:
     """A proposer that reports the red patch in the pixels it is handed."""
 
-    def propose(self, image_path: str, **params: object) -> Proposal:
+    def propose(self, image_path: str, **_params: object) -> Proposal:
         arr = np.asarray(Image.open(image_path).convert("RGB"))
         mask = (arr[:, :, 0] > 200) & (arr[:, :, 1] < 50) & (arr[:, :, 2] < 50)
         ys, xs = np.nonzero(mask)
@@ -124,12 +124,13 @@ def test_fixture_rotation_is_actually_reversed_by_exif_orientation(
         abs(int(c) - 20) <= 15 for c in corrected[5, 5]
     )  # far corner, upright's placement
     r, g, b = (int(c) for c in corrected[(y1 + y2) // 2, (x1 + x2) // 2])
-    assert r > 200 and g < 50 and b < 50  # patch interior, still red
+    assert r > 200
+    assert g < 50
+    assert b < 50  # patch interior, still red
 
 
 def test_region_crop_carries_no_exif_orientation_tag(
     exif_rotated_source: Path,
-    tmp_path: Path,
 ) -> None:
     """The region crop `propose_annotations` writes for the engine carries no EXIF orientation tag.
 
@@ -173,7 +174,6 @@ def test_region_scoped_proposal_lands_at_the_full_frame_coordinates(
     naming no overlap refuses naming it.
     """
     from pydantic import ValidationError
-
     from traitform_mcp.pipelines.proposal import register_proposal_engine
     from traitform_mcp.tools.proposal_tools import (
         GridRegion,
@@ -224,11 +224,11 @@ def test_region_scoped_proposal_cleans_up_temp_crop_on_engine_failure(
     )
 
     class BoomProposer:
-        def propose(self, image_path: str, **params: object) -> Proposal:
+        def propose(self, _image_path: str, **_params: object) -> Proposal:
             raise RuntimeError("engine exploded")
 
     monkeypatch.setattr(
-        proposal, "resolve_proposer", lambda engine: BoomProposer()
+        proposal, "resolve_proposer", lambda _engine: BoomProposer()
     )
 
     before = set(Path(tempfile_gettempdir()).glob("traitform-propose-crop-*"))
@@ -332,7 +332,7 @@ class TestRegionFrameIsTheResolvedImageSources:
         )
 
         monkeypatch.setattr(
-            proposal, "resolve_proposer", lambda engine: PatchProposer()
+            proposal, "resolve_proposer", lambda _engine: PatchProposer()
         )
 
         result = propose_annotations(
@@ -357,13 +357,13 @@ class TestRegionFrameIsTheResolvedImageSources:
         A two-band uint16 group refuses saying it reads as 2 band(s) of uint16.
         """
         import tifffile
-
-        from tests._producer_fixtures import write_band_group
         from traitform_mcp.pipelines import proposal
         from traitform_mcp.tools.proposal_tools import (
             GridRegion,
             propose_annotations,
         )
+
+        from tests._producer_fixtures import write_band_group
 
         images_dir = image_dir(tmp_path, UNDATED_BUCKET)
         images_dir.mkdir(parents=True)
@@ -380,13 +380,13 @@ class TestRegionFrameIsTheResolvedImageSources:
         )
 
         class NeverProposer:
-            def propose(self, image_path: str, **params: object) -> Proposal:
+            def propose(self, _image_path: str, **_params: object) -> Proposal:
                 raise AssertionError(
                     "the engine ran on a source with no RGB frame"
                 )
 
         monkeypatch.setattr(
-            proposal, "resolve_proposer", lambda engine: NeverProposer()
+            proposal, "resolve_proposer", lambda _engine: NeverProposer()
         )
 
         result = propose_annotations(
@@ -410,7 +410,6 @@ class TestRegionFrameIsTheResolvedImageSources:
         receives an RGB crop of the named cell.
         """
         import tifffile
-
         from traitform_mcp.pipelines import proposal
         from traitform_mcp.tools.proposal_tools import (
             GridRegion,
@@ -429,7 +428,7 @@ class TestRegionFrameIsTheResolvedImageSources:
         crops: list[tuple[str, tuple[int, int]]] = []
 
         class RecordingProposer:
-            def propose(self, image_path: str, **params: object) -> Proposal:
+            def propose(self, image_path: str, **_params: object) -> Proposal:
                 with Image.open(image_path) as im:
                     crops.append((im.mode, im.size))
                 return Proposal(
@@ -447,7 +446,7 @@ class TestRegionFrameIsTheResolvedImageSources:
                 )
 
         monkeypatch.setattr(
-            proposal, "resolve_proposer", lambda engine: RecordingProposer()
+            proposal, "resolve_proposer", lambda _engine: RecordingProposer()
         )
 
         result = propose_annotations(

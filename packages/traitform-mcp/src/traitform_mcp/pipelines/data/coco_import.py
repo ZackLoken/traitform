@@ -100,6 +100,7 @@ def import_coco_document(
         parse_coco_annotations,
     )
     from traitform_annotation.json_io import document_payload
+
     from traitform_mcp import dataset_layout
     from traitform_mcp.registry_paths import located
     from traitform_mcp.subject_registry import registry_for_dataset_root

@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Literal, Self, cast
 
+import traitform_store as ts
 from pydantic import (
     AwareDatetime,
     BaseModel,
@@ -20,9 +21,9 @@ from pydantic import (
     Field,
     model_validator,
 )
-
-import traitform_store as ts
 from traitform_annotation.text import Text
+from traitform_store import Key
+
 from traitform_mcp.audit import append_or_raise, audit_line
 from traitform_mcp.pipelines.postprocessing.phenology import (
     is_milestone_key,
@@ -30,7 +31,6 @@ from traitform_mcp.pipelines.postprocessing.phenology import (
     milestone_key,
 )
 from traitform_mcp.pipelines.schemas import TraitRevisionRef
-from traitform_store import Key
 
 if TYPE_CHECKING:
     from collections.abc import Callable

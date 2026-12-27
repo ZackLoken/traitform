@@ -12,9 +12,22 @@ import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn
 
-from PIL import Image
-
 import traitform_store as ts
+from PIL import Image
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.data import (
+    dataset_fingerprint as fingerprint_mod,
+)
+from traitform_mcp.pipelines.data import (
+    selection,
+)
+from traitform_mcp.pipelines.data.dataset_fingerprint import (
+    dataset_fingerprint,
+)
+from traitform_mcp.subject_registry import Attribute
+
 from tests._producer_fixtures import (
     label_image,
     registry_of,
@@ -23,21 +36,9 @@ from tests._producer_fixtures import (
     write_band_group,
     write_image,
 )
-from traitform_annotation import json_io
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from traitform_mcp.pipelines.data import (
-    dataset_fingerprint as fingerprint_mod,
-    selection,
-)
-from traitform_mcp.pipelines.data.dataset_fingerprint import (
-    dataset_fingerprint,
-)
-from traitform_mcp.subject_registry import Attribute
 
 if TYPE_CHECKING:
     import pytest
-
     from traitform_store import Key
 
 
@@ -320,7 +321,6 @@ def test_a_malformed_registry_refuses_the_fingerprint_and_an_absent_one_admits_i
     registry fingerprints to a value other than its registered one.
     """
     import pytest
-
     from traitform_mcp.dataset_layout import subjects_path
 
     _make_dataset(tmp_path)
@@ -332,7 +332,8 @@ def test_a_malformed_registry_refuses_the_fingerprint_and_an_absent_one_admits_i
 
     ts.delete_blob(path)
     without = dataset_fingerprint(tmp_path)
-    assert without is not None and without != with_registry
+    assert without is not None
+    assert without != with_registry
 
 
 def test_bespoke_dataset_has_no_fingerprint(tmp_path: Path) -> None:

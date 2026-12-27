@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Annotated, TypedDict
 
+import traitform_store
 from pydantic import (
     AwareDatetime,
     ConfigDict,
@@ -19,12 +20,11 @@ from pydantic import (
     TypeAdapter,
 )
 from pydantic.dataclasses import dataclass as pydantic_dataclass
+from traitform_store import Key, validated
 
-import traitform_store
 from traitform_annotation.json_io import Person
 from traitform_annotation.state import Annotation, BBox, Point, Polygon
 from traitform_annotation.text import Text
-from traitform_store import Key, validated
 
 if TYPE_CHECKING:
     from collections.abc import Callable

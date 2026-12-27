@@ -10,6 +10,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox, Polygon
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 from tests._producer_fixtures import (
     image_label_key,
@@ -18,9 +21,6 @@ from tests._producer_fixtures import (
     store_labels,
     write_image,
 )
-from traitform_annotation import json_io
-from traitform_annotation.state import Annotation, BBox, Polygon
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from traitform_store import Key
@@ -96,10 +96,11 @@ def test_no_reader_stands_in_a_score_for_a_prediction_stating_none(
         [Annotation(subject=SUBJECT, geometry=BOX)],
     )
 
-    with pytest.raises(ValueError, match="'score'"):
-        if reader == "pairing":
+    if reader == "pairing":
+        with pytest.raises(ValueError, match="'score'"):
             pair_proposals(gt, preds, {"kind": "iou", "iou_threshold": 0.5})
-        else:
+    else:
+        with pytest.raises(ValueError, match="'score'"):
             records_from_annotation(gt, preds, width=IMG, height=IMG, cap=None)
 
 
@@ -129,7 +130,8 @@ def test_the_instance_loader_builds_its_target_from_the_polygons_it_reads(
 
     assert target["boxes"].tolist() == [[50.0, 50.0, 70.0, 70.0]]
     assert target["labels"].tolist() == [1]
-    assert len(target["masks"]) == 1 and int(target["masks"][0].sum()) > 0
+    assert len(target["masks"]) == 1
+    assert int(target["masks"][0].sum()) > 0
 
 
 def test_the_completion_digest_reads_a_box_on_the_writers_own_grid(

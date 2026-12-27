@@ -29,7 +29,8 @@ def test_push_panel_event_reports_an_undelivered_event_as_not_ok(
 
     res = push_panel_event(bound, "annotate", Banner(text="load the labels"))
     assert res.kind == "not_posted", res
-    assert isinstance(res.reason, str) and "pytest" in res.reason
+    assert isinstance(res.reason, str)
+    assert "pytest" in res.reason
 
 
 def test_uncertainty_scorer_averages_over_heads(tmp_path: Path) -> None:
@@ -42,10 +43,11 @@ def test_uncertainty_scorer_averages_over_heads(tmp_path: Path) -> None:
     pytest.importorskip("torch")
     import math
 
-    from tests._producer_fixtures import write_image
     from traitform_mcp.pipelines.active_learning.scorer import (
         UncertaintyScorer,
     )
+
+    from tests._producer_fixtures import write_image
 
     img = write_image(tmp_path / "a.png", (16, 16))
 

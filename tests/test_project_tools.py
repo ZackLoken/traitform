@@ -7,22 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
 import pytest
-
 import traitform_store
-from tests._busy_store_fixtures import (
-    GAVE_UP_WITHIN_S,
-    SHORT_WAIT_S,
-    held_by_another_connection,
-    seconds_given_up_after,
-    waiting,
-)
-from tests._record_damage_fixtures import (
-    UNDECODABLE,
-    damage_record,
-    unopenable_database,
-)
-from tests._server_calls import called_through_the_server
-from tests._web_fixtures import INVARIANCES
 from traitform_mcp.dataset_layout import image_dir
 from traitform_mcp.registry_paths import stored_path
 from traitform_mcp.tools.project_tools import (
@@ -41,21 +26,36 @@ from traitform_mcp.tools.project_tools import (
 )
 from traitform_store import DATABASE_LOG
 
+from tests._busy_store_fixtures import (
+    GAVE_UP_WITHIN_S,
+    SHORT_WAIT_S,
+    held_by_another_connection,
+    seconds_given_up_after,
+    waiting,
+)
+from tests._record_damage_fixtures import (
+    UNDECODABLE,
+    damage_record,
+    unopenable_database,
+)
+from tests._server_calls import called_through_the_server
+from tests._web_fixtures import INVARIANCES
+
 if TYPE_CHECKING:
     from pydantic import JsonValue, TypeAdapter
-
     from traitform_mcp.workspace import BoundProject
 
 
 def _make_dataset(root: Path) -> None:
     """Write a minimal nested-schema dataset (image + label + registry) under ``root``."""
+    from traitform_annotation.state import Annotation, BBox
+
     from tests._producer_fixtures import (
         label_image,
         registry_of,
         registry_over,
         write_image,
     )
-    from traitform_annotation.state import Annotation, BBox
 
     image = write_image(image_dir(root, "2-11-26") / "img_000.jpg", (32, 32))
     label_image(
@@ -83,7 +83,9 @@ def test_register_dataset_writes_identity_and_registers(
 
     res = register_dataset(tmp_path, str(src), crop="currant", actor=None)
     assert "error" not in res
-    assert res["crop"] == "currant" and res["id"] and res["fingerprint"]
+    assert res["crop"] == "currant"
+    assert res["id"]
+    assert res["fingerprint"]
 
     # dataset.json holds {crop, id, fingerprint}.
     ident = json.loads((src / "dataset.json").read_text())
@@ -120,7 +122,8 @@ def test_register_dataset_refuses_an_empty_crop_by_type_and_admits_a_named_one(
         bound=bound,
     )
     assert isinstance(registered, dict), registered
-    assert registered["crop"] == "currant" and registered["id"], registered
+    assert registered["crop"] == "currant", registered
+    assert registered["id"], registered
     assert read_datasets(bound.root) == [
         DatasetEntry(id=registered["id"], path=stored_path(src, bound.root))
     ]
@@ -165,7 +168,8 @@ def test_initialize_project(tmp_path: Path) -> None:
     assert (tmp_path / ".traitform").is_dir()
     assert (tmp_path / ".traitform" / "artifacts").is_dir()
     assert (tmp_path / ".traitform" / "models").is_dir()
-    assert result["display_name"] == "Test project" and result["id"]
+    assert result["display_name"] == "Test project"
+    assert result["id"]
 
 
 def test_inspect_project(tmp_path: Path) -> None:
@@ -189,13 +193,14 @@ def test_inspect_project_counts_neither_models_nor_renders(
     render path is the viz directory's first.
     """
     pytest.importorskip("torch")
-    from tests._verified_checkpoint_fixtures import produced_checkpoint
     from traitform_mcp.experiments import experiment_dir
     from traitform_mcp.model_registry import ModelRegistry
     from traitform_mcp.pipelines.training.generic_trainer import (
         checkpoint_path,
     )
     from traitform_mcp.project_paths import viz_output_path
+
+    from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     _initialized(tmp_path)
     checkpoint = produced_checkpoint(
@@ -255,9 +260,10 @@ def test_inspect_project_surfaces_an_undecodable_audit_log_honestly(
     tmp_path: Path,
 ) -> None:
     """A log holding an entry that will not decode answers the log reader's refusal as text."""
-    from tests._record_damage_fixtures import damage_last_log_entry
     from traitform_mcp.audit import audit_entries, audit_log_key
     from traitform_mcp.tools.meta_tools import report_friction
+
+    from tests._record_damage_fixtures import damage_last_log_entry
 
     _initialized(tmp_path)
     report_friction(tmp_path, category="missing_tool", detail="a", actor=None)
@@ -344,16 +350,17 @@ def test_export_import_roundtrip(tmp_path: Path) -> None:
     images.mkdir(parents=True)
     record = _initialized(src)
 
+    from traitform_annotation import json_io
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp import subject_registry
+    from traitform_mcp.dataset_layout import label_key
+
     from tests._producer_fixtures import (
         label_image,
         registry_of,
         registry_over,
         write_image,
     )
-    from traitform_annotation import json_io
-    from traitform_annotation.state import Annotation, BBox
-    from traitform_mcp import subject_registry
-    from traitform_mcp.dataset_layout import label_key
 
     label_image(
         write_image(images / "img_000.jpg", (64, 64)),
@@ -558,9 +565,10 @@ def test_import_project_admits_a_bundle_holding_a_registered_run_checkpoint(
     archive_project(include_models=True) bundles the checkpoint from its run directory, and after
     import the restored run's final status still names it and the restored registry lists it.
     """
-    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_mcp.experiments import experiment_dir, observe
     from traitform_mcp.model_registry import ModelRegistry
+
+    from tests._verified_checkpoint_fixtures import finished_run
 
     src = tmp_path / "src_project"
     _initialized(src)
@@ -578,7 +586,8 @@ def test_import_project_admits_a_bundle_holding_a_registered_run_checkpoint(
 
     assert "error" not in imported, imported
     restored = observe(experiment_dir(exp_id, project=dest)).checkpoint
-    assert restored is not None and Path(restored.path).is_file()
+    assert restored is not None
+    assert Path(restored.path).is_file()
     assert exp_id in {
         m.entry.name for m in ModelRegistry(str(dest)).list_models()
     }
@@ -586,8 +595,9 @@ def test_import_project_admits_a_bundle_holding_a_registered_run_checkpoint(
 
 def _internal_foreign_checkpoint(src: Path) -> Path:
     """Register a foreign checkpoint from inside the project's own tree; return its path."""
-    from tests._verified_checkpoint_fixtures import produced_checkpoint
     from traitform_mcp.model_registry import ModelRegistry
+
+    from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     weights = src / ".traitform" / "models" / "internal.pt"
     weights.parent.mkdir(parents=True, exist_ok=True)
@@ -683,8 +693,9 @@ def test_import_project_discloses_a_designed_external_checkpoint_separately_from
     A registry entry outside the project tree appears in ``external_checkpoints`` as existing,
     and ``checkpoint_paths_unresolved`` is empty.
     """
-    from tests._verified_checkpoint_fixtures import produced_checkpoint
     from traitform_mcp.model_registry import ModelRegistry
+
+    from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     src = tmp_path / "src_project"
     _initialized(src)
@@ -727,8 +738,9 @@ def test_archive_project_bundles_a_registered_traitform_models_checkpoint_once(
     The checkpoint is both a file under ``.traitform/models/`` and a registry entry, and the archive
     bundles it as one file.
     """
-    from tests._verified_checkpoint_fixtures import produced_checkpoint
     from traitform_mcp.model_registry import ModelRegistry, checkpoint_files
+
+    from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     src = tmp_path / "src_project"
     _initialized(src)
@@ -764,8 +776,9 @@ def test_a_checkpoint_registered_from_anywhere_in_the_project_travels_only_with_
     """
     import zipfile
 
-    from tests._verified_checkpoint_fixtures import produced_checkpoint
     from traitform_mcp.model_registry import ModelRegistry
+
+    from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     src = tmp_path / "src_project"
     _initialized(src)
@@ -798,8 +811,9 @@ def test_archive_project_admits_a_symlink_spelled_project(
     tmp_path: Path,
 ) -> None:
     """A project reached through a symlink and ``existing_project`` archives its files."""
-    from tests._web_fixtures import new_project
     from traitform_mcp.project_record import existing_project
+
+    from tests._web_fixtures import new_project
 
     real = tmp_path / "real_project"
     _make_dataset(real)
@@ -875,7 +889,8 @@ def test_concurrent_registrations_both_survive_in_the_registry(
                 project, DatasetEntry(id=name, path=str(tmp_path / name))
             )
         except (
-            BaseException
+            traitform_store.StoreError,
+            traitform_store.ReadRefusedError,
         ) as exc:  # recorded, never swallowed into a passing test
             failures.append(exc)
 
@@ -965,7 +980,8 @@ def test_an_undecodable_identity_document_refuses_rather_than_minting_a_fresh_id
 
     refused = register_dataset(tmp_path, str(src), crop="currant", actor=None)
 
-    assert "error" in refused and "dataset.json" in refused["error"]
+    assert "error" in refused
+    assert "dataset.json" in refused["error"]
     assert (
         src / "dataset.json"
     ).read_bytes() == truncated  # nothing written over it
@@ -1036,11 +1052,13 @@ def test_initialize_project_refuses_unstated_invariances_and_one_unstated_invari
     one_unstated = {k: v for k, v in answers.items() if k != "scale"}
 
     unstated = called_through_the_server("initialize_project", stated)
-    assert "validation error" in unstated and "invariances" in unstated
+    assert "validation error" in unstated
+    assert "invariances" in unstated
     missing = called_through_the_server(
         "initialize_project", {**stated, "invariances": one_unstated}
     )
-    assert "validation error" in missing and "scale" in missing
+    assert "validation error" in missing
+    assert "scale" in missing
     assert not (tmp_path / "stated").exists()
 
     admitted = called_through_the_server(
@@ -1062,7 +1080,7 @@ def test_initialize_project_refuses_unstated_invariances_and_one_unstated_invari
 
 
 @pytest.mark.parametrize(
-    "angle, refusal",
+    ("angle", "refusal"),
     [
         (181, "less than or equal to 180"),
         (-1, "greater than or equal to 0"),
@@ -1099,7 +1117,8 @@ def test_initialize_project_refuses_a_rotation_angle_outside_its_range_by_type(
 
     error = called_through_the_server("initialize_project", arguments)
 
-    assert "rotation" in error and refusal in error, error
+    assert "rotation" in error, error
+    assert refusal in error, error
     assert not project.exists()
 
 
@@ -1119,7 +1138,8 @@ def test_initialize_project_refuses_different_invariances_than_the_ones_already_
         actor=None,
     )
 
-    assert "error" in result and "invariances" in result["error"]
+    assert "error" in result
+    assert "invariances" in result["error"]
     assert read_record(tmp_path).invariances == INVARIANCES
 
 

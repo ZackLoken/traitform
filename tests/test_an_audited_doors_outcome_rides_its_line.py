@@ -14,9 +14,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_mcp.audit import MutationCommittedWithoutAuditLineError, audited
 
 from tests._audit_fixtures import audit_rows
-from traitform_mcp.audit import MutationCommittedWithoutAuditLineError, audited
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -54,12 +54,12 @@ def test_the_outcome_is_called_once_for_an_answer_and_never_for_an_error_dict_or
     assert answered["written"] == "answer"
 
 
-def _raising(answer: dict) -> Mapping[str, object]:
+def _raising(_answer: dict) -> Mapping[str, object]:
     """Raise, as an outcome that cannot read its answer does."""
     raise KeyError("no such fact")
 
 
-def _unjsonable(answer: dict) -> Mapping[str, object]:
+def _unjsonable(_answer: dict) -> Mapping[str, object]:
     """Return a fact with no JSON form."""
     return {"handle": object()}
 
@@ -71,10 +71,10 @@ def test_an_outcome_that_cannot_be_recorded_commits_without_a_line(
     tmp_path: Path, outcome: Callable[[dict], Mapping[str, object]]
 ) -> None:
     """The call raises the committed-without-line error; the door's write stands, no line lands."""
-    written = tmp_path / "written.txt"
 
     @audited(outcome=outcome)
     def act(project: Path) -> dict:
+        written = project / "written.txt"
         written.write_text("the door's own write", encoding="utf-8")
         return {"written": str(written)}
 
@@ -82,6 +82,7 @@ def test_an_outcome_that_cannot_be_recorded_commits_without_a_line(
         act(tmp_path)
 
     assert caught.value.tool == "act"
+    written = tmp_path / "written.txt"
     assert written.read_text(encoding="utf-8") == "the door's own write"
     assert audit_rows(tmp_path, "act") == []
 

@@ -57,7 +57,7 @@ def _exit_code(returncode: int) -> int:
 def _run(parent_pid: int, term_grace: float, argv: list[str]) -> int:
     child = subprocess.Popen(argv)
 
-    def _forward_sigterm(signum: int, frame: object) -> None:
+    def _forward_sigterm(_signum: int, _frame: object) -> None:
         sys.exit(_exit_code(_terminate_and_wait(child, term_grace)))
 
     signal.signal(signal.SIGTERM, _forward_sigterm)

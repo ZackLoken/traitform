@@ -156,7 +156,7 @@ async def record_connecting_client(
 
 
 @asynccontextmanager
-async def session_lifespan(server: object) -> AsyncIterator[dict[str, Any]]:
+async def session_lifespan(_server: object) -> AsyncIterator[dict[str, Any]]:
     """Scope the identity to one server run, so nothing outlives the connection it came from."""
     try:
         yield {}

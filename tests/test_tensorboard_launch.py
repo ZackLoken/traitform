@@ -60,7 +60,7 @@ def test_a_launch_that_takes_no_port_answers_its_failure(
     from traitform_mcp import web_client
     from traitform_mcp.pipelines.training import tensorboard_manager as tb
 
-    def no_port(requested: int) -> int:
+    def no_port(_requested: int) -> int:
         raise OSError("no port could be bound")
 
     monkeypatch.setattr(web_client, "free_port", no_port)
@@ -81,7 +81,7 @@ def _never_confirms_kill_popen_class(spawned: list[subprocess.Popen]) -> type:
     real_popen = subprocess.Popen
 
     class _NeverConfirmsKillPopen:
-        def __init__(self, cmd: list[str], **kwargs: object) -> None:
+        def __init__(self, cmd: list[str], **_kwargs: object) -> None:
             self._real = real_popen(listening_argv(_port_of(cmd)))
             spawned.append(self._real)
             self.pid = self._real.pid
@@ -122,7 +122,7 @@ def test_launch_folds_an_unconfirmed_kill_into_the_error_after_a_raising_tie_ass
     monkeypatch.setattr(
         tb,
         "_assign_to_win_job",
-        lambda proc: (_ for _ in ()).throw(
+        lambda _proc: (_ for _ in ()).throw(
             RuntimeError("tie assignment failed")
         ),
         raising=False,
@@ -159,7 +159,7 @@ def test_stop_logs_a_kill_that_never_confirms(
     # the stand-in carries none of the platform tie's own machinery (no _handle on Windows); the
     # tie itself is not what this test is about.
     monkeypatch.setattr(
-        tb, "_assign_to_win_job", lambda proc: None, raising=False
+        tb, "_assign_to_win_job", lambda _proc: None, raising=False
     )
 
     try:
@@ -197,7 +197,7 @@ def test_exit_sweep_logs_a_kill_that_never_confirms(
         tb.subprocess, "Popen", _never_confirms_kill_popen_class(spawned)
     )
     monkeypatch.setattr(
-        tb, "_assign_to_win_job", lambda proc: None, raising=False
+        tb, "_assign_to_win_job", lambda _proc: None, raising=False
     )
 
     try:
@@ -248,7 +248,7 @@ def test_launch_answers_its_url_only_once_the_board_accepts_a_connection(
     monkeypatch.setattr(
         tb,
         "_tensorboard_argv",
-        lambda logdir, port, prefix: listening_argv(
+        lambda _logdir, port, _prefix: listening_argv(
             port, delay=2.0, seconds=30
         ),
     )
@@ -277,7 +277,7 @@ def test_a_board_is_tracked_under_the_one_spelling_the_store_keys_its_directory_
     monkeypatch.setattr(
         tb,
         "_tensorboard_argv",
-        lambda logdir, port, prefix: listening_argv(port, seconds=30),
+        lambda _logdir, port, _prefix: listening_argv(port, seconds=30),
     )
     launched, other = tmp_path / "Board", tmp_path / "BOARD"
     one_directory = canonical_path(launched) == canonical_path(other)

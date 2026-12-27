@@ -14,7 +14,6 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
-from tests._training_values import drawn_split, tune_arguments
 from traitform_mcp.pipelines.schemas import DrawnSplit
 from traitform_mcp.pipelines.training.hpo import (
     _search_space_and_points,
@@ -22,6 +21,8 @@ from traitform_mcp.pipelines.training.hpo import (
     resolved_draw_seeds,
     split_draw_search_space,
 )
+
+from tests._training_values import drawn_split, tune_arguments
 
 SPACE = {
     "optimizer.head_lr": {"type": "loguniform", "low": 1e-5, "high": 1e-2},
@@ -54,7 +55,7 @@ def _paired_space(draws: int, param_space: dict = SPACE) -> dict:
 # -- the measured counts over the sample space --------------------------------------
 
 
-@pytest.mark.parametrize("draws, expected", [(1, 5), (2, 10), (3, 15)])
+@pytest.mark.parametrize(("draws", "expected"), [(1, 5), (2, 10), (3, 15)])
 def test_planned_trial_count_random_over_the_sample_space(
     draws: int, expected: int
 ) -> None:
@@ -67,7 +68,7 @@ def test_planned_trial_count_random_over_the_sample_space(
     assert planned_trial_count(space, 5, "random", draws, None) == expected
 
 
-@pytest.mark.parametrize("draws, expected", [(1, 15), (2, 30), (3, 45)])
+@pytest.mark.parametrize(("draws", "expected"), [(1, 15), (2, 30), (3, 45)])
 def test_planned_trial_count_grid_over_the_sample_space(
     draws: int, expected: int
 ) -> None:
@@ -76,7 +77,7 @@ def test_planned_trial_count_grid_over_the_sample_space(
     assert planned_trial_count(space, 5, "grid", draws, None) == expected
 
 
-@pytest.mark.parametrize("draws, expected", [(1, 13), (2, 26), (3, 39)])
+@pytest.mark.parametrize(("draws", "expected"), [(1, 13), (2, 26), (3, 39)])
 def test_planned_trial_count_grid_with_a_baseline(
     draws: int, expected: int
 ) -> None:
@@ -226,7 +227,7 @@ def test_tune_search_and_planned_trial_count_share_one_search_space_derivation(
         hpo.planned_trial_count(space, 3, "random", 1, None)
     with pytest.raises(RuntimeError, match="stop before Ray"):
         hpo.tune_search(
-            objective_fn=lambda config, report: report(0.0),
+            objective_fn=lambda _config, report: report(0.0),
             param_space=space,
             sweep_dir=tmp_path / "sweep",
             **tune_arguments(num_samples=3),
@@ -293,7 +294,6 @@ def _trials_ray_yields(
     afterwards.
     """
     from ray.tune.experiment import Experiment
-
     from traitform_mcp.pipelines.training.hpo import build_search_alg
 
     space, points, alg = _search_space_and_points(
@@ -305,7 +305,7 @@ def _trials_ray_yields(
     generator.add_configurations(
         Experiment(
             name="drained_count",
-            run=lambda config: None,
+            run=lambda _config: None,
             config=space,
             num_samples=num_samples,
             storage_path=str(storage_path),
@@ -322,7 +322,7 @@ def _trials_ray_yields(
 
 
 @pytest.mark.parametrize(
-    "search_alg, draws, baseline_params",
+    ("search_alg", "draws", "baseline_params"),
     [
         ("random", 1, None),
         ("random", 3, None),

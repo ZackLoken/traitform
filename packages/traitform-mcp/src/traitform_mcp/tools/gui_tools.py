@@ -15,6 +15,7 @@ from traitform_annotation.json_io import (
     read_label_document,
 )
 from traitform_annotation.state import polygonal
+
 from traitform_mcp.server import tool
 from traitform_mcp.web_client import (
     AnnotateMode,
@@ -96,6 +97,7 @@ def focus_human_attention(
 
     """
     from traitform_annotation.json_io import annotations_hold_subject
+
     from traitform_mcp.buckets import read_bucket
     from traitform_mcp.dataset_layout import image_dir, label_key
     from traitform_mcp.pipelines.image_utils import (

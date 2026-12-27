@@ -90,8 +90,10 @@ def test_predict_sliced_shape_and_bounds(tmp_path: Path) -> None:
     )  # 128px image at tile 64 -> a 2x2+ lattice
     for d in r.detections:
         x0, y0, x1, y1 = d.box
-        assert 0 <= x0 <= r.width and 0 <= x1 <= r.width
-        assert 0 <= y0 <= r.height and 0 <= y1 <= r.height
+        assert 0 <= x0 <= r.width
+        assert 0 <= x1 <= r.width
+        assert 0 <= y0 <= r.height
+        assert 0 <= y1 <= r.height
 
 
 def test_predict_sliced_keeps_at_most_the_full_frame_cap(
@@ -142,7 +144,7 @@ def test_predict_sliced_whole_decode_refuses_prior_or_progress_by_name(
     with pytest.raises(ValueError, match="resume seam"):
         _sliced(p, img, prior=empty_prior)
     with pytest.raises(ValueError, match="resume seam"):
-        _sliced(p, img, progress=lambda *a: None)
+        _sliced(p, img, progress=lambda *_a: None)
 
 
 def test_the_prepared_pass_tiles_when_asked_and_not_otherwise(
@@ -169,8 +171,10 @@ def test_the_prepared_pass_tiles_when_asked_and_not_otherwise(
         tmp_path, ckpt, str(tmp_path), tile=False, conf=0.0
     )
 
-    assert tiled.execution.tile_size == TILE and len(tiled_results) == 1
-    assert whole.execution.tile_size is None and len(whole_results) == 1
+    assert tiled.execution.tile_size == TILE
+    assert len(tiled_results) == 1
+    assert whole.execution.tile_size is None
+    assert len(whole_results) == 1
 
 
 def test_predict_sliced_whole_decode_channel_mismatch_refuses(
@@ -202,7 +206,8 @@ def test_predict_sliced_whole_decode_admits_a_photographic_rgba_file_at_in_chans
 
     result = _sliced(p, str(path))
 
-    assert result.width == 128 and result.height == 128
+    assert result.width == 128
+    assert result.height == 128
 
 
 def test_the_pass_decodes_through_the_checkpoints_own_recorded_attributes(
@@ -213,12 +218,13 @@ def test_the_pass_decodes_through_the_checkpoints_own_recorded_attributes(
     A checkpoint whose config records its scope's attributes prepares a pass scoped to them,
     and each detection carries one id per attribute.
     """
+    from traitform_mcp import subject_registry as cr
+
     from tests._producer_fixtures import registry_of
     from tests._verified_checkpoint_fixtures import (
         predicted_over,
         registered_checkpoint,
     )
-    from traitform_mcp import subject_registry as cr
 
     attributes = (
         cr.Attribute("color", "categorical", ("red", "blue")),

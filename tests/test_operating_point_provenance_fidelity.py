@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 pytest.importorskip("torch")
 
-from traitform_mcp.pipelines.operating_point import count_criterion  # noqa: E402
+from traitform_mcp.pipelines.operating_point import count_criterion
 
 N_IMAGES = 4
 OBJECTS_PER_IMAGE = 8
@@ -35,11 +35,12 @@ def _records(
     Each image's 40 px GT boxes, 100 px apart from ``offset``, each get a detection at the same
     box scored 0.9, and ``stray`` is appended unchanged to the first image's detections.
     """
-    from tests._dense_op_fixtures import whole_frame_record
     from traitform_mcp.pipelines.training.evaluation import (
         dt_record,
         gt_record,
     )
+
+    from tests._dense_op_fixtures import whole_frame_record
 
     recs = []
     for i in range(N_IMAGES):

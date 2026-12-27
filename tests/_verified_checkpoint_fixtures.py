@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 import pytest
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 from tests._chain_fixtures import (
     BESPOKE_MODELS,
@@ -28,14 +29,12 @@ from tests._training_values import (
     drawn_split,
     sweep_space,
 )
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
     from pydantic import JsonValue
     from torch import Tensor
-
     from traitform_mcp.experiments import RunObservation
     from traitform_mcp.model_registry import VerifiedCheckpoint
     from traitform_mcp.pipelines.data.split_construction import Partition
@@ -93,8 +92,9 @@ def detection_images(
     ``polygons``, carrying ``values`` as its attributes. ``registry``, when given, first
     replaces ``where``'s subject registry. Returns ``{"images_dir": ...}``.
     """
-    from tests._producer_fixtures import registry_over, seed_labeled_images
     from traitform_annotation.state import Annotation, BBox, Polygon
+
+    from tests._producer_fixtures import registry_over, seed_labeled_images
 
     if registry is not None:
         registry_over(where, registry)
@@ -487,7 +487,6 @@ def scored_tensors(
     answer them, with the dims the model was built at.
     """
     from torch.utils.data import DataLoader
-
     from traitform_mcp.experiments import observe_run
     from traitform_mcp.model_registry import load_registered_checkpoint
     from traitform_mcp.pipelines.data.label_queries import admit
@@ -596,10 +595,11 @@ def secondary_checkpoint(project_root: Path, **config: object) -> str:
     (``TrainContext.save_checkpoint``) under :data:`~tests.bespoke_models.SECOND_CHECKPOINT_TAG`,
     beside the deliverable its completion registered.
     """
-    from tests.bespoke_models import SECOND_CHECKPOINT_TAG
     from traitform_mcp.pipelines.training.generic_trainer import (
         checkpoint_path,
     )
+
+    from tests.bespoke_models import SECOND_CHECKPOINT_TAG
 
     run_dir = finished_run(
         project_root, training_source=SAVE_A_SECOND_CHECKPOINT, **config

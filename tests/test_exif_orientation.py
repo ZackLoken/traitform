@@ -14,13 +14,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 from PIL import Image
-
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 pytest.importorskip("torch")
-import torch  # noqa: E402
+import torch
 
-from tests._producer_fixtures import dataset_over  # noqa: E402
+from tests._producer_fixtures import dataset_over
 
 # --------------------------------------------------------------------------
 # Fixture: an Orientation-6 JPEG whose upright frame carries a known red marker,
@@ -47,8 +46,9 @@ def _make_orient6_dataset(
     The image lands in the undated capture of ``tmp_path``, its on-disk pixels the
     upright image rotated 90°; the return is that directory and the marker's upright box.
     """
-    from tests._producer_fixtures import label_image, painted_frame
     from traitform_annotation.state import Annotation, BBox
+
+    from tests._producer_fixtures import label_image, painted_frame
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     images_dir.mkdir(parents=True)
@@ -113,7 +113,7 @@ def test_load_image_frame_matches_image_dimensions(tmp_path: Path) -> None:
 
     images_dir, _ = _make_orient6_dataset(tmp_path)
     p = str(images_dir / "m.jpg")
-    # upright, not (UP_H, UP_W)
+    # Both sizes are the upright frame's, its width first.
     assert load_image(p, 3).size == image_dimensions(p, 3) == (UP_W, UP_H)
 
 
@@ -160,8 +160,10 @@ def test_detection_dataset_box_lands_on_object(tmp_path: Path) -> None:
         f"box ({x1},{y1},{x2},{y2}) does not cover the marker (red_frac={inside:.2f})"
     )
     # And the box is where the upright marker is (±2px for JPEG/int rounding).
-    assert abs(x1 - MARKER[0]) <= 2 and abs(y1 - MARKER[1]) <= 2
-    assert abs(x2 - MARKER[2]) <= 2 and abs(y2 - MARKER[3]) <= 2
+    assert abs(x1 - MARKER[0]) <= 2
+    assert abs(y1 - MARKER[1]) <= 2
+    assert abs(x2 - MARKER[2]) <= 2
+    assert abs(y2 - MARKER[3]) <= 2
 
 
 # --------------------------------------------------------------------------

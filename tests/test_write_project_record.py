@@ -9,9 +9,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from traitform_mcp.identity import actor
+
 from tests._audit_fixtures import audit_rows
 from tests._cli_fixtures import run_traitform
-from traitform_mcp.identity import actor
 
 CORRECTED_ANSWERS = [
     "--horizontal-flip",

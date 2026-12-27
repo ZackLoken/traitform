@@ -18,8 +18,8 @@ from sahi.postprocess.combine import PostprocessPredictions
 from sahi.predict import POSTPROCESS_NAME_TO_CLASS
 from sahi.prediction import ObjectPrediction
 from sahi.slicing import get_slice_bboxes
-
 from traitform_annotation.mask_contours import mask_to_polygon_rings
+
 from traitform_mcp.pipelines.execution import cross_tile_merge_of
 from traitform_mcp.pipelines.inference.passes import Detection
 
@@ -296,10 +296,12 @@ def cross_tile_merge(execution: Execution) -> PostprocessPredictions:
     """
     # SAHI's torchvision backend picks its device by writing CUDA_VISIBLE_DEVICES for the process.
     set_postprocess_backend("numpy")
-    assert (
-        execution.postprocess is not None
-        and execution.cross_tile_nms is not None
-    ), "a tiled record names its merge and the threshold it merges at"
+    assert execution.postprocess is not None, (
+        "a tiled record names its merge and the threshold it merges at"
+    )
+    assert execution.cross_tile_nms is not None, (
+        "a tiled record names its merge and the threshold it merges at"
+    )
     merge = cross_tile_merge_of(execution.postprocess)
     return POSTPROCESS_NAME_TO_CLASS[merge.sahi_type](
         match_threshold=execution.cross_tile_nms,
@@ -343,12 +345,12 @@ class TraitformDetectionModel(DetectionModel):
         self.soft_masks: list[list[tuple[np.ndarray, tuple[int, int]]]] = []
         super().__init__(model=predictor.model)
 
-    def set_device(self, device: str | None = None) -> None:
-        """Take the predictor's own device; ``device`` is not read."""
+    def set_device(self, _device: str | None = None) -> None:
+        """Take the predictor's own device; the argument is not read."""
         self.device = self._predictor.device
 
-    def set_model(self, model: object, **kwargs: object) -> None:
-        """Hold ``model`` as the model the slices run through; ``kwargs`` are not read."""
+    def set_model(self, model: object, **_kwargs: object) -> None:
+        """Hold ``model`` as the model the slices run through; any keyword is not read."""
         self.model = model
 
     def perform_inference(self, image: np.ndarray) -> None:
@@ -411,7 +413,8 @@ class TraitformDetectionModel(DetectionModel):
         import cv2
         import torch
 
-        assert shift_amount_list is not None and full_shape_list is not None
+        assert shift_amount_list is not None
+        assert full_shape_list is not None
         per_image: list[list[ObjectPrediction]] = []
         self.soft_masks = []
         for (out, ((sx, sy), h, w)), shift, full in zip(

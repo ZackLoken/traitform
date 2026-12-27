@@ -20,12 +20,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Unpack, cast
 
+from traitform_store import stored_number
+
 from traitform_mcp.pipelines import measurement
 from traitform_mcp.pipelines.components import losses
 from traitform_mcp.pipelines.data import samplers
 from traitform_mcp.pipelines.model_build import placement
 from traitform_mcp.pipelines.training import generic_trainer, optimizer_factory
-from traitform_store import stored_number
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -622,7 +623,7 @@ def run_training_envelope(ctx: TrainContext) -> None:
         )
         body_dispatched = True
         dispatch_train_body(ctx)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         if run.status not in ("failed", "canceled"):
             run.status = "failed"
         if body_dispatched or not isinstance(exc, AuditEntryNotWrittenError):

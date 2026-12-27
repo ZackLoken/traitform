@@ -8,7 +8,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 
@@ -23,6 +22,8 @@ def test_launch_training_defaults_into_the_projects_experiment_store(
     pytest.importorskip("torchvision")
     monkeypatch.chdir(tmp_path)
 
+    from traitform_mcp.tools import training_tools
+
     from tests._chain_fixtures import BLOB_BUILDER
     from tests._producer_fixtures import (
         no_tensorboard,
@@ -30,7 +31,6 @@ def test_launch_training_defaults_into_the_projects_experiment_store(
         small_detection_config,
     )
     from tests._verified_checkpoint_fixtures import run_to_end
-    from traitform_mcp.tools import training_tools
 
     images_dir = seed_bud_images(image_dir(tmp_path, UNDATED_BUCKET), n=2)
     no_tensorboard(monkeypatch)

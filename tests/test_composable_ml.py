@@ -329,7 +329,6 @@ class TestLosses:
         ``torchvision.ops.generalized_box_iou``, averaged, and the known 0, 68/63 and 16/9.
         """
         from torchvision.ops import generalized_box_iou
-
         from traitform_mcp.pipelines.components.losses import build_loss
 
         pred = torch.tensor(

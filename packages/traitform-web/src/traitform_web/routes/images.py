@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import logging
 import tempfile
 import threading
 import uuid
@@ -27,7 +28,6 @@ from typing import TYPE_CHECKING, Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, NonNegativeInt
-
 from traitform_mcp.experiments import FINAL_STATES
 from traitform_mcp.pipelines.band_stats import (
     DEFAULT_STRETCH,
@@ -39,6 +39,7 @@ from traitform_mcp.pipelines.display_bounds import (
     planned_read,
     within_cap,
 )
+
 from traitform_web import jobstore
 from traitform_web.paths import allowed_file, resolved_image
 
@@ -49,6 +50,8 @@ if TYPE_CHECKING:
         RasterSource,
         SourceHeader,
     )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/images", tags=["images"])
 
@@ -665,7 +668,6 @@ def serve_image(
     """
     import numpy as np
     from PIL import Image
-
     from traitform_mcp.pipelines import raster_source
     from traitform_mcp.pipelines.band_stats import composite_display_rgb
     from traitform_mcp.pipelines.overviews import overview_levels
@@ -986,10 +988,14 @@ def _overview_worker(job: OverviewJob) -> None:
     job.state = jobstore.Running()
     try:
         build_overviews(job.path, progress_cb=record)
-    except Exception as exc:  # noqa: BLE001, the job records what stopped it
+    except Exception as exc:
+        logger.debug("the overview build of %s ended", job.path, exc_info=True)
         try:
             built = bool(overview_dims(job.path))
-        except Exception:  # noqa: BLE001, a raster that will not open carries no pyramid
+        except Exception:
+            logger.debug(
+                "could not read the overviews of %s", job.path, exc_info=True
+            )
             built = False
         if not built:
             job.state = jobstore.Failed(error=str(exc))

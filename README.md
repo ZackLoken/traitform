@@ -93,7 +93,7 @@ why when it does not, and a switch of harness asks the running agent for a hand-
 
 ## Setup
 
-A fresh machine needs these before the first command:
+Setup is for Windows and Linux. A fresh machine needs these before the first command:
 
 - git, to clone the repository.
 - Miniforge, the conda installer with conda-forge as its only channel; Node comes from the
@@ -125,17 +125,8 @@ npm --prefix packages/traitform-web/frontend ci
 npm --prefix packages/traitform-web/frontend run build
 ```
 
-The torch build the environment installs, and the condition it holds under, is the one
-`environment.yml`'s header states. On a machine with an NVIDIA driver, this line in the activated
-environment replaces it with the CUDA 13.2 build, the one PyTorch's install page
-(`https://pytorch.org/get-started/locally/`) lists first for torch 2.15.0:
-
-```bash
-pip install --upgrade torch torchvision --index-url https://download.pytorch.org/whl/cu132
-```
-
-On Apple silicon with macOS 14 or later the environment's torch is PyPI's build, built for Apple's
-GPU, and the CUDA line is not run there.
+The environment installs PyTorch's CUDA build of torch and torchvision, at the versions and the CUDA
+label `environment.yml` pins.
 
 The build writes the bundle inside the `traitform-web` package, so the environment's editable install
 serves it at once, and records the source it was built from beside it. A backend started from a

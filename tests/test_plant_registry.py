@@ -9,19 +9,19 @@ import hashlib
 from pathlib import Path
 
 import pytest
-
 import traitform_store as ts
+from traitform_mcp.pipelines.postprocessing import plant_mapping
+from traitform_mcp.tools.phenology_tools import (
+    build_plant_mapping,
+    register_plant_registry,
+)
+
 from tests._mapping_fixtures import PLANTS, write_plant_csv
 from tests.test_plant_mapping_binding import (
     POPULATION,
     _dataset,
     _init,
     _write_scene,
-)
-from traitform_mcp.pipelines.postprocessing import plant_mapping
-from traitform_mcp.tools.phenology_tools import (
-    build_plant_mapping,
-    register_plant_registry,
 )
 
 _NO_PLANT_SENTENCE = (
@@ -319,7 +319,9 @@ def test_every_registration_refusal_is_one_value_error_holding_every_sentence(
     empty = write_plant_csv(tmp_path / "empty.csv", [])
     no_column = _no_id_column_file(tmp_path / "no_column.csv")
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(
+        ValueError, match="parsed no georeferenced plant"
+    ) as refused:
         plant_mapping.register_plant_registry_record(
             tmp_path,
             "valley",
@@ -421,7 +423,6 @@ def test_a_second_registration_under_the_same_name_and_different_plants_refuses(
 
 def test_build_plant_mapping_reads_a_registered_registry(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """build_plant_mapping builds a mapping over a name register_plant_registry minted."""
     _init(tmp_path)
@@ -456,7 +457,6 @@ def test_build_plant_mapping_reads_a_registered_registry(
 
 def test_build_plant_mapping_refuses_naming_register_plant_registry_when_registry_is_missing(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _init(tmp_path)
     dataset_root = _dataset(tmp_path)
@@ -474,9 +474,7 @@ def test_build_plant_mapping_refuses_naming_register_plant_registry_when_registr
     assert "register_plant_registry" in res["error"]
 
 
-def _deliver_scene(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> tuple[str, dict[str, str]]:
+def _deliver_scene(tmp_path: Path) -> tuple[str, dict[str, str]]:
     """Build a one-date phenology scene; return its plant registry's name and its buckets by date.
 
     The registry ``valley-plants`` and the mapping ``valley`` are made through the platform's own
@@ -510,7 +508,6 @@ def _deliver_scene(
 
 def test_the_happy_path_through_the_platforms_own_producers_refuses_at_the_classifier_gate(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A delivery over an intact registry refuses at the assessment gate, not at the registry.
 
@@ -521,7 +518,7 @@ def test_the_happy_path_through_the_platforms_own_producers_refuses_at_the_class
         deliver_phenology_milestones,
     )
 
-    registry_name, preds_by_date = _deliver_scene(tmp_path, monkeypatch)
+    registry_name, preds_by_date = _deliver_scene(tmp_path)
     out_csv = tmp_path / "out.csv"
 
     res = deliver_phenology_milestones(
@@ -542,7 +539,6 @@ def test_the_happy_path_through_the_platforms_own_producers_refuses_at_the_class
 
 def test_a_deleted_registry_refuses_at_delivery_naming_the_registry_and_the_mapping(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A registry deleted after the mapping was built refuses the delivery by name.
 
@@ -552,7 +548,7 @@ def test_a_deleted_registry_refuses_at_delivery_naming_the_registry_and_the_mapp
         deliver_phenology_milestones,
     )
 
-    registry_name, preds_by_date = _deliver_scene(tmp_path, monkeypatch)
+    registry_name, preds_by_date = _deliver_scene(tmp_path)
     key = plant_mapping.plant_registry_key(tmp_path, registry_name)
     ts.delete(key, expect=ts.read_versioned(key).version)
     out_csv = tmp_path / "out.csv"
@@ -576,7 +572,6 @@ def test_a_deleted_registry_refuses_at_delivery_naming_the_registry_and_the_mapp
 
 def test_a_registry_digest_mismatch_refuses_at_delivery(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A registry whose stored digest does not match the mapping's refuses at delivery.
 
@@ -587,7 +582,7 @@ def test_a_registry_digest_mismatch_refuses_at_delivery(
         deliver_phenology_milestones,
     )
 
-    registry_name, preds_by_date = _deliver_scene(tmp_path, monkeypatch)
+    registry_name, preds_by_date = _deliver_scene(tmp_path)
     key = plant_mapping.plant_registry_key(tmp_path, registry_name)
     versioned = ts.read_versioned(key)
     ts.replace(

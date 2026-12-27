@@ -22,8 +22,9 @@ def bound_project(value: str) -> Path:
 
     Exits naming the path when it holds no readable project record.
     """
-    from traitform_mcp.project_record import existing_project
     from traitform_store import bind
+
+    from traitform_mcp.project_record import existing_project
 
     bind()
     try:

@@ -12,6 +12,7 @@ from enum import StrEnum, auto
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
+import traitform_store
 from pydantic import (
     AwareDatetime,
     BaseModel,
@@ -19,17 +20,16 @@ from pydantic import (
     Field,
     JsonValue,
 )
-
-import traitform_store
-from traitform_mcp.audit import audited, now
-from traitform_mcp.pipelines.training.hpo import Count
-from traitform_mcp.server import tool
 from traitform_store import (
     Key,
     ReadRefusedError,
     RefusedRead,
     Version,
 )
+
+from traitform_mcp.audit import audited, now
+from traitform_mcp.pipelines.training.hpo import Count
+from traitform_mcp.server import tool
 
 FrictionCategory = Literal[
     "missing_tool",

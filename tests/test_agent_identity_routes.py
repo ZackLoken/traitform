@@ -10,7 +10,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from fastapi.testclient import TestClient
-
 from traitform_mcp.agent_identity import RecordedIdentity
 
 if TYPE_CHECKING:

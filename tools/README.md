@@ -4,11 +4,9 @@ Not a Python package (no `__init__.py`); each file but `cold_reader.py` and `fix
 which other tools import, is an entry point run with `python tools/<name>.py`, or from the
 repository root as `python -m tools.<name>` when it imports the test suite's helpers or another
 tool. Read a script's own module docstring and `--help` for exact usage; this index says what each
-does. CI and development tooling only; the operator commands a breeder or an operator runs against
+does. Development tooling only; the operator commands a breeder or an operator runs against
 a project are documented in `README.md`'s Running section instead.
 
-- `gate_baseline.py` - runs CI's own jobs locally; its module docstring says which jobs and steps
-  it leaves out.
 - `cold_reader.py` - launches one Claude Code reader with a browser alone and records its run; its
   module docstring says what the launch withholds and what each run records. A `meta.json`'s
   `exit_code` is the harness's, or -1 or -2 for a timeout or a failed launch.

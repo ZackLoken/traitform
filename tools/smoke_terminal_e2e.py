@@ -57,7 +57,6 @@ if TYPE_CHECKING:
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
     from starlette.testclient import WebSocketTestSession
-
     from traitform_web.terminal import Provider
 
 sys.path.insert(
@@ -257,7 +256,6 @@ def keep_held(ws: WebSocketTestSession, held: list[int]) -> None:
     from anyio import ClosedResourceError, EndOfStream
     from fastapi import WebSocketDisconnect
     from pydantic import TypeAdapter
-
     from traitform_web.routes.terminal import TerminalServedFrame
 
     frames: TypeAdapter[TerminalServedFrame] = TypeAdapter(TerminalServedFrame)
@@ -313,7 +311,6 @@ def served(app: FastAPI, workspace: Path) -> Iterator[None]:
     the server does not start listening within :data:`SERVE_TIMEOUT_S`.
     """
     import uvicorn
-
     from traitform_mcp.web_client import (
         LOOPBACK_HOST,
         free_port,
@@ -361,7 +358,6 @@ def main(
     )
 
     from fastapi.testclient import TestClient
-
     from traitform_mcp.workspace import workspace_from_environment
     from traitform_web.app import app
     from traitform_web.state import store

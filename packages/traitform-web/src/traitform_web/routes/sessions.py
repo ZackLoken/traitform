@@ -13,11 +13,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Literal, get_args
 
+import traitform_store
 from fastapi import APIRouter, HTTPException
 from pydantic import AwareDatetime, BaseModel, Field, JsonValue
 from pydantic_core import to_jsonable_python
-
-import traitform_store
 from traitform_mcp import audit
 from traitform_mcp.audit import now
 from traitform_mcp.identity import actor

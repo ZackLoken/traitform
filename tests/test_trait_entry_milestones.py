@@ -13,17 +13,16 @@ import math
 from typing import TYPE_CHECKING, Any
 
 import pytest
-
 import traitform_store
+from traitform_mcp import traits
+
 from tests import _trait_fixtures as fx
 from tests._server_calls import called_through_the_server
-from traitform_mcp import traits
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from pydantic import JsonValue
-
     from traitform_mcp.workspace import BoundProject
 
 ARGUMENT_REFUSAL = "validation error for propose_traitArguments\nentry"
@@ -101,7 +100,7 @@ def test_equal_fractions_are_refused_as_one_key_naming_both(
 
 
 @pytest.mark.parametrize(
-    "fraction, diagnostic",
+    ("fraction", "diagnostic"),
     [
         (0.0, "greater than 0"),
         (-0.05, "greater than 0"),
@@ -138,7 +137,7 @@ def test_a_fraction_that_is_not_a_whole_percent_is_refused(
 
 
 @pytest.mark.parametrize(
-    "fields, refusal",
+    ("fields", "refusal"),
     [
         (
             {"majority_fraction": 0.5, "majority_label": ""},
@@ -193,7 +192,7 @@ def test_a_label_or_prefix_that_cannot_name_its_column_is_refused(
 
 
 @pytest.mark.parametrize(
-    "majority, diagnostic",
+    ("majority", "diagnostic"),
     [
         (0.0, "Input should be greater than 0"),
         (1.5, "Input should be less than or equal to 1"),
@@ -220,7 +219,8 @@ def test_a_binary_float_that_is_a_whole_percent_is_accepted(
 ) -> None:
     answer = _proposed(_milestones(milestone_fractions=[0.07, 1.0]), bound)
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     assert traits.read_trait(
         "leaf", project
     ).latest.entry.milestone_fractions == (
@@ -241,7 +241,7 @@ def _crossing(**fields: object) -> dict[str, Any]:
 
 
 def test_a_crossing_entry_with_a_majority_and_no_fractions_is_asked_for_its_fractions(
-    bound: BoundProject, project: Path
+    bound: BoundProject,
 ) -> None:
     """The type never pre-empts the breeder's question for a crossing entry's unstated fractions."""
     answer = _proposed(
@@ -265,7 +265,8 @@ def test_a_draft_with_a_majority_and_no_fractions_is_accepted(
         _milestones(majority_fraction=0.5, majority_label="majority"), bound
     )
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     assert (
         traits.read_trait("leaf", project).latest.entry.majority_fraction
         == 0.5
@@ -280,7 +281,8 @@ def test_a_count_entry_with_no_milestone_fields_is_accepted(
         bound,
     )
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     assert traits.trait_names(project) == [fx.COUNT_TRAIT]
 
 
@@ -294,7 +296,8 @@ def test_an_entry_with_fractions_and_no_operationalization_is_accepted(
         bound,
     )
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     assert traits.read_trait(
         "leaf", project
     ).latest.entry.milestone_fractions == (

@@ -14,11 +14,11 @@ from typing import TYPE_CHECKING
 import pytest
 
 pytest.importorskip("torch")
-import torch  # noqa: E402
-from torch import nn  # noqa: E402
+import torch
+from torch import nn
 
-from tests._training_values import sgd_optimizer, stage  # noqa: E402
-from tests.tiny_trainer_fixtures import (  # noqa: E402
+from tests._training_values import sgd_optimizer, stage
+from tests.tiny_trainer_fixtures import (
     BACKBONE_REGRESSOR,
     QUADRATIC_BOWL,
     TRAIN_INTENSITIES,
@@ -29,7 +29,6 @@ from tests.tiny_trainer_fixtures import (  # noqa: E402
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
-
     from traitform_mcp.workspace import BoundProject
 
 RAMP = {"ramp_low": 1e-3, "ramp_high": 10.0, "batches": 100}
@@ -58,7 +57,8 @@ def _derived(bound: BoundProject, config: dict, **ramp: object) -> JsonValue:
 
 def _completed(answer: JsonValue) -> dict:
     """Return ``answer``, asserting it is a range test's completed answer."""
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     return answer
 
 
@@ -139,7 +139,8 @@ def _refusal(answer: JsonValue, project: Path) -> str:
     """
     from traitform_mcp import experiments
 
-    assert isinstance(answer, dict) and "experiment_id" in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "experiment_id" in answer, answer
     observation = experiments.observe_run(
         experiments.experiment_dir(answer["experiment_id"], project=project)
     )
@@ -271,16 +272,17 @@ def test_a_range_test_of_the_chain_detector_is_its_own_listed_run(
     result, ``list_experiments`` lists it as a range test, and ``get_experiment`` returns its rows
     and its result.
     """
+    from traitform_mcp import experiments
+    from traitform_mcp.tools.experiment_tools import (
+        get_experiment,
+        list_experiments,
+    )
+
     from tests._chain_fixtures import (
         BUILT_DETECTOR,
         draw_reference_selection,
         run_config,
         synthetic_capture,
-    )
-    from traitform_mcp import experiments
-    from traitform_mcp.tools.experiment_tools import (
-        get_experiment,
-        list_experiments,
     )
 
     root = project / "ds"
@@ -419,7 +421,8 @@ def test_a_preflight_whose_stage_freezes_otherwise_than_the_probe_is_refused(
 
     assert report["valid"] is False
     (issue,) = [i for i in report["issues"] if "stages[1]" in i]
-    assert "freeze_to=0" in issue and answer["experiment_id"] in issue, issue
+    assert "freeze_to=0" in issue, issue
+    assert answer["experiment_id"] in issue, issue
 
 
 def test_a_sweep_point_at_a_ratio_unlike_the_ramped_one_is_refused(
@@ -494,9 +497,10 @@ def test_a_launch_inside_the_range_trains_to_completion(
     bound: BoundProject, project: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A launch naming a range test at a rate inside its range and the ramped ratio completes."""
+    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
+
     from tests._producer_fixtures import no_tensorboard
     from tests._verified_checkpoint_fixtures import run_to_end
-    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
 
     no_tensorboard(monkeypatch)
     config, answer = _ranged(bound, project)
@@ -615,14 +619,16 @@ def test_a_config_naming_its_own_training_loop_is_refused(
     bound: BoundProject, project: Path
 ) -> None:
     """A range test of a config naming a ``training_source`` is refused naming it, nothing run."""
-    from tests._chain_fixtures import BESPOKE_MODELS, SAVE_BUILT_WEIGHTS
     from traitform_mcp import experiments
+
+    from tests._chain_fixtures import BESPOKE_MODELS, SAVE_BUILT_WEIGHTS
 
     config = _bowl_config(project, training_source=SAVE_BUILT_WEIGHTS)
     config["model_source"]["source_files"].append(BESPOKE_MODELS)
     answer = _derived(bound, config, **RAMP)
 
-    assert isinstance(answer, dict) and "training_source" in answer["error"]
+    assert isinstance(answer, dict)
+    assert "training_source" in answer["error"]
     assert experiments.run_dirs(project) == []
 
 

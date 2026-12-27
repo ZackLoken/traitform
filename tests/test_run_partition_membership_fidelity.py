@@ -42,11 +42,12 @@ def _persisted_split(
     The manifest is the one the run under ``project`` resolved and recorded; the helper asserts
     the training side holds the one source ``mosaic``.
     """
+    from traitform_mcp.experiments import run_resolution
+
     from tests._verified_checkpoint_fixtures import (
         partition_side,
         resolved_run,
     )
-    from traitform_mcp.experiments import run_resolution
 
     resolved_run(project, data_cfg, experiment_id=experiment_id)
     resolved = run_resolution(experiment_id, project=project)
@@ -69,7 +70,8 @@ def test_spatial_split_records_val_membership_from_the_val_side(
     spatial = _persisted_split(tmp_path, "exp_membership", data_cfg)
 
     train, val = spatial.train_identities, spatial.val_identities
-    assert train and val
+    assert train
+    assert val
     assert set(train).isdisjoint(val)
 
     # The two sides are not interchangeable: 0.65 of the axis trains against 0.25 validating, so
@@ -101,7 +103,8 @@ def test_persisted_calibration_region_is_reserved_away_from_train(
 
     spatial = _persisted_split(tmp_path, "exp_reserved_cal", data_cfg)
     cal_region, train_region = spatial.calibration_region, spatial.train_region
-    assert cal_region and train_region
+    assert cal_region
+    assert train_region
     for cal_rect in cal_region:
         for train_rect in train_region:
             assert not rects_overlap(cal_rect, train_rect)

@@ -14,6 +14,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_mcp.dataset_layout import (
+    UNDATED_BUCKET,
+    image_dir,
+    parse_image_path,
+)
 
 from tests._chain_fixtures import (
     BESPOKE_CLASSIFIER,
@@ -24,11 +29,6 @@ from tests._chain_fixtures import (
     training_config,
 )
 from tests._training_values import RATIONALE, drawn_split, evaluation_block
-from traitform_mcp.dataset_layout import (
-    UNDATED_BUCKET,
-    image_dir,
-    parse_image_path,
-)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -67,8 +67,9 @@ def _label(
     images_dir: Path, *stems: str, width: int = 16, height: int = 16
 ) -> None:
     """Write one label document, one box of the subject, per stem's image in ``images_dir``."""
-    from tests._producer_fixtures import label_image
     from traitform_annotation.state import Annotation, BBox
+
+    from tests._producer_fixtures import label_image
 
     for stem in stems:
         label_image(
@@ -154,12 +155,13 @@ def test_a_model_reading_more_bands_than_its_weights_states_every_band_with_its_
     stated record of five bands with both is admitted and builds.
     """
     pytest.importorskip("torch")
-    from tests._chain_fixtures import detector_geometry
-    from tests.bespoke_models import build_bespoke_detection
     from traitform_mcp.pipelines.schemas import (
         PretrainedWeights,
         checked_train_config,
     )
+
+    from tests._chain_fixtures import detector_geometry
+    from tests.bespoke_models import build_bespoke_detection
 
     weights = PretrainedWeights(**TIMM_WEIGHTS)
     geometry = detector_geometry().handed()
@@ -186,7 +188,8 @@ def test_a_model_reading_more_bands_than_its_weights_states_every_band_with_its_
         },
     )
     spec, issues = checked_train_config(reasoned)
-    assert issues == [] and spec is not None
+    assert issues == []
+    assert spec is not None
     normalization = spec.model_source.normalization
     assert normalization.pretrained_weights == weights
     model = build_bespoke_detection(
@@ -318,10 +321,10 @@ def test_preflight_admits_the_exact_derivations_record_over_a_band_group_dataset
     pytest.importorskip("torch")
     import numpy as np
     import tifffile
-
-    from tests._producer_fixtures import write_band_group
     from traitform_mcp.pipelines.image_utils import list_logical_images
     from traitform_mcp.tools.training_tools import preflight_config
+
+    from tests._producer_fixtures import write_band_group
 
     imgs = image_dir(tmp_path, UNDATED_BUCKET)
     imgs.mkdir(parents=True)
@@ -357,13 +360,14 @@ def test_preflight_keeps_every_sample_of_a_two_date_selection(
     sources reports the window contained, names nothing outside and validates the config.
     """
     pytest.importorskip("torch")
+    from traitform_mcp.pipelines.data.selection import read_selection
+    from traitform_mcp.tools.training_tools import preflight_config
+
     from tests.test_selection_binding import (
         DATES,
         SUBJECT,
         _two_subject_two_date_dataset,
     )
-    from traitform_mcp.pipelines.data.selection import read_selection
-    from traitform_mcp.tools.training_tools import preflight_config
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     out = tmp_path / "m"
@@ -468,7 +472,6 @@ def test_preflight_reads_the_band_count_over_every_source_the_run_admits(
     pytest.importorskip("torch")
     import numpy as np
     import tifffile
-
     from traitform_mcp.tools.training_tools import preflight_config
 
     imgs = image_dir(tmp_path, UNDATED_BUCKET)
@@ -497,8 +500,9 @@ def test_a_copied_projects_run_reads_its_statistics_windows_from_the_copy(
     import shutil
 
     import traitform_store as ts
-    from tests._verified_checkpoint_fixtures import opened_run
     from traitform_mcp.experiments import read_run
+
+    from tests._verified_checkpoint_fixtures import opened_run
 
     project = tmp_path / "project"
     imgs = image_dir(project, UNDATED_BUCKET)
@@ -550,15 +554,16 @@ def test_a_selection_bound_runs_checkpoint_records_statistics_preflight_admits(
     source, relaunched over that selection, passes preflight with no containment issue.
     """
     pytest.importorskip("torch")
+    from traitform_mcp.experiments import CONFIG_PATHS
+    from traitform_mcp.model_registry import load_registered_checkpoint
+    from traitform_mcp.registry_paths import runtime_paths
+    from traitform_mcp.tools.training_tools import preflight_config
+
     from tests._chain_fixtures import (
         draw_reference_selection,
         synthetic_capture,
         train_on,
     )
-    from traitform_mcp.experiments import CONFIG_PATHS
-    from traitform_mcp.model_registry import load_registered_checkpoint
-    from traitform_mcp.registry_paths import runtime_paths
-    from traitform_mcp.tools.training_tools import preflight_config
 
     root = tmp_path / "ds"
     synthetic_capture(tmp_path, root)
@@ -652,10 +657,10 @@ def test_own_statistics_refuses_a_config_whose_frames_carry_none(
     """
     pytest.importorskip("torch")
     from pydantic import ValidationError
+    from traitform_annotation.state import Annotation, BBox
 
     from tests._chain_fixtures import training_config
     from tests._producer_fixtures import label_image, write_image
-    from traitform_annotation.state import Annotation, BBox
 
     with pytest.raises(ValueError, match="images_dir"):
         training_config(
