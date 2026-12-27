@@ -1,4 +1,4 @@
-"""The Python floor is one fact: every package's requires-python and ruff's target agree."""
+"""The Python floor is one fact: every package's requires-python agrees."""
 
 from __future__ import annotations
 
@@ -28,17 +28,6 @@ def floor_of(package: str) -> str:
     return match.group(1)
 
 
-def ruff_target() -> str:
-    """Return the version ``ruff.toml``'s ``target-version`` names, as ``3.N``."""
-    target = tomllib.loads((REPO / "ruff.toml").read_text(encoding="utf-8"))[
-        "target-version"
-    ]
-    match = re.fullmatch(r"py(\d)(\d+)", target)
-    assert match, f"ruff.toml states target-version {target!r}, not pyNM"
-    return f"{match.group(1)}.{match.group(2)}"
-
-
-def test_every_package_and_the_lint_target_state_one_python_floor() -> None:
+def test_every_package_states_one_python_floor() -> None:
     floors = {package: floor_of(package) for package in PACKAGES}
-    floors["ruff.toml"] = ruff_target()
     assert len(set(floors.values())) == 1, floors

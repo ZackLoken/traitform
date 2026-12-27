@@ -17,7 +17,7 @@
   "ignores": ["node_modules", ".claude"],
   "config": {
     "default": true,
-    // 100 columns, where the tree's prose and ruff.toml's gate sit; a table row or a code
+    // 100 columns, where the tree's prose sits; a table row or a code
     // line is as long as its content.
     "MD013": { "line_length": 100, "tables": false, "code_blocks": false },
     // The tree's tables are written in several pipe styles.
