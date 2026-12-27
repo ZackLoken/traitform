@@ -392,10 +392,10 @@ def test_a_console_free_exit_kills_ray_daemons_before_shutdown_signals_them(
         hpo, "_has_attached_console", lambda: False, raising=False
     )
 
-    escaped: BaseException | None = None
+    escaped: OSError | None = None
     try:
         _run_one_search(tmp_path)
-    except BaseException as exc:
+    except OSError as exc:
         escaped = exc
 
     assert escaped is None, (

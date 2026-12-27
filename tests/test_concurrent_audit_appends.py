@@ -51,7 +51,7 @@ def test_concurrent_threads_no_torn_or_lost_lines(
         for i in range(per_thread):
             try:
                 ts.append(audit_log_key(tmp_path), {"tag": tag, "i": i})
-            except Exception as exc:
+            except ts.StoreError as exc:
                 with record:
                     refusals.append(
                         f"thread {tag} entry {i}: {type(exc).__name__}: {exc}"

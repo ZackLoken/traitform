@@ -288,7 +288,7 @@ def test_a_thread_holding_a_connection_is_refused_once_another_thread_marks_the_
         assert marked.wait(30)
         try:
             seen.append(ts.read(key))
-        except BaseException as exc:
+        except ts.StoreError as exc:
             seen.append(exc)
         done.set()
 

@@ -937,7 +937,7 @@ def test_concordance_correlation_coefficient_hand_computed() -> None:
     # pred_mean=2, gt_mean=7/3; pred_var=mean((pred-2)^2)=(1+0+1)/3=2/3;
     # gt_var=mean((gt-7/3)^2)=((-4/3)^2+(-1/3)^2+(5/3)^2)/3=(16/9+1/9+25/9)/3=(42/9)/3=14/9;
     # covariance=mean((pred-2)*(gt-7/3))=((-1)*(-4/3)+0*(-1/3)+1*(5/3))/3=(4/3+5/3)/3=1;
-    # CCC = 2*covariance / (pred_var+gt_var+(pred_mean-gt_mean)^2)
+    # The CCC is 2*covariance / (pred_var+gt_var+(pred_mean-gt_mean)^2)
     #     = 2*1 / (2/3+14/9+1/9) = 2 / (7/3) = 6/7.
     ccc = concordance_correlation_coefficient(
         torch.tensor([1.0, 2.0, 3.0]), torch.tensor([1.0, 2.0, 4.0])
