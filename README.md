@@ -182,6 +182,15 @@ sets them:
 set, so a test image stands apart from a person's; and `TRAITFORM_STORE_VOLUME` names the store's
 volume, so a test never touches `traitform-institution`.
 
+The image's checks run on the computer that builds it, with Docker running. `compose.check.yaml`,
+at the repository root, is a Compose file: it builds the CPU image from the working tree and starts
+its `app`, which has to turn healthy, and each service of its `test` profile is run once and has to
+exit 0. Those show what a container sees from inside, and lint the Dockerfile and `start.sh`.
+`tests/test_image_from_its_start_script.py` builds the image from the commit checked out and opens
+it from `start.sh`, under those two variables and a Compose project and a port of its own.
+`tests/test_powershell_scripts_analyzed.py` runs PSScriptAnalyzer, a PowerShell module, over the
+PowerShell scripts.
+
 ## Running
 
 ```bash

@@ -59,7 +59,9 @@ packages from `snapshot.debian.org`, the Python packages of its lock
 (`packages/traitform-web/image/`) from PyPI and PyTorch's wheel index, and the page's packages from
 the npm registry. Every Python package is checked against the hash its lock holds. Debian's
 packages are those of one moment of its archive, whose signatures apt checks; it is told to take
-that moment's Release files although they are past the date Debian set on them.
+that moment's Release files although they are past the date Debian set on them. The image's checks
+(`compose.check.yaml`) also fetch the images of two linters, shellcheck and hadolint, from Docker
+Hub, each named by its digest.
 
 ## What does not phone home
 

@@ -8,7 +8,7 @@ does. Development tooling only; the operator commands a breeder or an operator r
 a project are documented in `README.md`'s Running section instead.
 
 - `build_image.py` - builds the application's image, `cpu` or `cu132`, from one commit of the
-  checkout it lies in, for CI and for a person alike; its module docstring says what it checks.
+  checkout it lies in; its module docstring says what it checks.
 - `cold_reader.py` - launches one Claude Code reader with a browser alone and records its run; its
   module docstring says what the launch withholds and what each run records. A `meta.json`'s
   `exit_code` is the harness's, or -1 or -2 for a timeout or a failed launch.
