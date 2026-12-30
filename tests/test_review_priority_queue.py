@@ -10,15 +10,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
-from tests._producer_fixtures import write_image
 from traitform_mcp.dataset_layout import image_dir
 from traitform_web.jobstore import Failed, Pending
 from traitform_web.routes.annotate import QueueRanked
 
+from tests._producer_fixtures import write_image
+
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
-
     from traitform_mcp.pipelines.active_learning import ScorerSpec
     from traitform_mcp.tools.feedback_tools import ReviewQueue
 
@@ -75,8 +74,8 @@ def stub_scorer(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         al_scorer,
         "resolve_scorer",
-        lambda block, task: SimpleNamespace(
-            score=lambda sources, labeled, predictor: [
+        lambda _block, _task: SimpleNamespace(
+            score=lambda sources, _finished, _predictor: [
                 (s, float(i)) for i, s in enumerate(sources)
             ][::-1]
         ),
@@ -92,7 +91,8 @@ def ended(client: TestClient, job_id: str) -> dict:
     from traitform_web.routes.annotate import PriorityQueueJob, _pq_registry
 
     job = _pq_registry.get(job_id)
-    assert job is not None and job.thread is not None, job_id
+    assert job is not None, job_id
+    assert job.thread is not None, job_id
     job.thread.join(timeout=60)
     body = client.get(f"/api/annotate/queue/{job_id}").json()
     state = PriorityQueueJob.model_validate(body).state
@@ -136,13 +136,14 @@ def test_launch_over_a_checkpoint_the_registry_does_not_name_answers_400_and_sta
     The answer is the sentence the registry's load refuses the checkpoint with, naming its path,
     its digest and ``register_model``; no job is registered and nothing is written.
     """
-    from tests._producer_fixtures import left_written
-    from tests._verified_checkpoint_fixtures import produced_checkpoint
     from traitform_mcp.model_registry import (
         UnregisteredCheckpointError,
         load_registered_checkpoint,
     )
     from traitform_web.routes.annotate import _pq_registry
+
+    from tests._producer_fixtures import left_written
+    from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     ckpt = produced_checkpoint(opened_project / "m.pt", "queue launch")
     select(opened_client, opened_project, "bud")
@@ -189,6 +190,8 @@ def test_launch_refuses_a_scorer_block_its_factory_s_types_refuse_registering_no
     factory is :func:`_typed_scorer`, which types a boolean, a list of floats and an optional float.
     """
     import traitform_mcp.pipelines.active_learning.scorer as al_scorer
+    from traitform_web.routes.annotate import _pq_registry
+
     from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_web.routes.annotate import _pq_registry
 
@@ -261,12 +264,12 @@ def test_job_completes_and_carries_the_tool_s_own_queue_and_the_capture_it_ranke
     the tool's own answer over the same capture.
     """
     import pydantic_core
-
     import traitform_mcp.registry_paths as registry_paths
     import traitform_mcp.tools.feedback_tools as feedback_tools_mod
     import traitform_web.paths as web_paths
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.pipelines.active_learning import ScorerSpec
+
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     ckpt = registered_checkpoint(opened_project)
     selection = select(opened_client, opened_project, "bud")
@@ -363,9 +366,10 @@ def test_job_fails_on_the_ranking_s_own_refusal(
     A diversity ranking over a selection naming no subject has no labeled image to measure
     against, and the job fails with the scorer's refusal as the ranking wrote it.
     """
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.pipelines.active_learning import ScorerSpec
     from traitform_mcp.tools.feedback_tools import prioritize_review_queue
+
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     ckpt = registered_checkpoint(opened_project)
     select(opened_client, opened_project, None)

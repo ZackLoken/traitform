@@ -30,6 +30,7 @@ from typing import NoReturn
 
 import httpx
 import pytest
+from traitform_mcp.web_client import NoBackendPortError, resolve_web_port
 from websockets.sync.client import connect
 from websockets.typing import Subprotocol
 
@@ -631,6 +632,9 @@ def test_a_lock_on_a_read_only_mount_is_a_reason_and_any_other_failure_raises(
         assert f"cannot write its lock in {tmp_path}" in not_rebuilt
 
     monkeypatch.setattr(page, "ReadWriteLock", refusing(errno.ENOSPC))
-    with pytest.raises(OSError) as raised, page.serving():
+    with (
+        pytest.raises(OSError, match=os.strerror(errno.ENOSPC)) as raised,
+        page.serving(),
+    ):
         pytest.fail("the page was served")
     assert raised.value.errno == errno.ENOSPC

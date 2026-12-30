@@ -14,10 +14,9 @@ but the backend's open one answers 409 and writes nothing.
 
 from __future__ import annotations
 
+import traitform_store as ts
 from fastapi import APIRouter
 from pydantic import ConfigDict
-
-import traitform_store as ts
 from traitform_annotation.viz import CanvasShape
 from traitform_mcp.audit import now
 from traitform_mcp.identity import actor
@@ -29,6 +28,7 @@ from traitform_mcp.web_client import (
     canvas_geometry_key,
     canvas_meta_key,
 )
+
 from traitform_web.state import store
 
 router = APIRouter(prefix="/api/canvas", tags=["canvas"])

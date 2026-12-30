@@ -17,10 +17,10 @@ from typing import Annotated, ClassVar, Literal
 
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field, PrivateAttr
-
 from traitform_mcp.experiments import FINAL_STATES
 from traitform_mcp.identity import actor
 from traitform_mcp.pipelines.execution import Stated
+
 from traitform_web import jobstore
 from traitform_web.paths import allowed_path
 from traitform_web.routes._body_common import PersonPayload
@@ -198,6 +198,7 @@ def launch_inference(payload: LaunchInferencePayload) -> InferenceJob:
     from traitform_mcp.dataset_layout import image_dir
     from traitform_mcp.tools.inference_tools import admitted_pass
     from traitform_store import canonical_path
+
     from traitform_web.routes._admission import answered_admission
 
     try:
@@ -263,6 +264,7 @@ def cancel_job(job_id: str, payload: PersonPayload) -> InferenceJob:
         AuditEntryNotWrittenError,
         record_event_or_raise,
     )
+
     from traitform_web.routes.audit_gap import audit_gap_409
 
     person = actor(payload.user)
@@ -321,5 +323,5 @@ async def stream_job(websocket: WebSocket, job_id: str) -> None:
     finally:
         try:
             await websocket.close()
-        except Exception:
-            pass
+        except (RuntimeError, WebSocketDisconnect):
+            logger.debug("the job stream was already closed", exc_info=True)

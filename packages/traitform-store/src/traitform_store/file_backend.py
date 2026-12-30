@@ -394,7 +394,7 @@ def retry_while_denied[T](
     action: Callable[[], T],
     budget_s: float,
     *,
-    denied: Callable[[PermissionError], bool] = lambda exc: True,
+    denied: Callable[[PermissionError], bool] = lambda _exc: True,
 ) -> T:
     """Run a filesystem action a conflicting handle may deny for a while, retrying denials.
 

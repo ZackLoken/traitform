@@ -14,19 +14,17 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 import tifffile
-
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from traitform_mcp.pipelines.data.band_groups import BandGroupRef
     from traitform_mcp.pipelines.raster_source import RasterSource
 
-torch = pytest.importorskip("torch")
-
-from tests._chain_fixtures import BUILT_DETECTOR  # noqa: E402
-from tests._training_values import RATIONALE  # noqa: E402
-
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
+
+from tests._chain_fixtures import BUILT_DETECTOR
+from tests._training_values import RATIONALE
 
 TILE = 32
 
@@ -77,8 +75,9 @@ def _grouped_dataset(root: Path) -> Path:
 
     Returns their images directory.
     """
-    from tests._producer_fixtures import label_image
     from traitform_annotation.state import Annotation, BBox
+
+    from tests._producer_fixtures import label_image
 
     images_dir = image_dir(root, UNDATED_BUCKET)
     images_dir.mkdir(parents=True)
@@ -104,7 +103,6 @@ def test_the_assessments_records_over_grouped_samples_decode_each_capture(
     The raster layer is handed each capture as a ``BandGroupRef``, and the 2-channel predictor
     writes a record per capture.
     """
-    from tests._producer_fixtures import samples_over
     from traitform_mcp.assessment import _records
     from traitform_mcp.model_registry import load_registered_checkpoint
     from traitform_mcp.pipelines import raster_source
@@ -114,6 +112,8 @@ def test_the_assessments_records_over_grouped_samples_decode_each_capture(
         predictor_dataset,
     )
     from traitform_mcp.pipelines.execution import Stated, prepare
+
+    from tests._producer_fixtures import samples_over
 
     images_dir = _grouped_dataset(tmp_path)
     checkpoint = load_registered_checkpoint(
@@ -186,5 +186,5 @@ def test_predict_batch_rejects_stringified_band_group_refs(
     ).runnable()
 
     logical = list_logical_images(images_dir)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Cannot load a 2-channel image"):
         p.predict([repr(logical[s]) for s in sorted(logical)])

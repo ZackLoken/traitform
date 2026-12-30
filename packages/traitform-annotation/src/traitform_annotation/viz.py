@@ -8,6 +8,7 @@ coordinates are in. ``render_grid`` tiles already-rendered artifacts and so take
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from itertools import pairwise
 from pathlib import Path
@@ -29,6 +30,8 @@ if TYPE_CHECKING:
     import numpy as np
 
     from traitform_annotation.grid import Cell
+
+logger = logging.getLogger(__name__)
 
 type Pixels = Image.Image | np.ndarray
 """Display pixels: a PIL image or a ``uint8 [H, W, 3]`` array."""
@@ -362,6 +365,7 @@ def render_grid(
             y_off = row * cell_size + (cell_size - thumb.size[1]) // 2
             grid.paste(thumb, (x_off, y_off))
         except Exception:
+            logger.debug("could not draw %s in the grid", path, exc_info=True)
             # Draw error placeholder
             x_off = col * cell_size
             y_off = row * cell_size

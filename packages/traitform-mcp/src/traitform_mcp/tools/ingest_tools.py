@@ -19,9 +19,10 @@ from glob import glob
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
-
 import traitform_store
+from pydantic import BaseModel, ConfigDict, Field
+from traitform_store import Unreadable
+
 from traitform_mcp import dataset_layout
 from traitform_mcp.audit import audited
 from traitform_mcp.pipelines.data.band_groups import (
@@ -38,7 +39,6 @@ from traitform_mcp.pipelines.image_utils import (
 from traitform_mcp.registry_paths import located
 from traitform_mcp.server import tool
 from traitform_mcp.subject_registry import SubjectRegistry
-from traitform_store import Unreadable
 
 logger = logging.getLogger(__name__)
 
@@ -133,10 +133,16 @@ def _photographic_capture_date(path: Path) -> CaptureDate:
             try:
                 raw = exif_capture_time(exif)
             except Exception as exc:
+                logger.debug(
+                    "could not read the EXIF block of %s", path, exc_info=True
+                )
                 return Unreadable(
                     message=f"EXIF block could not be read: {exc}"
                 )
     except Exception as exc:
+        logger.debug(
+            "could not read the image header of %s", path, exc_info=True
+        )
         return Unreadable(message=f"image header could not be read: {exc}")
     if raw is None:
         return Unstated()
@@ -174,7 +180,10 @@ def _gdal_capture_date(path: Path, date_item: str | None) -> CaptureDate:
                     ),
                     None,
                 )
-    except Exception as exc:  # noqa: BLE001, rasterio raises driver-specific errors
+    except Exception as exc:
+        logger.debug(
+            "could not read the raster metadata of %s", path, exc_info=True
+        )
         return Unreadable(message=f"raster metadata could not be read: {exc}")
     found = next(((k, v) for k, v in stated.items() if v), None)
     if found is None:
@@ -475,6 +484,8 @@ def state_capture_date(
     Returns ``{date, moved}``, ``moved`` holding ``{source, dest}`` per file moved.
     """
     from traitform_annotation.flags import flag_key
+    from traitform_store import lock_file_for
+
     from traitform_mcp.audit import audit_line, audit_log_key
     from traitform_mcp.buckets import buckets_under
     from traitform_mcp.pipelines.image_utils import (
@@ -486,7 +497,6 @@ def state_capture_date(
         PROPOSAL_STAGING_STORE,
         proposal_staging_key,
     )
-    from traitform_store import lock_file_for
 
     record_keys = (
         dataset_layout.label_key,
@@ -699,6 +709,7 @@ def export_labels(
 
     """
     from traitform_annotation.flags import flag_key
+
     from traitform_mcp.subject_registry import read_registry
     from traitform_mcp.tools.data_tools import _scan_dataset
 

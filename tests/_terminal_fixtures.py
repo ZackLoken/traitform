@@ -70,8 +70,8 @@ class StubPty(pty_host._WinPty):
 
 def wire_stub_spawn(monkeypatch: pytest.MonkeyPatch, stub: StubPty) -> None:
     """Make ``stub`` the process every spawn starts, its output read by no reader."""
-    monkeypatch.setattr(pty_host, "spawn_pty", lambda *a, **kw: stub)
-    monkeypatch.setattr(pty_host, "start_reader", lambda *a, **kw: None)
+    monkeypatch.setattr(pty_host, "spawn_pty", lambda *_a, **_kw: stub)
+    monkeypatch.setattr(pty_host, "start_reader", lambda *_a, **_kw: None)
 
 
 LAUNCH = {"provider": pty_host.PROVIDERS[0].id, "user": "tester"}

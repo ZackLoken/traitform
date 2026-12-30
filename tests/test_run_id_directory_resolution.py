@@ -45,7 +45,8 @@ def test_a_custom_named_run_is_canceled_by_its_own_id(tmp_path: Path) -> None:
     )
 
     result = cancel_training(tmp_path, "exp-002-bud-det", actor=None)
-    assert not isinstance(result, dict) and result.run is not None
+    assert not isinstance(result, dict)
+    assert result.run is not None
     assert result.run.experiment_id == "exp-002-bud-det"
     assert cancel_requested(run_dir)
 

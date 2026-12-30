@@ -26,6 +26,7 @@ def _labels_term(
     :func:`~traitform_mcp.pipelines.data.selection.ground_truth_digest`.
     """
     import traitform_store
+
     from traitform_mcp.dataset_layout import LABEL_DOCUMENTS
     from traitform_mcp.pipelines.data.selection import ground_truth_digest
 
@@ -48,8 +49,9 @@ def _images_term(images_root: Path) -> str | None:
     """
     if not images_root.is_dir():
         return None
-    from traitform_mcp.pipelines.image_utils import IMAGE_EXTS
     from traitform_store import read_blob_versioned
+
+    from traitform_mcp.pipelines.image_utils import IMAGE_EXTS
 
     files = sorted(
         p
@@ -74,6 +76,7 @@ def _registry_term(dataset_root: Path) -> str | None:
     no registry, and a registry ``read_registry`` refuses raises.
     """
     from traitform_annotation.json_io import canonical_digest
+
     from traitform_mcp.subject_registry import read_registry, registry_to_dict
 
     try:
@@ -94,6 +97,7 @@ def dataset_fingerprint(
     rather than being read again.
     """
     from traitform_annotation.json_io import canonical_digest
+
     from traitform_mcp.dataset_layout import image_root
 
     root = Path(dataset_root)

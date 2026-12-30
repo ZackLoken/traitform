@@ -11,15 +11,22 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_annotation.state import Annotation, BBox
+from traitform_mcp.dataset_layout import image_dir, parse_image_path
+from traitform_mcp.pipelines.data.selection import ClassScope, read_selection
+from traitform_mcp.subject_registry import Attribute, Subject, SubjectRegistry
+from traitform_mcp.tools.data_tools import draw_splits
 
 if TYPE_CHECKING:
     from torch import Tensor
-
     from traitform_mcp.pipelines.data.selection import Sample, Selection
     from traitform_mcp.pipelines.data.split_construction import Partition
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
+
+import torch
+from traitform_mcp.pipelines.data.datasets import BaseDataset
 
 from tests._chain_fixtures import (
     BLOB_BUILDER,
@@ -36,17 +43,13 @@ from tests._producer_fixtures import (
     registry_of,
     registry_over,
     scope_over,
-    train_val as _train_val,
     write_image,
+)
+from tests._producer_fixtures import (
+    train_val as _train_val,
 )
 from tests._training_values import RATIONALE, drawn_split
 from tests._verified_checkpoint_fixtures import partition_side
-from traitform_annotation.state import Annotation, BBox
-from traitform_mcp.dataset_layout import image_dir, parse_image_path
-from traitform_mcp.pipelines.data.datasets import BaseDataset
-from traitform_mcp.pipelines.data.selection import ClassScope, read_selection
-from traitform_mcp.subject_registry import Attribute, Subject, SubjectRegistry
-from traitform_mcp.tools.data_tools import draw_splits
 
 SUBJECT = "leaf"
 OTHER_SUBJECT = "bud"
@@ -111,15 +114,17 @@ def test_every_sample_groups_each_member_the_way_the_stem_policy_records_it(
     On a dated tree the ``stem`` policy's group key names the capture date, so each member's
     group is the key ``recorded_group_key_fn`` gives it, never its bare member name.
     """
-    from tests._producer_fixtures import admit_over
     from traitform_mcp.pipelines.data.splits import recorded_group_key_fn
+
+    from tests._producer_fixtures import admit_over
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     admitted = admit_over(image_dir(root, DATES[0]), subject=SUBJECT)
     key = recorded_group_key_fn("stem", date=admitted.date)
     samples = admitted.every_sample()
 
-    assert admitted.date == DATES[0] and samples
+    assert admitted.date == DATES[0]
+    assert samples
     assert {s.member: s.group for s in samples} == {
         s.member: key(s.member) for s in samples
     }
@@ -248,9 +253,7 @@ def _draw(
     return read_selection(out, project=project)
 
 
-def _run_data_cfg(
-    root: Path, selection_dir: Path, **overrides: object
-) -> dict:
+def _run_data_cfg(selection_dir: Path, **overrides: object) -> dict:
     data_cfg: dict = {"split": {"selection_dir": str(selection_dir)}}
     data_cfg.update(overrides)
     return data_cfg
@@ -270,7 +273,7 @@ def test_auto_train_val_binds_the_selections_own_partition(
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     out = tmp_path / "m"
     drawn = _draw(tmp_path, root, out)
-    data_cfg = _run_data_cfg(root, out)
+    data_cfg = _run_data_cfg(out)
 
     train_ds, val_ds, partition, resolved = _train_val(
         tmp_path, "detection", data_cfg
@@ -283,7 +286,8 @@ def test_auto_train_val_binds_the_selections_own_partition(
     held_out = {
         s.location for s in drawn.on("calibration") + drawn.on("holdout")
     }
-    assert held_out and not held_out & set(train_ds.stems + val_ds.stems)
+    assert held_out
+    assert not held_out & set(train_ds.stems + val_ds.stems)
     # The sources the two loaders will open, not a record written beside them.
     read_from = {
         parse_image_path(ds.sample_of(key).source)[1]
@@ -332,8 +336,9 @@ def test_a_multi_date_selection_trains_without_copying_anything(
     and the image and document paths outside a ``.traitform`` state tree, with their sizes, are as
     they were before the run.
     """
-    from tests._verified_checkpoint_fixtures import opened_run
     from traitform_mcp.experiments import run_resolution
+
+    from tests._verified_checkpoint_fixtures import opened_run
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     out = tmp_path / "m"
@@ -381,10 +386,11 @@ def test_a_bound_run_keeps_its_selections_attributes_when_the_registry_is_reorde
     The registry's declared value order is reversed between the draw and the run, and the
     checkpoint stamps the scope the selection recorded at the draw.
     """
-    from tests._verified_checkpoint_fixtures import opened_run
     from traitform_mcp.pipelines.training.subprocess_worker import (
         run_directory,
     )
+
+    from tests._verified_checkpoint_fixtures import opened_run
 
     root = attribute_scoped_dataset(tmp_path / "ds")
     out = tmp_path / "m"
@@ -443,15 +449,14 @@ def test_a_scope_stated_beside_a_selection_refuses_the_bound_run(
 
     for stated in ({"subject": OTHER_SUBJECT}, asdict(drawn.scope)):
         with pytest.raises(ValueError, match="Drop data.scope"):
-            _train_val(
-                tmp_path, "detection", _run_data_cfg(root, out, scope=stated)
-            )
+            _train_val(tmp_path, "detection", _run_data_cfg(out, scope=stated))
 
     train_ds, val_ds, _partition, resolved = _train_val(
-        tmp_path, "detection", _run_data_cfg(root, out)
+        tmp_path, "detection", _run_data_cfg(out)
     )
     assert resolved.scope == drawn.scope
-    assert train_ds.scope == drawn.scope and val_ds.scope == drawn.scope
+    assert train_ds.scope == drawn.scope
+    assert val_ds.scope == drawn.scope
 
 
 def test_a_ground_truth_place_stated_beside_a_selection_refuses_the_bound_run(
@@ -470,7 +475,7 @@ def test_a_ground_truth_place_stated_beside_a_selection_refuses_the_bound_run(
     (tmp_path / "empty").mkdir()
 
     for place in (tmp_path / "empty", tmp_path / "gone"):
-        data_cfg = _run_data_cfg(root, out, labels_dir=str(place))
+        data_cfg = _run_data_cfg(out, labels_dir=str(place))
         with pytest.raises(ValueError, match="Drop data.labels_dir"):
             _train_val(tmp_path, "detection", data_cfg)
         issues = preflight_config(
@@ -497,7 +502,7 @@ def test_a_selected_label_emptied_since_the_draw_refuses_the_run(
     label_image(emptied.source, [], 64, 64)
 
     with pytest.raises(ValueError, match="no longer admissible"):
-        _train_val(tmp_path, "detection", _run_data_cfg(root, out))
+        _train_val(tmp_path, "detection", _run_data_cfg(out))
 
 
 def test_a_selected_label_a_human_confirmed_negative_still_trains(
@@ -518,7 +523,7 @@ def test_a_selected_label_a_human_confirmed_negative_still_trains(
     mark_complete(emptied.source, SUBJECT, project=root)
 
     train_ds, val_ds, partition, _data = _train_val(
-        tmp_path, "detection", _run_data_cfg(root, out)
+        tmp_path, "detection", _run_data_cfg(out)
     )
 
     assert len(train_ds) == len(drawn.on("train"))
@@ -545,7 +550,7 @@ def test_a_bound_run_admits_when_an_unselected_images_stem_turns_ambiguous(
     write_image(images_dir / "spare.png", (64, 64), (20, 20, 20))
 
     train_ds, val_ds, _partition, _data = _train_val(
-        tmp_path, "detection", _run_data_cfg(root, out)
+        tmp_path, "detection", _run_data_cfg(out)
     )
 
     assert len(train_ds) == len(drawn.on("train"))
@@ -562,7 +567,6 @@ def test_a_sample_naming_a_row_of_its_ground_truth_refuses_the_geometry_loaders(
     not read, while the same image's own document builds. The selection comes back
     through ``read_selection``, the platform's own reader.
     """
-    from tests._producer_fixtures import image_label_key
     from traitform_mcp.pipelines.data.datasets import (
         build_dataset,
         resolve_sizes,
@@ -575,6 +579,8 @@ def test_a_sample_naming_a_row_of_its_ground_truth_refuses_the_geometry_loaders(
         read_selection,
         write_selection,
     )
+
+    from tests._producer_fixtures import image_label_key
 
     root = tmp_path / "ds"
     images_dir = image_dir(root, DATES[0])
@@ -653,7 +659,7 @@ def test_crops_of_one_parent_cannot_cross_sides(tmp_path: Path) -> None:
     assert len(side_of_parent) == 4
 
     train_ds, val_ds, _, _data = _train_val(
-        tmp_path, "detection", _run_data_cfg(root, out)
+        tmp_path, "detection", _run_data_cfg(out)
     )
     parents_on = {
         side: {Path(stem).stem.rsplit("_", 2)[0] for stem in ds.stems}
@@ -663,7 +669,8 @@ def test_crops_of_one_parent_cannot_cross_sides(tmp_path: Path) -> None:
 
     # And the record itself refuses a hand-made partition that splits one parent's crops.
     document = stored_selection_document(drawn, tmp_path)
-    assert isinstance(document, dict) and isinstance(document["samples"], list)
+    assert isinstance(document, dict)
+    assert isinstance(document["samples"], list)
     samples = [s for s in document["samples"] if isinstance(s, dict)]
     a_train = next(s for s in samples if s["side"] == "train")
     moved = dict(a_train, side="val")
@@ -689,7 +696,7 @@ def test_auto_train_val_admits_a_confirmed_negative_the_draw_admitted(
     assert "n" in {s.member for s in drawn.samples}
 
     train_ds, val_ds, _, _data = _train_val(
-        tmp_path, "detection", _run_data_cfg(root, out)
+        tmp_path, "detection", _run_data_cfg(out)
     )
 
     negatives = [
@@ -733,7 +740,7 @@ def test_a_bound_run_reads_attribute_ids_from_the_selections_own_scope(
     assert "unassessed" in {s.member for s in drawn.samples}
 
     train_ds, _val_ds, _, resolved = _train_val(
-        tmp_path, "detection", _run_data_cfg(root, out)
+        tmp_path, "detection", _run_data_cfg(out)
     )
 
     assert train_ds.scope == drawn.scope
@@ -750,7 +757,7 @@ def test_a_bound_run_threads_a_bespoke_dataset_source(tmp_path: Path) -> None:
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     out = tmp_path / "m"
     drawn = _draw(tmp_path, root, out)
-    data_cfg = _run_data_cfg(root, out)
+    data_cfg = _run_data_cfg(out)
     data_cfg["dataset_source"] = {
         "builder": RECORDING_DATASET,
         "source_files": [__file__],
@@ -783,7 +790,7 @@ def test_an_unbound_bespoke_run_is_handed_the_same_samples_a_bound_one_is(
     drawn = _draw(tmp_path, root, out)
     source = {"builder": RECORDING_DATASET, "source_files": [__file__]}
 
-    bound_cfg = _run_data_cfg(root, out)
+    bound_cfg = _run_data_cfg(out)
     bound_cfg["dataset_source"] = source
     bound_train, bound_val, _partition, _bound = _train_val(
         tmp_path, task, bound_cfg
@@ -799,7 +806,10 @@ def test_an_unbound_bespoke_run_is_handed_the_same_samples_a_bound_one_is(
         tmp_path, task, unbound_cfg
     )
 
-    assert bound_val is not None and unbound_val is not None, (
+    assert bound_val is not None, (
+        "each route draws both sides over the samples its producer named"
+    )
+    assert unbound_val is not None, (
         "each route draws both sides over the samples its producer named"
     )
 
@@ -837,7 +847,8 @@ def test_an_unbound_bespoke_run_is_handed_the_same_samples_a_bound_one_is(
     }
     unbound_trained = [s for s in unbound_here if s[0] not in held_out]
 
-    assert bound_here and unbound_trained
+    assert bound_here
+    assert unbound_trained
     assert len(bound_here) == len(set(bound_here)), (
         "each sample is handed once, not repeated"
     )
@@ -869,7 +880,7 @@ def test_the_preflight_smoke_batch_is_the_batch_the_bound_run_trains(
         tmp_path,
         BUILT_DETECTOR,
         {
-            **_run_data_cfg(root, out),
+            **_run_data_cfg(out),
             "dataset_source": {
                 "builder": RECORDING_DATASET,
                 "source_files": [__file__],
@@ -920,7 +931,7 @@ def test_auto_train_val_refuses_a_selection_with_an_empty_side(
     )
 
     with pytest.raises(ValueError, match="empty side"):
-        _train_val(tmp_path, "detection", _run_data_cfg(root, out))
+        _train_val(tmp_path, "detection", _run_data_cfg(out))
 
 
 def _strip_the_recorded_subject(out: Path) -> None:
@@ -964,7 +975,7 @@ def test_auto_train_val_refuses_a_selection_with_no_subject(
     _strip_the_recorded_subject(out)
 
     with pytest.raises(ValueError, match="no subject"):
-        _train_val(tmp_path, "detection", _run_data_cfg(root, out))
+        _train_val(tmp_path, "detection", _run_data_cfg(out))
 
 
 def test_a_split_naming_a_selection_refuses_a_drawn_splits_own_parameter_by_name(
@@ -978,7 +989,7 @@ def test_a_split_naming_a_selection_refuses_a_drawn_splits_own_parameter_by_name
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     out = tmp_path / "m"
     _draw(tmp_path, root, out)
-    data_cfg = _run_data_cfg(root, out)
+    data_cfg = _run_data_cfg(out)
     data_cfg["split"]["val_ratio"] = 0.3
 
     with pytest.raises(ValueError, match="val_ratio"):
@@ -1000,7 +1011,7 @@ def test_auto_train_val_selection_refuses_a_task_reading_another_ground_truth(
     with pytest.raises(
         ValueError, match="a semantic_seg loader does not read"
     ):
-        _train_val(tmp_path, "semantic_seg", _run_data_cfg(root, out))
+        _train_val(tmp_path, "semantic_seg", _run_data_cfg(out))
 
 
 def test_auto_train_val_binding_failure_raises_rather_than_degrading(
@@ -1014,14 +1025,14 @@ def test_auto_train_val_binding_failure_raises_rather_than_degrading(
     Path(gone.source).unlink()
 
     with pytest.raises(ValueError, match="no longer admissible"):
-        _train_val(tmp_path, "detection", _run_data_cfg(root, out))
+        _train_val(tmp_path, "detection", _run_data_cfg(out))
 
 
 # -- a redraw inside the selection, at a stated seed ---------------------------
 
 
-def _redraw_cfg(root: Path, out: Path, seed: int) -> dict:
-    data_cfg = _run_data_cfg(root, out)
+def _redraw_cfg(out: Path, seed: int) -> dict:
+    data_cfg = _run_data_cfg(out)
     data_cfg["split"]["seed"] = seed
     return data_cfg
 
@@ -1036,7 +1047,7 @@ def test_a_redraw_repartitions_the_selections_own_members_and_leaves_calibration
     held_out = {s.location for s in drawn.on("calibration")}
 
     train_ds, val_ds, partition, _data = _train_val(
-        tmp_path, "detection", _redraw_cfg(root, out, seed=1)
+        tmp_path, "detection", _redraw_cfg(out, seed=1)
     )
 
     assert set(train_ds.stems) | set(val_ds.stems) == pool
@@ -1055,7 +1066,7 @@ def test_two_redraw_seeds_differ_and_the_same_seed_repeats(
 
     def _train(seed: int) -> list[str]:
         train_ds, _val, _, _data = _train_val(
-            tmp_path, "detection", _redraw_cfg(root, out, seed)
+            tmp_path, "detection", _redraw_cfg(out, seed)
         )
         return sorted(train_ds.stems)
 
@@ -1074,9 +1085,10 @@ def test_a_bound_split_stating_a_seed_redraws_and_one_stating_none_keeps_the_rec
     recorded seed, and one stating a seed redraws inside the selection at it, recorded as a
     redraw.
     """
+    from traitform_mcp.experiments import read_run
+
     from tests._chain_fixtures import training_config
     from tests.tiny_trainer_fixtures import run_context
-    from traitform_mcp.experiments import read_run
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     out = tmp_path / "m"
@@ -1133,10 +1145,13 @@ def test_a_redraw_refuses_a_starved_pool_through_the_draws_own_floor(
     redrawn = redrawn_selection(
         read_selection(drawn_dir, project=tmp_path), str(drawn_dir), 3
     )
-    assert redrawn.counts()["train"] and redrawn.counts()["val"]
+    assert redrawn.counts()["train"]
+    assert redrawn.counts()["val"]
 
     _root, one_group = one_foreground_group_selection(tmp_path / "one")
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(
+        ValueError, match="redrawing train and val inside the selection"
+    ) as refused:
         redrawn_selection(
             read_selection(one_group, project=tmp_path / "one"),
             str(one_group),
@@ -1212,13 +1227,14 @@ def one_foreground_group_selection(tmp_path: Path) -> tuple[Path, Path]:
     ``tmp_path / "m"``, places ``fg`` on train, ``neg`` on val and ``held_a`` and ``held_b`` on
     calibration, each its own group. Returns ``(root, selection_dir)``.
     """
-    from tests._producer_fixtures import image_label_key, mark_complete
     from traitform_mcp.pipelines.data.selection import (
         Sample,
         Selection,
         WholeSource,
         write_selection,
     )
+
+    from tests._producer_fixtures import image_label_key, mark_complete
 
     root = tmp_path / "ds"
     scope = scope_over(root, registry_of(SUBJECT), SUBJECT)
@@ -1305,7 +1321,7 @@ def test_preflight_config_admits_a_bound_selection_with_no_issues(
 
     result = preflight_config(
         tmp_path,
-        training_config(tmp_path, BUILT_DETECTOR, _run_data_cfg(root, out)),
+        training_config(tmp_path, BUILT_DETECTOR, _run_data_cfg(out)),
     )
 
     # A bound config names no images_dir: the selection's samples carry their own sources and
@@ -1321,9 +1337,7 @@ def test_preflight_config_flags_a_selection_with_no_subject(
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     out = tmp_path / "m"
     _draw(tmp_path, root, out)
-    config = training_config(
-        tmp_path, BUILT_DETECTOR, _run_data_cfg(root, out)
-    )
+    config = training_config(tmp_path, BUILT_DETECTOR, _run_data_cfg(out))
     _strip_the_recorded_subject(out)
 
     result = preflight_config(tmp_path, config)
@@ -1357,15 +1371,16 @@ def test_preflight_config_admits_a_redraw_seed_with_a_warning(
 def test_the_resolved_partition_carries_the_selection_it_bound(
     tmp_path: Path,
 ) -> None:
-    from tests._verified_checkpoint_fixtures import resolved_run
     from traitform_mcp.experiments import read_run
+
+    from tests._verified_checkpoint_fixtures import resolved_run
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     out = tmp_path / "m"
     drawn = _draw(tmp_path, root, out)
 
     run_dir = resolved_run(
-        tmp_path, _run_data_cfg(root, out), experiment_id="exp-bound"
+        tmp_path, _run_data_cfg(out), experiment_id="exp-bound"
     )
     partition = read_run(run_dir).resolution.partition
 
@@ -1396,9 +1411,10 @@ def test_a_bound_detection_run_stating_the_composite_objective_selects_by_it(
     """
     import math
 
+    from traitform_mcp.experiments import epoch_rows, observe_run, read_rows
+
     from tests import _chain_fixtures as chain
     from tests._verified_checkpoint_fixtures import worker_run
-    from traitform_mcp.experiments import epoch_rows, observe_run, read_rows
 
     root = tmp_path / "ds"
     chain.synthetic_capture(tmp_path, root)
@@ -1420,7 +1436,8 @@ def test_a_bound_detection_run_stating_the_composite_objective_selects_by_it(
     for row in rows:
         assert row["selection_metric"] == "objective"
         assert row["selection"] == row["val_objective"]
-        assert math.isfinite(row["selection"]) and row["selection"] > 0
+        assert math.isfinite(row["selection"])
+        assert row["selection"] > 0
 
 
 def test_a_run_that_draws_its_own_split_records_no_binding(
@@ -1431,8 +1448,9 @@ def test_a_run_that_draws_its_own_split_records_no_binding(
     A run over the same tree that names no selection draws a partition of its own, and its
     resolved partition names no selection it bound.
     """
-    from tests._verified_checkpoint_fixtures import resolved_run
     from traitform_mcp.experiments import read_run
+
+    from tests._verified_checkpoint_fixtures import resolved_run
 
     root = _two_subject_two_date_dataset(tmp_path / "ds")
     run_dir = resolved_run(

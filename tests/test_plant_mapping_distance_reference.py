@@ -15,7 +15,8 @@ import pytest
 
 pytest.importorskip("torch")
 
-from tests import csv_rows, test_deliver_per_plant_csv as door  # noqa: E402
+from tests import csv_rows
+from tests import test_deliver_per_plant_csv as door
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -92,7 +93,8 @@ def test_each_plants_delivered_distance_and_source_are_those_worked_by_hand(
     )
     answer = door._delivered(tmp_path, arguments)
 
-    assert isinstance(answer, dict) and "error" not in answer, answer
+    assert isinstance(answer, dict), answer
+    assert "error" not in answer, answer
     rows = {row["plant_id"]: row for row in csv_rows(arguments["output_path"])}
     assert {plant: row["plant_id_source"] for plant, row in rows.items()} == {
         plant: source for plant, (source, _) in WANT.items()

@@ -17,7 +17,7 @@ words are still read. For each program and width it makes the
 program with the console, ``traitform institution make-program``, in a new folder under
 ``<out>``, serves it with ``tools/serve_capture_app.py`` on the next port from ``--port``, enters
 by the start key's way in, chooses the first person where the window asks who is working, and
-drives a headless browser through the Playwright MCP server ``tools/cross_family_ask.py`` pins.
+drives a headless browser through the Playwright MCP server ``tools/cold_reader.py`` pins.
 The program ``first`` is a folder with nothing in it: the empty program before its institution
 is named. In each window, in this order, the walk reads each row of program.yaml that program
 is to show on the build's pages and meets the lines of refusals.md :data:`LINES` holds, on the
@@ -40,7 +40,7 @@ one of the two holds and the other does not.
 
 ``reader`` serves ``<root>``, a harness root holding a program the console made there with the
 settings it printed in ``--settings`` (or nothing, a first run), through
-``tools/serve_capture_app.py``, and runs one cold reader through ``tools/cross_family_ask.py``'s
+``tools/serve_capture_app.py``, and runs one cold reader through ``tools/cold_reader.py``'s
 ``browser-only`` condition, whose module docstring states what its launch withholds and what
 still reaches the reader. It runs once from a new empty folder made under the system's temporary
 directory, apart from ``<out>``, prompted with the goal file's text followed by a way in to the
@@ -86,7 +86,7 @@ from websockets.sync.client import connect
 from websockets.typing import Subprotocol
 
 import traitform_store
-from tools import cross_family_ask, serve_capture_app
+from tools import cold_reader, serve_capture_app
 from traitform_mcp.institution import files, programs
 from traitform_mcp.web_client import LOOPBACK_HOST, backend_url
 from traitform_web.cli import tool_listing
@@ -96,7 +96,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 
 CONDITION = "browser-only"
-"""The runner's condition the reader runs under."""
+"""The ``cold_reader`` condition the reader runs under."""
 
 
 def _page_status(address: str) -> int:
@@ -161,15 +161,15 @@ def walk(
         status = _page_status(address)
         if status == 200:
             bundle = _stale_bundle(server)
-            way_in = server.way_in(cross_family_ask.DEFAULT_TIMEOUT_S)
-            meta = cross_family_ask.run_one(
+            way_in = server.way_in(cold_reader.DEFAULT_TIMEOUT_S)
+            meta = cold_reader.run_one(
                 walk_id,
                 CONDITION,
                 f"{goal_bytes.decode('utf-8').rstrip()}\n\n{way_in}\n",
                 reader_cwd,
                 out,
-                cross_family_ask.DEFAULT_TIMEOUT_S,
-                cross_family_ask.resolve_launch("claude", None, None),
+                cold_reader.DEFAULT_TIMEOUT_S,
+                cold_reader.resolve_launch("claude", None, None),
                 prompt_source=str(goal),
             )
     except BaseException as failure:
@@ -2517,7 +2517,7 @@ def left_to_later(design: Design) -> list[Verdict]:
 
 def _browser(shots: Path, width: int) -> StdioServerParameters:
     """Return how the pinned browser server starts for a window ``width`` pixels wide."""
-    server = cross_family_ask.BROWSER_SERVER
+    server = cold_reader.BROWSER_SERVER
     return StdioServerParameters(
         command=str(server["command"]),
         args=[

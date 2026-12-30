@@ -55,6 +55,7 @@ def freeze_selection(
 
     """
     from traitform_annotation.json_io import UnreadableLabelDocumentError
+
     from traitform_mcp.dataset_layout import source_root
     from traitform_mcp.experiments import run_resolution
     from traitform_mcp.pipelines.data.dataset_fingerprint import (
@@ -178,6 +179,7 @@ def _scan_dataset(root: str) -> dict:
     :class:`~traitform_mcp.pipelines.image_utils.AmbiguousImageStemError`.
     """
     import traitform_store
+
     from traitform_mcp.dataset_layout import LABEL_DOCUMENTS, label_key_of
     from traitform_mcp.pipelines.image_utils import (
         list_logical_images,
@@ -368,6 +370,7 @@ def draw_splits_at(
 
     import traitform_store
     from traitform_annotation.json_io import UnreadableLabelDocumentError
+
     from traitform_mcp.assessment_evidence import REFERENCE_FLOOR
     from traitform_mcp.dataset_layout import (
         LABEL_DOCUMENTS,

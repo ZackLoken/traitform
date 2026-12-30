@@ -69,6 +69,7 @@ def allowed_roots() -> tuple[list[Path], list[str]]:
     )
     from traitform_mcp.workspace import project_dirs
     from traitform_store import StoreError
+
     from traitform_web.state import store
 
     roots: list[Path] = [store.workspace]
@@ -243,7 +244,6 @@ def _resolving[T](read: Callable[[Path], T], path: str) -> tuple[Path, T]:
     404.
     """
     from fastapi import HTTPException
-
     from traitform_mcp.pipelines.image_utils import (
         AmbiguousImageStemError,
         BandGroupIncompleteError,

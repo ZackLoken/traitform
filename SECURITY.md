@@ -29,14 +29,13 @@ to a search provider. And neither of its shell guards carries a network rule, so
 `curl` or `wget` breeding data to any host. The fence's per-domain `WebFetch` scoping to academic
 sources is real for the `WebFetch` tool and does not constrain an agent that reaches the shell.
 
-## Channel 2: the cross-family runner, to every provider it names
+## Channel 2: the cold reader, to its provider
 
-`tools/cross_family_ask.py` sends its prompt to the provider of every harness it is run against;
-its `BUILDERS` and their docstrings name the families and the mode each runs in, and its
-`--families` default the selection. It is developer tooling rather than a platform feature, and
-the platform never invokes it on project data. But an adopter who runs cross-family work ships
-whatever the prompt carries to every provider it names, where the in-app terminal reaches the one
-provider of the row it launched.
+`tools/cold_walkthrough.py` serves the app over a scratch workspace and, through
+`tools/cold_reader.py`, has one Claude Code reader walk it in a browser. It is developer tooling
+rather than a platform feature, and the platform never invokes it. But an adopter who runs a walk
+ships the goal file's text, and whatever the pages the reader opens show, to that harness's
+provider.
 
 ## Channel 3: Ray usage statistics
 

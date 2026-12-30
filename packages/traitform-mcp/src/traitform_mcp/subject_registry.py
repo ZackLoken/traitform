@@ -38,15 +38,14 @@ from pydantic import (
     WrapSerializer,
 )
 from pydantic.dataclasses import dataclass as pydantic_dataclass
-
 from traitform_annotation.state import Attribute
 
 if TYPE_CHECKING:
     from pydantic.json_schema import JsonSchemaValue
     from pydantic_core import CoreSchema
+    from traitform_store import Version
 
     from traitform_mcp.traits import PositiveState
-    from traitform_store import Version
 
 
 class _Named(Protocol):
@@ -198,6 +197,7 @@ def read_versioned_registry(
     decode, or decode to no valid registry, raises ``traitform_store.ReadRefusedError``.
     """
     import traitform_store
+
     from traitform_mcp.dataset_layout import subjects_path
 
     path = subjects_path(dataset_root)
@@ -278,6 +278,7 @@ def replace_registry(
     Returns the committed save, the new token its ``version``.
     """
     import traitform_store
+
     from traitform_mcp.audit import record_event_or_raise
     from traitform_mcp.dataset_layout import subjects_path
 
@@ -345,6 +346,7 @@ def copy_registry(source: str | Path, destination: str | Path) -> None:
     refusing (:class:`RegistryError`) when the destination already holds a registry.
     """
     import traitform_store
+
     from traitform_mcp.dataset_layout import subjects_path
 
     try:

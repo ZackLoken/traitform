@@ -44,9 +44,8 @@ def test_a_stamp_with_every_reference_reads_its_position(
 
     position = read_image_stamp(path, "2024-05-01").position
     assert position is not None
-    assert position[0] == pytest.approx(42.0) and position[1] == pytest.approx(
-        -93.0
-    )
+    assert position[0] == pytest.approx(42.0)
+    assert position[1] == pytest.approx(-93.0)
 
 
 def test_a_latitude_with_no_longitude_is_unattributed_never_measured_at_longitude_zero(
@@ -80,4 +79,5 @@ def test_a_latitude_with_no_longitude_is_unattributed_never_measured_at_longitud
         radius=StatedRadius(value=1.0, rationale="a generous radius"),
     )
     assert assignment.source == "unmapped"
-    assert assignment.plant_id is None and assignment.distance_m is None
+    assert assignment.plant_id is None
+    assert assignment.distance_m is None

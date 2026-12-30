@@ -11,17 +11,19 @@ import subprocess
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_mcp.agent_identity import RecordedIdentity
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.experiments import AgentLaunch, NoAgentLaunch
 
 from tests._audit_fixtures import audit_rows
 from tests._producer_fixtures import (
     fake_popen as _fake_popen,
+)
+from tests._producer_fixtures import (
     seed_bud_images,
     small_detection_config,
     starts_worker,
 )
-from traitform_mcp.agent_identity import RecordedIdentity
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from traitform_mcp.experiments import AgentLaunch, NoAgentLaunch
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -156,7 +158,7 @@ def test_launch_refuses_when_the_launch_record_cannot_be_written(
     captured: list[list[str]] = []
     _fake_popen(monkeypatch, captured)
 
-    def _raise(*args: object, **kwargs: object) -> None:
+    def _raise(*_args: object, **_kwargs: object) -> None:
         raise StoreError("disk full")
 
     monkeypatch.setattr(experiments_mod, "write_once", _raise)
@@ -212,7 +214,7 @@ def test_a_spawn_failure_leaves_a_directory_that_reads_interrupted(
 
     monkeypatch.setattr(subprocess, "Popen", NoExecutableChild)
 
-    with pytest.raises(OSError):
+    with pytest.raises(OSError, match="no such executable"):
         training_tools.launch_training(
             tmp_path,
             small_detection_config(images_dir, project=tmp_path),

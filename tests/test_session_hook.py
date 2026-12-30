@@ -38,11 +38,18 @@ from traitform_web.cli import session_hook
 from traitform_web.cli.session_hook import session_start_url
 from traitform_web.routes import terminal as terminal_routes
 
+from tests._producer_fixtures import (
+    label_image,
+    registry_of,
+    registry_over,
+    write_image,
+)
+from tools.smoke_terminal_e2e import served
+
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from fastapi.testclient import TestClient
-
     from traitform_web.state import OpenProject
 
 pytestmark = pytest.mark.usefixtures("fake_terminal")
@@ -152,7 +159,8 @@ def _reported(
 ) -> terminal_routes.SessionStartReport:
     """Return the report ``session``'s hook last made, as ``project``'s log records it."""
     recorded = terminal_routes.recorded_session(LAUNCH["provider"], project)
-    assert recorded is not None and recorded.session_id == session.id
+    assert recorded is not None
+    assert recorded.session_id == session.id
     assert recorded.report is not None
     return recorded.report
 
@@ -240,7 +248,8 @@ def test_a_session_for_no_project_is_told_to_report_once_it_has_one() -> None:
     assert told.kind == "told"
     for fact in POSTURE_FACTS:
         assert fact in told.text, fact
-    assert "hold" in told.text and "initialize_project" in told.text
+    assert "hold" in told.text
+    assert "initialize_project" in told.text
 
 
 @pytest.mark.parametrize("event", [_claude_start, _codex_start])
@@ -481,11 +490,12 @@ def test_the_orientation_lists_the_first_findings_the_tool_answers(
     record and an unconfirmed one, the findings the part lists are the tool's own through a
     client's handshake, errors first, in the tool's order.
     """
+    from traitform_mcp import traits
+
     from tests import _trait_fixtures as fx
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
     from tests._server_calls import call_through_handshake
     from tests._web_fixtures import bound_to
-    from traitform_mcp import traits
 
     root = opened.root
     registry_over(root, registry_of("bud"))
@@ -566,7 +576,7 @@ def test_each_rows_own_hook_spelling_runs_reports_and_prints_its_orientation(
     monkeypatch.setattr(
         pty_host, "ANTIGRAVITY_SETTINGS", tmp_path / "agy-settings.json"
     )
-    monkeypatch.setattr(pty_host, "run_to_completion", lambda argv: "added")
+    monkeypatch.setattr(pty_host, "run_to_completion", lambda _argv: "added")
     env = {**pty_host.os.environ, TERMINAL_SESSION_ENV: started.id}
     (settings,) = pty_host.render_argv(
         [pty_host.CLAUDE_SETTINGS_ARG],

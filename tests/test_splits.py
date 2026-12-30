@@ -6,7 +6,6 @@ from collections import defaultdict
 from typing import TYPE_CHECKING
 
 import pytest
-
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from traitform_mcp.pipelines.data.splits import (
     GROUP_KEY_FNS,
@@ -104,7 +103,8 @@ def test_group_split_foreground_stratification() -> None:
     def has_fg(ss: list[str]) -> bool:
         return any(counts[s] > 0 for s in ss)
 
-    assert has_fg(parts["train"]) and has_fg(parts["val"])
+    assert has_fg(parts["train"])
+    assert has_fg(parts["val"])
 
 
 def test_group_split_refuses_a_member_with_no_measured_count() -> None:
@@ -157,18 +157,18 @@ def test_refuse_insufficient_foreground_groups_names_the_sides_and_the_shortfall
         refuse_insufficient_foreground_groups,
     )
 
-    with pytest.raises(ValueError) as exc_info:
+    with pytest.raises(
+        ValueError, match="the draw holds 2 foreground group"
+    ) as exc_info:
         refuse_insufficient_foreground_groups(
             2,
             {"train": 1, "val": 1, "calibration": 2},
             remedy="annotate more.",
         )
     message = str(exc_info.value)
-    assert (
-        "train=1" in message
-        and "val=1" in message
-        and "calibration=2" in message
-    )
+    assert "train=1" in message
+    assert "val=1" in message
+    assert "calibration=2" in message
     assert "2 foreground group" in message
 
 
@@ -184,7 +184,9 @@ def test_refuse_insufficient_foreground_groups_carries_the_callers_own_remedy() 
         refuse_insufficient_foreground_groups,
     )
 
-    with pytest.raises(ValueError) as exc_info:
+    with pytest.raises(
+        ValueError, match="the draw holds 2 foreground group"
+    ) as exc_info:
         refuse_insufficient_foreground_groups(
             2,
             {"train": 1, "val": 1, "calibration": 2},
@@ -203,7 +205,8 @@ def test_group_split_with_no_foreground_balances_by_tile_count() -> None:
         splits={"train": 0.7, "val": 0.3},
         seed=5,
     )
-    assert parts["train"] and parts["val"]
+    assert parts["train"]
+    assert parts["val"]
 
 
 # --- resolve_group_key_fn ---
@@ -287,7 +290,8 @@ def test_spatial_strip_split_no_tile_shared_and_buffer_respected() -> None:
     )
     by_name = _kept_tiles(split)
     train, val = by_name["train"], by_name["val"]
-    assert train and val
+    assert train
+    assert val
     for tx0, ty0, tx1, ty1 in train:
         for vx0, vy0, vx1, vy1 in val:
             gap_x = max(vx0 - tx1, tx0 - vx1, 0)
@@ -549,9 +553,10 @@ def test_label_document_extent_reads_the_frame_off_the_document_it_is_handed(
     The extent is the frame the stored document records; a document stating none refuses
     naming where it was read.
     """
-    from tests._producer_fixtures import image_label_key, label_image
     from traitform_annotation import json_io
     from traitform_annotation.state import Annotation, BBox
+
+    from tests._producer_fixtures import image_label_key, label_image
 
     image = image_dir(tmp_path, UNDATED_BUCKET) / "mosaic1.png"
     label_image(
@@ -580,16 +585,17 @@ def test_count_label_lines_counts_every_instance_of_the_subject_assessed_or_not(
     Every record of the scope's subject is foreground, whether or not it carries a value for
     each attribute the registry declares; another subject's record is not.
     """
+    from traitform_annotation import json_io
+    from traitform_annotation.state import Annotation, BBox
+    from traitform_mcp import subject_registry as cr
+    from traitform_mcp.pipelines.data.splits import count_label_lines
+
     from tests._producer_fixtures import (
         image_label_key,
         label_image,
         registry_of,
         scope_over,
     )
-    from traitform_annotation import json_io
-    from traitform_annotation.state import Annotation, BBox
-    from traitform_mcp import subject_registry as cr
-    from traitform_mcp.pipelines.data.splits import count_label_lines
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     scope = scope_over(

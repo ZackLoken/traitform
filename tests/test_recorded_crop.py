@@ -9,11 +9,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, cast
 
 import pytest
-
 import traitform_store
-from tests._mapping_fixtures import PLANTS, write_plant_csv
-from tests._record_damage_fixtures import damage_record
-from tests.test_project_tools import _make_dataset
 from traitform_mcp.dataset_layout import (
     dataset_identity_path,
     read_dataset_identity,
@@ -22,6 +18,10 @@ from traitform_mcp.pipelines.postprocessing import plant_mapping
 from traitform_mcp.tools.phenology_tools import register_plant_registry
 from traitform_mcp.tools.project_tools import register_dataset
 from traitform_mcp.traits import registered_crops
+
+from tests._mapping_fixtures import PLANTS, write_plant_csv
+from tests._record_damage_fixtures import damage_record
+from tests.test_project_tools import _make_dataset
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -127,7 +127,8 @@ def test_a_same_name_registration_with_another_crop_refuses_naming_both(
     refused = _registered_plants(tmp_path, other)
 
     error = refused.get("error", "")
-    assert repr(first) in error and repr(other) in error, refused
+    assert repr(first) in error, refused
+    assert repr(other) in error, refused
     assert plant_mapping.load_registry(tmp_path, "valley") == stored
 
 

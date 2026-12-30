@@ -11,24 +11,24 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from traitform_mcp.pipelines.derivations import (  # noqa: E402
+import torch
+from traitform_mcp.pipelines.derivations import (
     DERIVATION_IMPLEMENTATIONS,
     Region,
     char_sizes,
     derive_detector_geometry,
     gt_aspect_ratios,
 )
-from traitform_mcp.pipelines.schemas import DetectorGeometry  # noqa: E402
+from traitform_mcp.pipelines.schemas import DetectorGeometry
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
     from torch import nn
-
     from traitform_mcp.pipelines.model_build import SourceLayout
     from traitform_mcp.pipelines.schemas import (
         ModelSourceSchema,
@@ -77,7 +77,8 @@ def test_the_geometry_agrees_with_numpy_and_the_aspect_ratio_derivation() -> (
     sizes = np.sqrt([w * h for w, h in SIZES_WH])
     low, high = np.quantile(sizes, [0.1, 0.9])
     levels = [geometry.anchor_base_size * 2**i for i in range(4)]
-    assert levels[0] <= low and levels[-1] >= high
+    assert levels[0] <= low
+    assert levels[-1] >= high
     assert char_sizes([regions[0].boxes]) == pytest.approx(sizes.tolist())
     assert list(values["aspect_ratios"]) == gt_aspect_ratios(SIZES_WH)
     assert DERIVATION_IMPLEMENTATIONS[str(geometry.source)] == (

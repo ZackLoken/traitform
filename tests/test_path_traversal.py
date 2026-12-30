@@ -30,19 +30,19 @@ def test_assert_path_allowed_admits_the_workspace_and_refuses_a_sibling(
 
     outside = tmp_path_factory.mktemp("outside") / "img.jpg"
     outside.write_bytes(b"x")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="is outside the allowed roots"):
         assert_path_allowed(str(outside))  # a sibling workspace -> refused
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_a_run_id_carrying_a_path_names_no_run_on_the_training_stream(
-    opened_project: Path, client: TestClient
+    client: TestClient,
 ) -> None:
     """A run_id carrying a path separator names no run, so the stream ends naming it.
 
     The stream looks the id up by name among the project's run directories, which no path names.
     """
     from pydantic import TypeAdapter
-
     from traitform_web.routes.training import TrainingErrorFrame, TrainingFrame
 
     with client.websocket_connect(
@@ -59,10 +59,10 @@ def test_annotate_labels_route_blocks_outside_allowed_root(
 ) -> None:
     pytest.importorskip("fastapi")
     from fastapi import HTTPException
-
-    from tests._producer_fixtures import write_image
     from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
     from traitform_web.routes.annotate import load_labels
+
+    from tests._producer_fixtures import write_image
 
     img = write_image(image_dir(tmp_path, UNDATED_BUCKET) / "ok.jpg", (8, 8))
     outside = write_image(
@@ -86,9 +86,9 @@ def test_images_route_blocks_outside_allowed_root(
     """
     pytest.importorskip("fastapi")
     from fastapi import HTTPException
+    from traitform_web.routes.images import get_bands
 
     from tests._producer_fixtures import write_image
-    from traitform_web.routes.images import get_bands
 
     img = write_image(tmp_path / "ok.jpg", (8, 8))
     outside = write_image(

@@ -10,30 +10,7 @@ from itertools import pairwise
 from typing import TYPE_CHECKING
 
 import pytest
-
-if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
-    from pathlib import Path
-
-    from torch import device, nn
-    from torch.utils.data import DataLoader
-
-    from traitform_mcp.pipelines.execution import MaskCut
-    from traitform_mcp.pipelines.schemas import ScoreWeights, TrainerReads
-    from traitform_mcp.traits import TraitEntry, TraitRecord
-
-torch = pytest.importorskip("torch")
-
-from tests._training_values import evaluation_block  # noqa: E402
-from tests.tiny_trainer_fixtures import (  # noqa: E402
-    TRAIN_INTENSITIES,
-    VAL_INTENSITIES,
-    frames_data,
-    opposed_regression_data,
-    regressor_config,
-    run_context,
-)
-from traitform_mcp.experiments import (  # noqa: E402
+from traitform_mcp.experiments import (
     METRICS_FILE,
     MetricsRow,
     best_selection,
@@ -43,7 +20,30 @@ from traitform_mcp.experiments import (  # noqa: E402
     read_rows,
     run_summary,
 )
-from traitform_mcp.pipelines.training.envelope import TrainContext  # noqa: E402
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+    from pathlib import Path
+
+    from torch import device, nn
+    from torch.utils.data import DataLoader
+    from traitform_mcp.pipelines.execution import MaskCut
+    from traitform_mcp.pipelines.schemas import ScoreWeights, TrainerReads
+    from traitform_mcp.traits import TraitEntry, TraitRecord
+
+pytest.importorskip("torch")
+
+from traitform_mcp.pipelines.training.envelope import TrainContext
+
+from tests._training_values import evaluation_block
+from tests.tiny_trainer_fixtures import (
+    TRAIN_INTENSITIES,
+    VAL_INTENSITIES,
+    frames_data,
+    opposed_regression_data,
+    regressor_config,
+    run_context,
+)
 
 TRAIT_SCOPED = evaluation_block(
     selection_metric="loss", iou_threshold=0.6, trait="bud_opening"
@@ -80,7 +80,7 @@ def _context(
     return run_context(
         tmp_path,
         config,
-        epoch_hook=lambda epoch, metrics: hook_calls.append(epoch),
+        epoch_hook=lambda epoch, _metrics: hook_calls.append(epoch),
     )
 
 
@@ -142,6 +142,7 @@ def test_a_run_scores_under_the_trait_revision_its_launch_resolved(
     confirms a newer one.
     """
     import traitform_mcp.pipelines.training.generic_trainer as generic_trainer
+
     from tests import _trait_fixtures as fx
 
     handed: list = []
@@ -170,7 +171,8 @@ def test_a_run_scores_under_the_trait_revision_its_launch_resolved(
     assert recorded is not None
     assert recorded.trait_revision == superseding.number - 1
     assert ctx.default_train().status == "completed"
-    assert handed and all(trait == launched for trait in handed)
+    assert handed
+    assert all(trait == launched for trait in handed)
 
 
 @pytest.mark.usefixtures("seed_bud_trait_spec")
@@ -333,5 +335,6 @@ def test_a_bespoke_loop_logs_a_batch_row_and_neither_sink_takes_the_other_s_stam
     )
     (epoch,) = epoch_rows(rows)
     logged = epoch.model_dump()
-    assert logged["train_loss"] == 0.4 and "batch_loss" not in logged
+    assert logged["train_loss"] == 0.4
+    assert "batch_loss" not in logged
     assert hook_calls == [1]

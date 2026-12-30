@@ -11,40 +11,42 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_mcp.experiments import observe_run
+from traitform_mcp.pipelines.model_build import (
+    CONFIG_KEY,
+    METRICS_KEY,
+    STATE_DICT_KEY,
+)
 
-torch = pytest.importorskip("torch")
+from tests._audit_fixtures import audit_rows, refuse_audit_appends
 
-from tests._audit_fixtures import audit_rows, refuse_audit_appends  # noqa: E402
-from tests._producer_fixtures import dataset_over  # noqa: E402
-from tests._training_values import (  # noqa: E402
+pytest.importorskip("torch")
+
+import torch
+from traitform_mcp.pipelines.training.envelope import (
+    TrainContext,
+    run_training_envelope,
+)
+
+from tests._producer_fixtures import dataset_over
+from tests._training_values import (
     adamw_optimizer,
     drawn_split,
     evaluation_block,
     schedule,
     stage,
 )
-from tests._verified_checkpoint_fixtures import (  # noqa: E402
+from tests._verified_checkpoint_fixtures import (
     completed_checkpoint,
     detection_config,
     detector_declaring,
 )
-from traitform_mcp.experiments import observe_run  # noqa: E402
-from traitform_mcp.pipelines.model_build import (
-    CONFIG_KEY,
-    METRICS_KEY,
-    STATE_DICT_KEY,
-)  # noqa: E402
-from traitform_mcp.pipelines.training.envelope import (
-    TrainContext,
-    run_training_envelope,
-)  # noqa: E402
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from typing import NoReturn, TypedDict, Unpack
 
     from torch.utils.data import DataLoader
-
     from traitform_mcp.pipelines.training.run_registry import TrainRun
 
     class _ContextKeywords(TypedDict, total=False):
@@ -63,8 +65,9 @@ def _context(
     Its run is the record ``observed_run`` reads back from that directory, and its train_loader
     is None unless ``kwargs`` give one.
     """
-    from tests._verified_checkpoint_fixtures import opened_run
     from traitform_mcp.pipelines.training.run_registry import observed_run
+
+    from tests._verified_checkpoint_fixtures import opened_run
 
     run_dir = opened_run(
         tmp_path, config, resume_from=kwargs.get("resume_from")
@@ -169,7 +172,8 @@ def test_a_run_whose_closing_audit_line_is_refused_ends_failed_naming_it(
     run_training_envelope(ctx)
 
     final = observe_run(run_dir).final
-    assert final is not None and final.status_error is not None
+    assert final is not None
+    assert final.status_error is not None
     assert final.state == "failed"
     assert "audit entry could not be written" in final.status_error
     assert completed_checkpoint(run_dir) is None
@@ -196,7 +200,8 @@ def test_a_run_whose_opening_audit_line_is_refused_says_the_training_did_not_sta
     run_dir = worker_run(tmp_path, _bespoke(tmp_path, "_agent_train"))
 
     final = observe_run(run_dir).final
-    assert final is not None and final.status_error is not None
+    assert final is not None
+    assert final.status_error is not None
     assert final.state == "failed"
     assert "audit entry could not be written" in final.status_error
     assert "the log's disk is full" in final.status_error
@@ -207,7 +212,7 @@ def test_a_run_whose_opening_audit_line_is_refused_says_the_training_did_not_sta
     assert audit_rows(tmp_path, "training_run") == []
 
 
-def _agent_train_raises(ctx: TrainContext) -> NoReturn:
+def _agent_train_raises(_ctx: TrainContext) -> NoReturn:
     """Raise an error of the body's own."""
     raise RuntimeError("the body exploded")
 
@@ -227,7 +232,8 @@ def test_a_failed_run_whose_closing_audit_line_is_refused_names_both_causes(
     run_training_envelope(ctx)
 
     final = observe_run(run_dir).final
-    assert final is not None and final.status_error is not None
+    assert final is not None
+    assert final.status_error is not None
     assert final.state == "failed"
     assert "the body exploded" in final.status_error
     assert "audit entry could not be written" in final.status_error
@@ -249,7 +255,8 @@ def test_envelope_default_tag_with_no_override_fails_run_and_completes_nothing(
 
     assert ctx.run.status == "failed"
     status_error = observe_run(run_dir).status_error
-    assert status_error is not None and "final weights" in status_error
+    assert status_error is not None
+    assert "final weights" in status_error
     assert completed_checkpoint(run_dir) is None
     events = audit_rows(tmp_path, "training_run")
     assert [e["status"] for e in events] == ["running", "failed"]
@@ -273,7 +280,8 @@ def test_envelope_declared_deliverable_never_written_fails_run_and_completes_not
 
     assert ctx.run.status == "failed"
     status_error = observe_run(run_dir).status_error
-    assert status_error is not None and "'never_written'" in status_error
+    assert status_error is not None
+    assert "'never_written'" in status_error
     assert completed_checkpoint(run_dir) is None
     events = audit_rows(tmp_path, "training_run")
     assert [e["status"] for e in events] == ["running", "failed"]
@@ -306,13 +314,14 @@ def test_a_resumed_run_records_its_resume_checkpoint_and_completes(
 ) -> None:
     """The run resumed from a checkpoint names it in its launch record and completes."""
     pytest.importorskip("torchvision")
-    from tests.tiny_trainer_fixtures import write_regression_dataset
     from traitform_mcp.experiments import RUN_FILE, read_record
     from traitform_mcp.pipelines.training.generic_trainer import (
         run_loaders,
         train,
     )
     from traitform_mcp.registry_paths import stored_path
+
+    from tests.tiny_trainer_fixtures import write_regression_dataset
 
     images_dir, csv_path = write_regression_dataset(
         tmp_path,
@@ -400,11 +409,12 @@ def test_ctx_evaluate_counts_at_the_runs_validated_conf_and_takes_none_of_its_ow
     The stubbed ``evaluate`` receives the conf the run's validated evaluation block states.
     """
     import traitform_mcp.pipelines.training.evaluation as evaluation
+
     from tests._training_values import VALIDATION_CONF
 
     handed: dict = {}
     monkeypatch.setattr(
-        evaluation, "evaluate", lambda *a, **k: handed.update(k) or {}
+        evaluation, "evaluate", lambda *_args, **k: handed.update(k) or {}
     )
     ctx, _run_dir = _context(
         tmp_path, detection_config(tmp_path / "data", project=tmp_path)
@@ -449,11 +459,11 @@ def test_envelope_default_path_runs_default_train_and_audits(
 
     def _stub_train(
         run: TrainRun,
-        train_loader: DataLoader,
-        val_loader: DataLoader | None = None,
+        _train_loader: DataLoader,
+        _val_loader: DataLoader | None = None,
         epoch_callback: Callable[[int, dict], None] | None = None,
         batch_callback: Callable[[int, int, dict], None] | None = None,
-        resume_from: str = "",
+        **_kwargs: object,
     ) -> TrainRun:
         captured["epoch_callback"] = epoch_callback
         captured["batch_callback"] = batch_callback

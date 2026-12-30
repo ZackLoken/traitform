@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 from tests import REPO_ROOT
 from tests._chain_fixtures import (
@@ -19,12 +20,11 @@ from tests._chain_fixtures import (
     GT_ANCHOR_DETECTOR,
 )
 from tests._training_values import drawn_split, tiling_block
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
-torch = pytest.importorskip("torch")
+pytest.importorskip("torch")
 
-from torch.utils.data import Dataset  # noqa: E402
-
+import torch
+from torch.utils.data import Dataset
 from traitform_mcp.pipelines.data.datasets import BaseDataset
 
 if TYPE_CHECKING:
@@ -32,7 +32,6 @@ if TYPE_CHECKING:
 
     from PIL import Image
     from torch import Tensor
-
     from traitform_mcp.pipelines.data.datasets import BespokeSource
     from traitform_mcp.pipelines.data.selection import ClassScope, Sample
     from traitform_mcp.pipelines.schemas import DatasetSourceSchema
@@ -225,13 +224,14 @@ def _admitted_samples(root: Path) -> list[Sample]:
 
     Each frame holds its object bright on a dim ground.
     """
+    from traitform_annotation.state import Annotation, BBox
+
     from tests._producer_fixtures import (
         labeled_frame,
         registry_of,
         registry_over,
         samples_over,
     )
-    from traitform_annotation.state import Annotation, BBox
 
     images_dir = image_dir(root, UNDATED_BUCKET)
     registry_over(root, registry_of("leaf"))
@@ -365,9 +365,10 @@ def test_a_builder_returning_a_built_in_loader_trains(tmp_path: Path) -> None:
     opened by the launcher's own producer, is run by the worker's own entry, which draws the
     loader's first item at the run's band count.
     """
+    from traitform_mcp.experiments import observe
+
     from tests._chain_fixtures import stated_detector_geometry
     from tests._verified_checkpoint_fixtures import worker_run
-    from traitform_mcp.experiments import observe
 
     config, _samples = _run_config(
         tmp_path,
@@ -385,7 +386,8 @@ def test_a_builder_returning_a_built_in_loader_trains(tmp_path: Path) -> None:
     run_dir = worker_run(tmp_path, config)
 
     final = observe(run_dir).final
-    assert final is not None and final.state == "completed", final
+    assert final is not None, final
+    assert final.state == "completed", final
 
 
 def test_a_bodys_door_takes_the_samples_and_the_augmentation_and_nothing_else(
@@ -415,7 +417,8 @@ def test_a_bodys_door_takes_the_samples_and_the_augmentation_and_nothing_else(
 
     built = ctx.build_dataset(samples=samples, transforms=None)
     assert type(built).__qualname__ == "_CountingDataset"
-    assert built.samples == list(samples) and built.scope == _scope()
+    assert built.samples == list(samples)
+    assert built.scope == _scope()
 
 
 def test_a_builder_returning_no_base_dataset_is_refused_naming_it(
@@ -507,7 +510,8 @@ def test_builder_kwargs_configure_the_builder(tmp_path: Path) -> None:
         transforms=None,
         num_channels=3,
     )
-    assert ds.marker == "pinned" and ds.samples == list(samples)
+    assert ds.marker == "pinned"
+    assert ds.samples == list(samples)
     assert ds.expected_channels == 3
 
     with pytest.raises(ValueError, match="builder_kwargs"):
@@ -523,8 +527,9 @@ def test_preflight_requires_the_data_a_bespoke_run_is_still_admitted_from(
     a labeled place passes, and a builder no declared file holds is refused naming
     ``source_files``.
     """
-    from tests._chain_fixtures import training_config
     from traitform_mcp.tools.training_tools import preflight_config
+
+    from tests._chain_fixtures import training_config
 
     data: dict = {
         "dataset_source": DATASET_SOURCE,
@@ -579,9 +584,10 @@ def test_snapshot_copies_the_dataset_builders_module_as_that_module(
     The module, declared under its ``source_files``, is copied at its path under its import
     root; a dataset builder none of them holds refuses the snapshot by name.
     """
-    from tests._chain_fixtures import training_config, weights_statistics
     from traitform_mcp.pipelines.model_build import snapshot_model_source
     from traitform_mcp.pipelines.schemas import train_config
+
+    from tests._chain_fixtures import training_config, weights_statistics
 
     model_source = weights_statistics(
         {

@@ -9,6 +9,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.image_utils import AmbiguousImageStemError
 
 from tests._chain_fixtures import (
     BUILT_DETECTOR,
@@ -18,8 +20,6 @@ from tests._chain_fixtures import (
 from tests._cli_fixtures import run_traitform
 from tests._producer_fixtures import write_image
 from tests._training_values import drawn_split, tiling_block
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from traitform_mcp.pipelines.image_utils import AmbiguousImageStemError
 
 
 def _ingested_bucket(tmp_path: Path) -> tuple[Path, Path]:
@@ -47,8 +47,9 @@ def _ingested_bucket_of(tmp_path: Path, stems: list[str]) -> tuple[Path, Path]:
 
     Returns the project and its undated capture.
     """
-    from tests._producer_fixtures import BRIGHT, painted_frame
     from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
+
+    from tests._producer_fixtures import BRIGHT, painted_frame
 
     source = tmp_path / "source"
     source.mkdir()
@@ -68,8 +69,9 @@ SUBJECT = "leaf"
 
 def _label(bucket: Path, *stems: str) -> None:
     """Write, for each stem's image in ``bucket``, a label document holding one ``leaf`` box."""
-    from tests._producer_fixtures import label_image
     from traitform_annotation.state import Annotation, BBox
+
+    from tests._producer_fixtures import label_image
 
     for stem in stems:
         label_image(

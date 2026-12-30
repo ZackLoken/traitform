@@ -162,7 +162,7 @@ def test_the_lifespan_runs_with_no_arrival_to_classify() -> None:
 
 
 async def _accepting_ws_app(
-    scope: Scope, receive: Receive, send: Send
+    _scope: Scope, _receive: Receive, send: Send
 ) -> None:
     """Accept a WebSocket and send the one message ``hello``, with no origin check of its own."""
     await send({"type": "websocket.accept"})

@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store
 from traitform_annotation.json_io import (
     UNASSESSED,
@@ -134,9 +133,8 @@ def test_the_crowd_flag_round_trips_through_the_encoder_and_the_decoder() -> (
     )
 
     crowd, single = _records(document)
-    assert (
-        crowd["iscrowd"] is True and "iscrowd" not in single
-    )  # written only when set
+    assert crowd["iscrowd"] is True
+    assert "iscrowd" not in single  # written only when set
     got = _decoded(document)
     assert [a.iscrowd for a in got] == [True, False]
 
@@ -155,23 +153,25 @@ def test_the_payload_route_keeps_the_crowd_flag_and_shares_the_decoders_checks()
             "attributes": {"stage": "ripe"},
         }
     )
-    assert kept.iscrowd and kept.attributes == {"stage": "ripe"}
+    assert kept.iscrowd
+    assert kept.attributes == {"stage": "ripe"}
     b = kept.geometry
-    assert isinstance(b, BBox) and (b.x1, b.y1, b.x2, b.y2) == (
+    assert isinstance(b, BBox)
+    assert (b.x1, b.y1, b.x2, b.y2) == (
         1.0,
         2.0,
         30.0,
         40.0,
     )
-    for bad in (
-        {"attributes": {"stage": 12}},
-        {"attributes": {"stage": ""}},
-        {"iscrowd": 2},
-        {"iscrowd": "yes"},
-        {"bbox": [10, 10, 5, 5]},
-        {"bbox": ["1", "2", "3", "4"]},
+    for bad, fault in (
+        ({"attributes": {"stage": 12}}, "attributes {'stage': 12} are not"),
+        ({"attributes": {"stage": ""}}, "attributes {'stage': ''} are not"),
+        ({"iscrowd": 2}, "iscrowd 2 is not 0, 1"),
+        ({"iscrowd": "yes"}, "iscrowd 'yes' is not 0, 1"),
+        ({"bbox": [10, 10, 5, 5]}, "has no positive extent"),
+        ({"bbox": ["1", "2", "3", "4"]}, "is not a list of 4 numbers"),
     ):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=fault):
             annotation_from_payload({"subject": "bur", **bad})
     assert not annotation_from_payload(
         {"subject": "bur", "iscrowd": None}
@@ -368,7 +368,8 @@ def test_gt_record_schema_is_coco_xywh_without_score() -> None:
     )
 
     assert set(data) == {"width", "height", "annotations"}
-    assert data["width"] == 640 and data["height"] == 480
+    assert data["width"] == 640
+    assert data["height"] == 480
     records = _records(data)
     rec = records[0]
     # In-memory is xyxy; the record is COCO xywh, keyed by subject name (no numeric class id).
@@ -555,10 +556,12 @@ def test_box_only_record_reads_as_single_bbox_annotation() -> None:
     )
 
     obj = _records(document)[0]
-    assert "bbox" in obj and "segmentation" not in obj
+    assert "bbox" in obj
+    assert "segmentation" not in obj
 
     got = _decoded(document)
-    assert len(got) == 1 and isinstance(got[0].geometry, BBox)
+    assert len(got) == 1
+    assert isinstance(got[0].geometry, BBox)
     g = got[0].geometry
     assert (g.x1, g.y1, g.x2, g.y2) == (10.0, 20.0, 110.0, 220.0)
 
@@ -686,11 +689,9 @@ def test_partial_provenance_writes_only_set_fields() -> None:
         assert k not in obj
     (box,) = _decoded(document)
     assert box.created_by == "claude"
-    assert (
-        box.created_at is None
-        and box.accepted_by is None
-        and box.accepted_at is None
-    )
+    assert box.created_at is None
+    assert box.accepted_by is None
+    assert box.accepted_at is None
 
 
 def test_provenance_set_by_mutation_survives_encoding() -> None:
@@ -759,8 +760,9 @@ def test_the_writer_refuses_a_present_document_and_keeps_it(
 def test_a_present_empty_document_and_a_missing_one_both_read_empty(
     tmp_path: Path,
 ) -> None:
-    from tests._producer_fixtures import store_labels
     from traitform_annotation.json_io import read_document_versioned
+
+    from tests._producer_fixtures import store_labels
 
     store_labels(
         _labeled_image(tmp_path, "present_empty"),
@@ -782,7 +784,8 @@ def test_an_absent_document_reads_empty_at_the_absent_version(
     from traitform_annotation.json_io import read_document_versioned
 
     doc, version = read_document_versioned(_key(tmp_path, "never_written"))
-    assert doc.annotations == [] and doc.marks == {}
+    assert doc.annotations == []
+    assert doc.marks == {}
     assert version == traitform_store.Version.ABSENT
 
 
@@ -849,7 +852,7 @@ def test_entry_without_subject_raises() -> None:
 
 
 @pytest.mark.parametrize(
-    "key_name, value",
+    ("key_name", "value"),
     [
         ("bbox", [1.0, 2.0, 3.0]),  # wrong length
         ("bbox", [1, 2, 3, 4, 5]),  # wrong length
@@ -994,14 +997,12 @@ def test_an_absent_key_still_reads_as_absent() -> None:
             ],
         }
     )
-    assert (
-        leaf.geometry is None and leaf.score is None and leaf.attributes == {}
-    )
-    assert (
-        isinstance(bud.geometry, BBox)
-        and bud.score is None
-        and not bud.iscrowd
-    )
+    assert leaf.geometry is None
+    assert leaf.score is None
+    assert leaf.attributes == {}
+    assert isinstance(bud.geometry, BBox)
+    assert bud.score is None
+    assert not bud.iscrowd
 
 
 @pytest.mark.parametrize(
@@ -1216,9 +1217,10 @@ def test_whole_image_rating_never_becomes_a_target(tmp_path: Path) -> None:
     A geometry-less annotation under a scope declaring an attribute takes no box row and no
     attribute row.
     """
-    from tests._producer_fixtures import registry_of, scope_over
     from traitform_mcp import subject_registry as cr
     from traitform_mcp.pipelines.data.label_queries import json_det_targets
+
+    from tests._producer_fixtures import registry_of, scope_over
 
     rating = _decoded(
         document_payload(
@@ -1233,7 +1235,8 @@ def test_whole_image_rating_never_becomes_a_target(tmp_path: Path) -> None:
         "bud",
     )
     target = json_det_targets(rating, scope)
-    assert target["boxes"] == [] and target["attributes"].shape == (0, 1)
+    assert target["boxes"] == []
+    assert target["attributes"].shape == (0, 1)
 
 
 # -- the encoder's own extent rail --------------------------------------------
@@ -1244,7 +1247,7 @@ def test_a_box_that_would_round_to_zero_extent_is_refused_at_encoding() -> (
 ):
     """A box with real extent rounding to zero on the stored 2-decimal grid is refused."""
     sliver = Annotation(subject="bud", geometry=BBox(1.0, 1.0, 1.003, 1.003))
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="rounds to no positive extent"):
         document_payload([sliver], 10, 10)
 
 
@@ -1256,7 +1259,7 @@ def test_a_polygon_that_would_round_to_a_zero_extent_box_is_refused_at_encoding(
         subject="bud",
         geometry=Polygon([[(1.0, 1.0), (1.002, 1.0), (1.002, 1.002)]]),
     )
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="rounds to no positive extent"):
         document_payload([sliver], 10, 10)
 
 
@@ -1268,7 +1271,7 @@ def test_a_polygon_whose_vertices_all_round_to_one_point_is_refused_at_encoding(
         subject="bud",
         geometry=Polygon([[(0.996, 0.996), (1.004, 0.996), (1.004, 1.004)]]),
     )
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="rounds to no positive extent"):
         document_payload([sliver], 10, 10)
 
 

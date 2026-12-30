@@ -12,13 +12,13 @@ from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 
 import pytest
-
 import traitform_store as ts
+from traitform_mcp.pipelines.postprocessing import plant_mapping
+
 from tests._mapping_fixtures import (
     register_plant_registry_for,
     write_plots_csv,
 )
-from traitform_mcp.pipelines.postprocessing import plant_mapping
 
 
 def _registered(project: Path) -> str:
@@ -79,6 +79,12 @@ def test_a_staged_source_snapshot_lays_out_each_copy_its_record_names(
     tmp_path: Path,
 ) -> None:
     """``run_layout`` places every copy the snapshot record names, at its recorded digest."""
+    from traitform_mcp.pipelines.model_build import (
+        SNAPSHOT_DIR,
+        staged_sources,
+    )
+    from traitform_mcp.pipelines.schemas import train_config
+
     from tests._chain_fixtures import (
         BESPOKE_MODELS,
         GT_ANCHOR_DETECTOR,
@@ -86,11 +92,6 @@ def test_a_staged_source_snapshot_lays_out_each_copy_its_record_names(
         weights_normalization,
     )
     from tests._training_values import drawn_split
-    from traitform_mcp.pipelines.model_build import (
-        SNAPSHOT_DIR,
-        staged_sources,
-    )
-    from traitform_mcp.pipelines.schemas import train_config
 
     source = {
         "builder": GT_ANCHOR_DETECTOR,
@@ -173,7 +174,7 @@ def make_proposer() -> object:
     from traitform_mcp.pipelines.proposal import Proposal
 
     class _Empty:
-        def propose(self, image_path: str, **params: object) -> Proposal:
+        def propose(self, _image_path: str, **_params: object) -> Proposal:
             return Proposal([], NoPass())
 
     return _Empty()

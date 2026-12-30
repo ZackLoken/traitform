@@ -11,9 +11,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
-from tests import _trait_fixtures as fx
-from tests._producer_fixtures import registry_of, registry_over
 from traitform_mcp import subject_registry as cr
 from traitform_mcp.operationalization import (
     OperationalizationRefusedError,
@@ -25,6 +22,9 @@ from traitform_mcp.traits import (
     STATE_CROSSING_DATES,
     PositiveState,
 )
+
+from tests import _trait_fixtures as fx
+from tests._producer_fixtures import registry_of, registry_over
 
 _CROSSING = fx.with_operationalization(
     fx.CROSSING_SPEC,
@@ -75,14 +75,16 @@ def test_positive_state_problem_names_an_unknown_subject(
     registry = cr.registry_for_dataset_root(project)
     assert registry is not None
     problem = cr.positive_state_problem(registry, "no_such_subject", OPEN)
-    assert problem is not None and "no subject" in problem
+    assert problem is not None
+    assert "no subject" in problem
 
 
 def test_positive_state_problem_names_a_subject_declaring_no_such_attribute() -> (
     None
 ):
     problem = cr.positive_state_problem(registry_of("bush"), "bush", OPEN)
-    assert problem is not None and "declares no attribute 'state'" in problem
+    assert problem is not None
+    assert "declares no attribute 'state'" in problem
 
 
 def test_positive_state_problem_names_the_value_its_attribute_does_not_list(
@@ -93,9 +95,9 @@ def test_positive_state_problem_names_the_value_its_attribute_does_not_list(
     problem = cr.positive_state_problem(
         registry, "flower", PositiveState(attribute="state", value="shed")
     )
-    assert (
-        problem is not None and "'shed'" in problem and "'flower'" in problem
-    )
+    assert problem is not None
+    assert "'shed'" in problem
+    assert "'flower'" in problem
 
 
 # ── the proposal's registry check, through the tool ──────────────────────────
@@ -139,9 +141,8 @@ def test_the_tool_refuses_a_project_registering_two_datasets_with_no_dataset_roo
     result = _propose(project)
 
     assert "registers 2 datasets" in result["error"]
-    assert (
-        dataset_a.name in result["error"] and dataset_b.name in result["error"]
-    )
+    assert dataset_a.name in result["error"]
+    assert dataset_b.name in result["error"]
     assert "dataset_root" in result["error"]
 
 
@@ -190,7 +191,8 @@ def test_a_confirmed_crossing_whose_delivered_registry_lost_the_class_refuses_wi
         )
 
     problem = cr.positive_state_problem(_WITHOUT_OPEN, "flower", OPEN)
-    assert problem is not None and problem in str(excinfo.value)
+    assert problem is not None
+    assert problem in str(excinfo.value)
 
 
 def test_confirming_a_new_revision_does_not_clear_a_live_registry_problem(
@@ -239,14 +241,15 @@ def test_a_crossing_delivery_reads_the_registry_of_its_buckets_dataset_root(
     delivery's positive-class check reads.
     """
     pytest.importorskip("torch")
+    from traitform_mcp.tools.phenology_tools import (
+        deliver_phenology_milestones,
+    )
+
     from tests._chain_fixtures import (
         ATTRIBUTE,
         PLANTS,
         SUBJECT,
         attributed_series,
-    )
-    from traitform_mcp.tools.phenology_tools import (
-        deliver_phenology_milestones,
     )
 
     series = attributed_series(tmp_path, assessed=False)

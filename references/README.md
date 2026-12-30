@@ -24,9 +24,9 @@ implementation detail, and not choices that are matters of engineering taste.
 One file per publication, `references/<key>.md`, where `<key>` matches the filename stem and is
 `firstauthor` plus year plus a short word, lowercase, hyphenated. PDFs live in
 `references/pdf/<key>.pdf` and are not tracked, because redistributing paywalled papers is
-infringement and the files are large. The metadata, quotes, and anchors are tracked, so CI can check
-everything except the quote match, and the quote match runs for anyone who has fetched the papers.
-Record `url` so fetching is reproducible.
+infringement and the files are large. The metadata, quotes, and anchors are tracked, so any clone
+can check everything except the quote match, and the quote match runs for anyone who has fetched the
+papers. Record `url` so fetching is reproducible.
 
 ## Format
 

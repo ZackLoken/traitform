@@ -24,7 +24,6 @@ from pathlib import Path
 from typing import IO, Annotated, Literal, cast
 
 from pydantic import BaseModel, Field
-
 from traitform_store import canonical_path
 
 if sys.platform == "win32":
@@ -288,7 +287,7 @@ def _collect_output(handle: IO[bytes]) -> str:
     try:
         handle.seek(0)
         return handle.read().decode("utf-8", errors="replace").strip()
-    except Exception:
+    except (OSError, ValueError):
         return ""
     finally:
         handle.close()
@@ -298,8 +297,8 @@ def _release_output(entry: _Launched) -> None:
     """Close the capture file a process that is no longer tracked was writing to."""
     try:
         entry.output.close()
-    except Exception:
-        pass
+    except OSError:
+        logger.debug("TensorBoard capture did not close", exc_info=True)
 
 
 def _accepts(port: int) -> bool:
@@ -366,7 +365,9 @@ def launch_tensorboard(directory: Path) -> TensorboardLaunch:
                 proc.wait(timeout=_STOP_WAIT_SECONDS)
             except subprocess.TimeoutExpired:
                 error = f"{error}; kill unconfirmed for pid {proc.pid}"
-        logger.warning("Failed to launch TensorBoard: %s", error)
+        logger.warning(
+            "Failed to launch TensorBoard: %s", error, exc_info=True
+        )
         return TensorboardFailure(error=error, output=None)
 
     while proc.poll() is None and not _accepts(port):

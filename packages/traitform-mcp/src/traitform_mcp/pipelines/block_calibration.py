@@ -14,6 +14,7 @@ import numpy as np
 
 if TYPE_CHECKING:
     from traitform_annotation.json_io import LabelDocument
+
     from traitform_mcp.pipelines.schemas import SpatialManifest
 
 logger = logging.getLogger(__name__)
@@ -117,6 +118,7 @@ def check_completeness(
     ``where``.
     """
     from traitform_annotation.json_io import covers
+
     from traitform_mcp.assessment import AssessmentRefusedError
 
     marks = document.marks.get(subject, [])

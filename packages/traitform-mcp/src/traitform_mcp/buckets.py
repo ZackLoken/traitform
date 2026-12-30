@@ -19,10 +19,10 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Literal, NamedTuple
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, TypeAdapter
-
 import traitform_store
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, TypeAdapter
 from traitform_annotation.text import DatasetId
+
 from traitform_mcp.model_registry import Producer
 from traitform_mcp.pipelines.data.selection import ClassScope
 from traitform_mcp.pipelines.execution import ProposalExecution

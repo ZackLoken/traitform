@@ -122,7 +122,6 @@ def test_scoring_labels_read_back_from_disk_is_unaffected_by_the_shared_grid(
     tmp_path: Path,
 ) -> None:
     """Stored labels scored against predictions reproducing them match exactly."""
-    from tests._producer_fixtures import label_image
     from traitform_annotation import json_io
     from traitform_annotation.state import Annotation, BBox
     from traitform_mcp.dataset_layout import (
@@ -134,6 +133,8 @@ def test_scoring_labels_read_back_from_disk_is_unaffected_by_the_shared_grid(
         detection_metrics,
         records_from_annotation,
     )
+
+    from tests._producer_fixtures import label_image
 
     label = label_key(tmp_path, UNDATED_BUCKET, "image_one")
     label_image(

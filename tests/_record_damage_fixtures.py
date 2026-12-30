@@ -12,7 +12,6 @@ from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store as ts
 from traitform_store.file_backend import (
     _DATABASE_SIDECARS,

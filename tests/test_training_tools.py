@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 from tests._chain_fixtures import (
     BESPOKE_CLASSIFIER,
@@ -36,15 +37,12 @@ from tests._training_values import (
     tiling_block,
 )
 from tests._web_fixtures import INVARIANCES, new_project
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from typing import NoReturn, Required, TypedDict, Unpack
 
     from torch.utils.data import DataLoader
-
-    from tests.bespoke_models import BespokeDetection
     from traitform_mcp.experiments import SweepOutcome
     from traitform_mcp.pipelines.data.label_queries import Admission
     from traitform_mcp.pipelines.data.selection import ClassScope
@@ -55,6 +53,8 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.model_build import SourceLayout, StagedSources
     from traitform_mcp.pipelines.schemas import DataSpec, TrainConfigSchema
     from traitform_mcp.pipelines.training.run_registry import TrainRun
+
+    from tests.bespoke_models import BespokeDetection
 
     class _DetectionBuilderKeywords(TypedDict, total=False):
         """The keywords ``build_bespoke_detection`` takes."""
@@ -94,8 +94,9 @@ def _bud_image(image: Path, *, labeled: bool = True) -> None:
 
     Unless ``labeled`` is false, it also writes the label document holding that ``bud`` box.
     """
-    from tests._producer_fixtures import BRIGHT, label_image, painted_frame
     from traitform_annotation.state import Annotation, BBox
+
+    from tests._producer_fixtures import BRIGHT, label_image, painted_frame
 
     image.parent.mkdir(parents=True, exist_ok=True)
     painted_frame(20, 20, (0, 0, 0), [((2, 2, 10, 10), BRIGHT)]).save(image)
@@ -117,7 +118,7 @@ def _damaged(image: Path, stored: bytes) -> None:
 
 
 # --------------------------------------------------------------------------
-# preflight_config: stages
+# The stages preflight_config admits and refuses
 # --------------------------------------------------------------------------
 
 
@@ -182,13 +183,14 @@ def test_a_smoke_preflight_validates_its_config_once(
     A smoke preflight that admits a config records one validation, of ``TrainConfigSchema``.
     """
     pytest.importorskip("torch")
+    from traitform_mcp.tools.training_tools import preflight_config
+
     from tests.tiny_trainer_fixtures import (
         TWO_RATE_REGRESSOR,
         count_validations,
         regressor_config,
         write_regression_dataset,
     )
-    from traitform_mcp.tools.training_tools import preflight_config
 
     intensities = [0.10, 0.25, 0.40, 0.55, 0.70, 0.85]
     images_dir, csv_path = write_regression_dataset(
@@ -276,7 +278,6 @@ def test_preflight_config_overfit_restores_rng_state(
 
     import numpy as np
     import torch
-
     from traitform_mcp.pipelines import model_contract
     from traitform_mcp.tools.training_tools import preflight_config
 
@@ -423,12 +424,13 @@ def test_preflight_config_blocks_rather_than_swallows_an_unreadable_label(
     Its issues carry the refusal the admission raises naming the document.
     """
     pytest.importorskip("torch")
-    from tests._producer_fixtures import staged_layout
-    from tests._record_damage_fixtures import UNDECODABLE
     from traitform_annotation import json_io
     from traitform_mcp.pipelines.data.split_construction import auto_train_val
     from traitform_mcp.pipelines.schemas import DataSpec
     from traitform_mcp.tools.training_tools import preflight_config
+
+    from tests._producer_fixtures import staged_layout
+    from tests._record_damage_fixtures import UNDECODABLE
 
     imgs = image_dir(tmp_path, UNDATED_BUCKET)
     _bud_image(imgs / "ann.jpg")
@@ -649,8 +651,9 @@ def test_preflight_calibration_ratio_wrong_task_flags_issue(
 
     The issue names calibration_ratio and the reserved strips it needs.
     """
-    from tests.tiny_trainer_fixtures import write_regression_dataset
     from traitform_mcp.tools.training_tools import preflight_config
+
+    from tests.tiny_trainer_fixtures import write_regression_dataset
 
     images_dir, csv_path = write_regression_dataset(
         tmp_path, [0.1, 0.3, 0.5, 0.7], [0, 1, 0, 1], height=32, width=32
@@ -745,8 +748,9 @@ def test_preflight_reserved_regions_report_an_unreadable_label_by_name(
     An issue names the document and its decode failure.
     """
     pytest.importorskip("torch")
-    from tests._record_damage_fixtures import UNDECODABLE
     from traitform_mcp.tools.training_tools import preflight_config
+
+    from tests._record_damage_fixtures import UNDECODABLE
 
     images_dir, _stem = big_single_source(tmp_path / "ds", 4000, 3000)
     _damaged(images_dir / "mosaic.png", UNDECODABLE)
@@ -816,11 +820,12 @@ def _built_groups(config: dict) -> list[tuple[float, float]]:
     head rates.
     """
     pytest.importorskip("torch")
-    from tests.tiny_trainer_fixtures import build_two_rate_regressor
     from traitform_mcp.pipelines.schemas import train_config
     from traitform_mcp.pipelines.training.optimizer_factory import (
         build_optimizer,
     )
+
+    from tests.tiny_trainer_fixtures import build_two_rate_regressor
 
     regime = train_config(config).trainer_reads().regime
     assert regime is not None
@@ -836,7 +841,7 @@ def _built_groups(config: dict) -> list[tuple[float, float]]:
 
 @pytest.mark.parametrize("training_source", [None, TRAIN_BESPOKE])
 @pytest.mark.parametrize(
-    "unstated, named",
+    ("unstated", "named"),
     [
         ("conf_threshold", "evaluation.conf_threshold unstated"),
         ("batch_size", "batch_size unstated"),
@@ -1033,9 +1038,10 @@ def test_a_trials_combined_point_is_admitted_as_the_launch_door_admits_it(
     A trial whose combined point is a default-trainer config with no ``stages`` ends failed
     naming why, with nothing resolved; a combination the door admits opens its trial resolved.
     """
-    from tests._verified_checkpoint_fixtures import opened_sweep
     from traitform_mcp.experiments import observe, read_run
     from traitform_mcp.tools.training_tools import open_trial
+
+    from tests._verified_checkpoint_fixtures import opened_sweep
 
     base = training_config(tmp_path, BUILT_DETECTOR, _labeled(tmp_path))
     sweep = opened_sweep(
@@ -1057,7 +1063,8 @@ def test_a_trials_combined_point_is_admitted_as_the_launch_door_admits_it(
         sweep, "refused", {"training_source": None, "stages": None}
     )
     final = observe(refused).final
-    assert final is not None and final.state == "failed"
+    assert final is not None
+    assert final.state == "failed"
     assert final.status_error is not None
     assert "['stages'] unstated" in final.status_error
     assert read_run(refused).resolved is None
@@ -1130,8 +1137,9 @@ def _the_sweep(project: Path) -> Path:
 
 def _sweep_of(project: Path, base: dict) -> Path:
     """Return the one sweep of ``project``, opened over ``base`` by the sweep door when none is."""
-    from tests._verified_checkpoint_fixtures import opened_sweep
     from traitform_mcp import experiments
+
+    from tests._verified_checkpoint_fixtures import opened_sweep
 
     return (
         _the_sweep(project)
@@ -1170,7 +1178,6 @@ def _complete(run: TrainRun) -> TrainRun:
     The save goes through the run's own writer, ``TrainContext.save_checkpoint``.
     """
     import torch
-
     from traitform_mcp.pipelines.model_build import STATE_DICT_KEY
     from traitform_mcp.pipelines.training.envelope import TrainContext
 
@@ -1214,7 +1221,8 @@ def _patch_hpo_trial_machinery(
     ``captured`` when one is given; ``recorded_datasets`` answers the same stand-in, the data
     geometry is empty, and no sampler is built.
     """
-    from traitform_mcp.pipelines.data import samplers, split_construction as sc
+    from traitform_mcp.pipelines.data import samplers
+    from traitform_mcp.pipelines.data import split_construction as sc
     from traitform_mcp.pipelines.schemas import TrainGeometry
     from traitform_mcp.pipelines.training import generic_trainer as gt
 
@@ -1222,11 +1230,11 @@ def _patch_hpo_trial_machinery(
     ds = _FakeDataset()
 
     def fake_auto_train_val(
-        project: Path,
-        task: str,
+        _project: Path,
+        _task: str,
         data: DataSpec,
         transforms: object,
-        plan: SourceLayout,
+        _plan: SourceLayout,
         **_: object,
     ) -> tuple[_FakeDataset, _FakeDataset, Partition, DataSpec]:
         if captured is not None:
@@ -1246,16 +1254,18 @@ def _patch_hpo_trial_machinery(
         )
 
     monkeypatch.setattr(sc, "auto_train_val", fake_auto_train_val)
-    monkeypatch.setattr(sc, "recorded_datasets", lambda *a, **k: (ds, ds))
+    monkeypatch.setattr(sc, "recorded_datasets", lambda *_args: (ds, ds))
     monkeypatch.setattr(
         gt,
         "effective_data_geometry",
-        lambda task, data, train_ds, stated: TrainGeometry(
+        lambda *_args: TrainGeometry(
             native_size=None, object_density=None, detector=None
         ),
     )
     monkeypatch.setattr(gt, "train", fake_train)
-    monkeypatch.setattr(samplers, "build_sampler", lambda *a, **k: None)
+    monkeypatch.setattr(
+        samplers, "build_sampler", lambda *_args, **_kwargs: None
+    )
 
 
 def _spaces_searched(monkeypatch: pytest.MonkeyPatch) -> list:
@@ -1277,12 +1287,7 @@ def _spaces_searched(monkeypatch: pytest.MonkeyPatch) -> list:
 
 
 def _completed_train(
-    run: TrainRun,
-    train_loader: DataLoader,
-    val_loader: DataLoader | None,
-    epoch_callback: Callable[[int, dict], None] | None = None,
-    batch_callback: Callable[[int, int, dict], None] | None = None,
-    resume_from: str = "",
+    run: TrainRun, *_args: object, **_kwargs: object
 ) -> TrainRun:
     """Mark the run completed, reporting no epoch."""
     run.status = "completed"
@@ -1301,11 +1306,10 @@ def test_run_hpo_trial_reports_each_epoch_and_its_result_is_the_best_of_them(
 
     def fake_train(
         run: TrainRun,
-        train_loader: DataLoader,
-        val_loader: DataLoader | None,
+        _train_loader: DataLoader,
+        _val_loader: DataLoader | None,
         epoch_callback: Callable[[int, dict], None] | None = None,
-        batch_callback: Callable[[int, int, dict], None] | None = None,
-        resume_from: str = "",
+        **_kwargs: object,
     ) -> TrainRun:
         for epoch, value in enumerate([50.0, 40.0, 30.0]):
             if epoch_callback:
@@ -1318,7 +1322,8 @@ def test_run_hpo_trial_reports_each_epoch_and_its_result_is_the_best_of_them(
     _trial({"optimizer.head_lr": 3e-4}, reported.append, base, tmp_path)
     assert reported == [50.0, 40.0, 30.0]
     outcome = _sweep_outcome(tmp_path)
-    assert outcome.kind == "finite_best" and outcome.best_value == 30.0
+    assert outcome.kind == "finite_best"
+    assert outcome.best_value == 30.0
 
 
 @pytest.mark.parametrize(
@@ -1340,11 +1345,10 @@ def test_a_sweeps_best_at_an_end_of_its_stated_range_is_reported(
 
     def fake_train(
         run: TrainRun,
-        train_loader: DataLoader,
-        val_loader: DataLoader | None,
+        _train_loader: DataLoader,
+        _val_loader: DataLoader | None,
         epoch_callback: Callable[[int, dict], None] | None = None,
-        batch_callback: Callable[[int, int, dict], None] | None = None,
-        resume_from: str = "",
+        **_kwargs: object,
     ) -> TrainRun:
         if epoch_callback:
             epoch_callback(0, _row(30.0))
@@ -1369,14 +1373,7 @@ def test_run_hpo_trial_that_fails_has_no_result(
     pytest.importorskip("torch")
     from traitform_mcp.experiments import observe
 
-    def fake_train(
-        run: TrainRun,
-        train_loader: DataLoader,
-        val_loader: DataLoader | None,
-        epoch_callback: Callable[[int, dict], None] | None = None,
-        batch_callback: Callable[[int, int, dict], None] | None = None,
-        resume_from: str = "",
-    ) -> NoReturn:
+    def fake_train(*_args: object, **_kwargs: object) -> NoReturn:
         raise RuntimeError("CUDA out of memory")
 
     base = _detection_base(tmp_path)
@@ -1401,11 +1398,10 @@ def test_run_hpo_trial_result_is_the_highest_value_for_a_higher_is_better_metric
 
     def fake_train(
         run: TrainRun,
-        train_loader: DataLoader,
-        val_loader: DataLoader | None,
+        _train_loader: DataLoader,
+        _val_loader: DataLoader | None,
         epoch_callback: Callable[[int, dict], None] | None = None,
-        batch_callback: Callable[[int, int, dict], None] | None = None,
-        resume_from: str = "",
+        **_kwargs: object,
     ) -> TrainRun:
         for epoch, value in enumerate([0.5, 0.9, 0.6]):
             if epoch_callback:
@@ -1418,7 +1414,8 @@ def test_run_hpo_trial_result_is_the_highest_value_for_a_higher_is_better_metric
     _trial({"optimizer.head_lr": 3e-4}, reported.append, base, tmp_path)
     assert reported == [0.5, 0.9, 0.6]
     outcome = _sweep_outcome(tmp_path)
-    assert outcome.kind == "finite_best" and outcome.best_value == 0.9
+    assert outcome.kind == "finite_best"
+    assert outcome.best_value == 0.9
 
 
 def test_a_failed_trial_never_outranks_a_real_one_under_a_maximize_direction(
@@ -1432,11 +1429,10 @@ def test_a_failed_trial_never_outranks_a_real_one_under_a_maximize_direction(
 
     def fake_train_ok(
         run: TrainRun,
-        train_loader: DataLoader,
-        val_loader: DataLoader | None,
+        _train_loader: DataLoader,
+        _val_loader: DataLoader | None,
         epoch_callback: Callable[[int, dict], None] | None = None,
-        batch_callback: Callable[[int, int, dict], None] | None = None,
-        resume_from: str = "",
+        **_kwargs: object,
     ) -> TrainRun:
         if epoch_callback:
             epoch_callback(0, _row(0.7, metric="accuracy"))
@@ -1446,14 +1442,7 @@ def test_a_failed_trial_never_outranks_a_real_one_under_a_maximize_direction(
     real: list = []
     _trial({"optimizer.head_lr": 3e-4}, real.append, base, tmp_path, "real")
 
-    def fake_train_fails(
-        run: TrainRun,
-        train_loader: DataLoader,
-        val_loader: DataLoader | None,
-        epoch_callback: Callable[[int, dict], None] | None = None,
-        batch_callback: Callable[[int, int, dict], None] | None = None,
-        resume_from: str = "",
-    ) -> NoReturn:
+    def fake_train_fails(*_args: object, **_kwargs: object) -> NoReturn:
         raise RuntimeError("boom")
 
     _patch_hpo_trial_machinery(monkeypatch, fake_train_fails, base, tmp_path)
@@ -1482,12 +1471,7 @@ def test_run_hpo_trial_uses_base_augmentation_and_model(
     captured: dict = {}
 
     def fake_train(
-        run: TrainRun,
-        train_loader: DataLoader,
-        val_loader: DataLoader | None,
-        epoch_callback: Callable[[int, dict], None] | None = None,
-        batch_callback: Callable[[int, int, dict], None] | None = None,
-        resume_from: str = "",
+        run: TrainRun, *_args: object, **_kwargs: object
     ) -> TrainRun:
         captured["model_source"] = run.spec.model_source.model_dump(
             exclude_unset=True
@@ -1582,7 +1566,9 @@ def test_run_hpo_trial_producer_fed_data_split_seed_over_the_single_source_spati
     from traitform_mcp.pipelines.training import generic_trainer as gt
 
     monkeypatch.setattr(gt, "train", _completed_train)
-    monkeypatch.setattr(samplers, "build_sampler", lambda *a, **k: None)
+    monkeypatch.setattr(
+        samplers, "build_sampler", lambda *_args, **_kwargs: None
+    )
 
     trial_dir = _trial({"data.split.seed": 3}, [].append, base, tmp_path)
 
@@ -1604,12 +1590,7 @@ def test_a_trials_launch_record_carries_the_seed_it_trained_under(
     captured: dict = {}
 
     def fake_train(
-        run: TrainRun,
-        train_loader: DataLoader,
-        val_loader: DataLoader | None,
-        epoch_callback: Callable[[int, dict], None] | None = None,
-        batch_callback: Callable[[int, int, dict], None] | None = None,
-        resume_from: str = "",
+        run: TrainRun, *_args: object, **_kwargs: object
     ) -> TrainRun:
         captured["seed"] = run.spec.seed
         run.status = "completed"
@@ -1678,10 +1659,11 @@ def test_get_worst_predictions_reads_canonical_confidence(
     box geometry.
     """
     pytest.importorskip("torch")
-    from tests._chain_fixtures import detected, detection_pass, published
-    from tests._producer_fixtures import label_image, write_image
     from traitform_annotation.state import Annotation, BBox
     from traitform_mcp.tools.vision_tools import get_worst_predictions
+
+    from tests._chain_fixtures import detected, detection_pass, published
+    from tests._producer_fixtures import label_image, write_image
 
     images = image_dir(tmp_path, UNDATED_BUCKET)
     scored = {
@@ -1731,13 +1713,11 @@ def test_an_ordinary_launch_config_reaches_preflight_admitted_with_no_issue(
     seen = []
 
     def stub_preflight(
-        project: Path,
+        _project: Path,
         spec: TrainConfigSchema | None,
-        plan: StagedSources | None,
+        _plan: StagedSources | None,
         issues: list[str],
-        *,
-        smoke: bool,
-        overfit: bool,
+        **_kwargs: object,
     ) -> tuple[dict, ResolvedRun | None]:
         seen.append((spec, issues))
         return {"valid": False, "issues": ["stub"]}, None
@@ -1749,7 +1729,8 @@ def test_an_ordinary_launch_config_reaches_preflight_admitted_with_no_issue(
 
     assert result == {"error": "Invalid config", "issues": ["stub"]}
     [(spec, issues)] = seen
-    assert spec is not None and issues == []
+    assert spec is not None
+    assert issues == []
 
 
 _CHOICE_SPACE = {
@@ -1814,7 +1795,7 @@ def test_an_ordinary_sweep_payload_still_runs_its_search(
 
 
 @pytest.mark.parametrize(
-    "choices, label",
+    ("choices", "label"),
     [
         ([-1.0, 1e-3], "the first sampled point"),
         ([1e-3, -1.0], "optimizer.head_lr=-1.0"),
@@ -1834,9 +1815,10 @@ def test_a_sweep_opens_over_a_base_omitting_what_its_space_sweeps_and_refuses_an
     and a corner whose applied config the schema refuses is named by its path and its point's
     label with nothing opened, whether it is the first corner or a later one.
     """
-    from tests._verified_checkpoint_fixtures import SWEEP_ARGUMENTS
     from traitform_mcp import experiments
     from traitform_mcp.tools import training_tools
+
+    from tests._verified_checkpoint_fixtures import SWEEP_ARGUMENTS
 
     monkeypatch.chdir(tmp_path)
     base = training_config(tmp_path, BUILT_DETECTOR, _labeled(tmp_path))
@@ -1915,13 +1897,11 @@ def _door_issues(
     seen: list = []
 
     def stub_preflight(
-        project: Path,
-        spec: TrainConfigSchema | None,
-        sources: StagedSources | None,
+        _project: Path,
+        _spec: TrainConfigSchema | None,
+        _sources: StagedSources | None,
         issues: list[str],
-        *,
-        smoke: bool,
-        overfit: bool,
+        **_kwargs: object,
     ) -> tuple[dict, ResolvedRun | None]:
         seen.append(issues)
         return {"valid": False, "issues": ["stub"]}, None
@@ -1956,7 +1936,7 @@ _BRIGHTNESS_ALONE = {
 
 @pytest.mark.parametrize("door", ["preflight_config", "launch_training"])
 @pytest.mark.parametrize(
-    "answers, transforms, refused",
+    ("answers", "transforms", "refused"),
     [
         (
             {"horizontal_flip": False},
@@ -2046,12 +2026,13 @@ def test_the_launch_doors_judge_each_augmentation_by_the_invariance_the_project_
     assert len(named) == len(refused), issues
     for fact, issue in zip(refused, named, strict=True):
         assert repr(next(iter(transforms))) in issue, issue
-        assert repr(fact) in issue and "initialize_project" in issue, issue
+        assert repr(fact) in issue, issue
+        assert "initialize_project" in issue, issue
         assert f"({getattr(stated, fact)!r})" in issue, issue
 
 
 @pytest.mark.parametrize(
-    "transforms, field, refusal",
+    ("transforms", "field", "refusal"),
     [
         ({"horizontal_flip": {"p": -0.5}}, "p", "greater than or equal to 0"),
         (
@@ -2133,9 +2114,10 @@ def test_a_sweep_refuses_the_point_its_augmentation_axis_samples_against_the_rec
     zero relies on no invariance and a nonzero one on color, so a record stating color false
     refuses the nonzero corner by its label with nothing opened, and one stating it true opens.
     """
-    from tests._verified_checkpoint_fixtures import SWEEP_ARGUMENTS
     from traitform_mcp import experiments
     from traitform_mcp.tools import training_tools
+
+    from tests._verified_checkpoint_fixtures import SWEEP_ARGUMENTS
 
     monkeypatch.chdir(tmp_path)
     base = training_config(
@@ -2368,15 +2350,16 @@ def test_cancel_end_to_end_through_the_real_trainer_ends_canceled_with_records_a
     pytest.importorskip("torch")
     import math
 
-    from tests.tiny_trainer_fixtures import (
-        regressor_config,
-        write_regression_dataset,
-    )
     from traitform_mcp.experiments import (
         TrialPoint,
         observe,
         read_run,
         request_cancel,
+    )
+
+    from tests.tiny_trainer_fixtures import (
+        regressor_config,
+        write_regression_dataset,
     )
 
     images_dir, csv_path = write_regression_dataset(

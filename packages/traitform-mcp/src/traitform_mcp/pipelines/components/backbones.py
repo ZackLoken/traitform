@@ -176,7 +176,7 @@ class _BufferHold:
     def __init__(self) -> None:
         self._before: dict[str, torch.Tensor] = {}
 
-    def take(self, module: nn.Module, args: tuple[object, ...]) -> None:
+    def take(self, module: nn.Module, _args: tuple[object, ...]) -> None:
         """Copy ``module``'s own buffers as they stand before its forward."""
         self._before = {
             name: buffer.detach().clone()
@@ -184,7 +184,7 @@ class _BufferHold:
         }
 
     def put_back(
-        self, module: nn.Module, args: tuple[object, ...], output: object
+        self, module: nn.Module, _args: tuple[object, ...], _output: object
     ) -> None:
         """Set each of ``module``'s buffers its forward changed back to the copy taken before it."""
         for name, before in self._before.items():

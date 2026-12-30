@@ -9,10 +9,24 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+import traitform_store
 from fastapi.testclient import TestClient
 from PIL import Image
+from traitform_annotation.json_io import document_payload, read_label_document
+from traitform_annotation.state import Annotation, BBox, Polygon
+from traitform_mcp.dataset_layout import (
+    image_dir,
+    image_root,
+    parse_image_path,
+)
+from traitform_mcp.pipelines.execution import NoPass
+from traitform_mcp.pipelines.proposal import Proposal
+from traitform_mcp.subject_registry import Subject, SubjectRegistry
+from traitform_web.jobstore import Completed
+from traitform_web.paths import safe_join
+from traitform_web.routes.annotate import VersionConflictRefusal
+from traitform_web.routes.inference import BucketExistsRefusal
 
-import traitform_store
 from tests import REFUSED_NAMES
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import CROP
@@ -55,7 +69,6 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
     from starlette.testclient import httpx
-
     from traitform_mcp.buckets import Bucket
     from traitform_web.routes.inference import InferenceJob
     from traitform_web.state import OpenProject
@@ -168,11 +181,11 @@ class TestSafeJoin:
     def test_rejects_parent_traversal(self, tmp_path: Path) -> None:
         base = tmp_path / "project"
         base.mkdir()
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="path traversal not allowed"):
             safe_join(base, "..", "escaped")
 
     def test_rejects_absolute(self, tmp_path: Path) -> None:
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="absolute path not allowed"):
             safe_join(tmp_path, "/etc/passwd")
 
     def test_accepts_forward_slashes(self, tmp_path: Path) -> None:
@@ -294,7 +307,6 @@ def test_dataset_tree_per_date_reflects_actual_labels(
 def test_dataset_select_carries_a_label_problem_with_no_subject_named(
     opened_client: TestClient,
     dataset_root: Path,
-    opened_project: Path,
 ) -> None:
     """A subject-less selection carries the label problem of a corrupt label.
 
@@ -321,7 +333,6 @@ def test_dataset_select_carries_a_label_problem_with_no_subject_named(
 def test_dataset_select_populates_state(
     opened_client: TestClient,
     dataset_root: Path,
-    opened_project: Path,
 ) -> None:
     resp = opened_client.post(
         "/api/dataset/select",
@@ -341,7 +352,7 @@ def test_dataset_select_populates_state(
 
 
 def test_dataset_select_returns_400_for_a_stem_collision(
-    opened_client: TestClient, dataset_root: Path, opened_project: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     write_image(image_dir(dataset_root, "2-11-26") / "IMG_0000.PNG")
 
@@ -373,9 +384,8 @@ def test_dataset_select_advisory_reflects_actual_labels(
     refused = opened_client.post(
         "/api/dataset/select", json={**body, "bucket": bucket}
     )
-    assert (
-        refused.status_code == 400 and "no bucket" in refused.json()["detail"]
-    )
+    assert refused.status_code == 400
+    assert "no bucket" in refused.json()["detail"]
     body["bucket"] = bucket
 
     # Save a real label and publish a bucket; the advisory flips to present (never rejects
@@ -391,7 +401,7 @@ def test_dataset_select_advisory_reflects_actual_labels(
 
 
 def test_dataset_select_still_selects_over_an_unreadable_label(
-    opened_client: TestClient, dataset_root: Path, opened_project: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     """A selection over an unreadable label still selects.
 
@@ -418,7 +428,6 @@ def test_dataset_select_still_selects_over_an_unreadable_label(
 def test_an_undated_captures_subjects_are_listed_by_every_door_alike(
     opened_client: TestClient,
     tmp_path: Path,
-    opened_project: Path,
 ) -> None:
     """The tree, subjects route and core query list an undated capture's subjects.
 
@@ -457,7 +466,7 @@ def test_an_undated_captures_subjects_are_listed_by_every_door_alike(
 
 
 def test_a_selection_states_its_capture(
-    opened_client: TestClient, tmp_path: Path, opened_project: Path
+    opened_client: TestClient, tmp_path: Path
 ) -> None:
     root = tmp_path / "no_capture_named"
     image_root(root).mkdir(parents=True)
@@ -472,7 +481,6 @@ def test_a_selection_states_its_capture(
 
 def test_dataset_select_rejects_a_dataset_root_outside_the_allowed_roots(
     opened_client: TestClient,
-    opened_project: Path,
     tmp_path_factory: pytest.TempPathFactory,
 ) -> None:
     outside = tmp_path_factory.mktemp("outside")
@@ -495,7 +503,7 @@ def test_dataset_select_refuses_while_no_project_is_open(
 
 
 def test_dataset_nav_persists_current_index(
-    opened_client: TestClient, dataset_root: Path, opened_project: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     opened_client.post(
         "/api/dataset/select",
@@ -562,7 +570,8 @@ def test_images_etag_revalidation(
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
     first = opened_client.get("/api/images", params=_view(img_path))
     etag = first.headers.get("etag")
-    assert etag and "cache-control" in first.headers
+    assert etag
+    assert "cache-control" in first.headers
 
     again = opened_client.get(
         "/api/images", params=_view(img_path), headers={"If-None-Match": etag}
@@ -595,7 +604,8 @@ def test_images_serve_returns_400_for_a_stem_collision(
 
     resp = opened_client.get("/api/images", params=_view(img_path))
     assert resp.status_code == 400
-    assert "IMG_0000.JPG" in resp.text and "IMG_0000.PNG" in resp.text
+    assert "IMG_0000.JPG" in resp.text
+    assert "IMG_0000.PNG" in resp.text
 
 
 def test_images_bands_returns_400_for_a_stem_collision(
@@ -614,7 +624,7 @@ def test_images_bands_returns_400_for_a_stem_collision(
 
 
 def test_annotate_load_and_save_roundtrip(
-    opened_client: TestClient, dataset_root: Path, tmp_path: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
 
@@ -686,7 +696,6 @@ def test_an_image_under_an_additive_image_root_loads_and_saves(
 def test_annotate_load_returns_400_for_a_stem_collision(
     opened_client: TestClient,
     dataset_root: Path,
-    tmp_path: Path,
 ) -> None:
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
     write_image(image_dir(dataset_root, "2-11-26") / "IMG_0000.PNG")
@@ -701,7 +710,6 @@ def test_annotate_load_returns_400_for_a_stem_collision(
 def test_annotate_load_refuses_an_unreadable_label(
     opened_client: TestClient,
     dataset_root: Path,
-    tmp_path: Path,
 ) -> None:
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
     _unreadable(img_path)
@@ -717,7 +725,6 @@ def test_annotate_load_refuses_an_unreadable_label(
 def test_annotate_load_authorship_person_tool_and_unattributed(
     opened_client: TestClient,
     dataset_root: Path,
-    tmp_path: Path,
 ) -> None:
     """The load route's authorship field classifies each record.
 
@@ -752,7 +759,6 @@ def test_annotate_load_authorship_person_tool_and_unattributed(
 def test_annotate_load_authorship_agrees_with_is_unadjudicated_agent_authorship(
     opened_client: TestClient,
     dataset_root: Path,
-    tmp_path: Path,
 ) -> None:
     """The load route's authorship and ``is_unadjudicated_agent_authorship`` agree on each shape.
 
@@ -796,7 +802,6 @@ def test_annotate_load_authorship_agrees_with_is_unadjudicated_agent_authorship(
 def test_annotate_load_authorship_tool_accepted_through_the_editor(
     opened_client: TestClient,
     dataset_root: Path,
-    tmp_path: Path,
 ) -> None:
     """A model's proposal a person accepts through the editor reads tool_accepted.
 
@@ -841,7 +846,7 @@ def test_annotate_load_authorship_tool_accepted_through_the_editor(
 
 
 def test_annotate_save_empty_preserves_negative(
-    opened_client: TestClient, dataset_root: Path, tmp_path: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     # Clearing all annotations and saving must keep the label document (an {"annotations": []}
     # record), not delete it: it becomes a confirmed negative once the image is completed.
@@ -906,7 +911,7 @@ def _save_box(
 
 
 def test_annotate_save_refuses_a_token_the_document_has_moved_past(
-    opened_client: TestClient, dataset_root: Path, tmp_path: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
     base = _save_box(opened_client, img_path).json()["document"]["base_mtime"]
@@ -928,7 +933,7 @@ def test_annotate_save_refuses_a_token_the_document_has_moved_past(
 
 
 def test_annotate_save_with_the_current_token_is_accepted(
-    opened_client: TestClient, dataset_root: Path, tmp_path: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
     base = _save_box(opened_client, img_path).json()["document"]["base_mtime"]
@@ -945,7 +950,7 @@ def test_annotate_save_with_the_current_token_is_accepted(
 
 
 def test_annotate_load_hands_back_a_token_its_own_save_accepts(
-    opened_client: TestClient, dataset_root: Path, tmp_path: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     """A save accepts the token its load handed back, and a replay of that token is refused.
 
@@ -982,7 +987,7 @@ def test_annotate_load_hands_back_a_token_its_own_save_accepts(
 
 
 def test_annotate_save_without_a_token_still_writes(
-    opened_client: TestClient, dataset_root: Path, tmp_path: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     """A caller that supplies no token skips the comparison and its write still lands."""
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
@@ -992,7 +997,7 @@ def test_annotate_save_without_a_token_still_writes(
 
 
 def test_annotate_save_persists_polygon_as_polygon(
-    opened_client: TestClient, dataset_root: Path, tmp_path: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     # A polygon annotation round-trips as a polygon (its points are the source of truth), never
     # collapsed to a box on disk. Image is 100x80.
@@ -1021,7 +1026,7 @@ def test_annotate_save_persists_polygon_as_polygon(
 
 
 def test_annotate_multi_ring_polygon_round_trips_through_the_route(
-    opened_client: TestClient, dataset_root: Path, tmp_path: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     """An occlusion-split shape re-saved through the route keeps both its rings.
 
@@ -1056,7 +1061,7 @@ def test_annotate_multi_ring_polygon_round_trips_through_the_route(
 
 
 def test_annotate_save_prefers_rings_over_points_when_both_are_sent(
-    opened_client: TestClient, dataset_root: Path, tmp_path: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     """A save that sends both `rings` and `points` stores the `rings`.
 
@@ -1080,7 +1085,7 @@ def test_annotate_save_prefers_rings_over_points_when_both_are_sent(
 
 
 def test_annotate_save_persists_box_as_box(
-    opened_client: TestClient, dataset_root: Path, tmp_path: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
     resp = opened_client.post(
@@ -1115,8 +1120,9 @@ def test_annotate_save_audits_into_the_log_of_the_dataset_it_wrote(
     apiece in the dataset's log, with the same arguments but for the version, and none in the
     project's log.
     """
-    from tests._web_fixtures import bound_to
     from traitform_mcp.tools.annotation_tools import save_annotations
+
+    from tests._web_fixtures import bound_to
 
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
     before = len(audit_rows(dataset_root))
@@ -1151,8 +1157,8 @@ def test_annotate_save_audits_into_the_log_of_the_dataset_it_wrote(
     assert audit_rows(tmp_path, "save_label_document") == []
 
 
+@pytest.mark.usefixtures("opened_client")
 def test_a_document_the_bucket_record_does_not_name_is_no_prediction_of_it(
-    opened_client: TestClient,
     dataset_root: Path,
 ) -> None:
     """An image the bucket's record does not name has no document key in it; a named one has."""
@@ -1173,7 +1179,7 @@ class _PromptedEngine:
     def __init__(self) -> None:
         self.prompts: list[dict[str, JsonValue]] = []
 
-    def propose(self, image_path: str, **params: JsonValue) -> Proposal:
+    def propose(self, _image_path: str, **params: JsonValue) -> Proposal:
         self.prompts.append(params)
         return Proposal(
             [
@@ -1333,10 +1339,10 @@ def test_states_read_each_image_of_the_selected_capture_for_one_subject(
     }
 
 
+@pytest.mark.usefixtures("engines")
 def test_stagings_list_each_staged_bucket_of_an_image_and_none_of_another(
     opened_client: TestClient,
     dataset_root: Path,
-    engines: dict[str, _PromptedEngine],
 ) -> None:
     """Two prompts on one image stage two buckets, both listed for it and neither for the next."""
     image = _image_of(dataset_root)
@@ -1360,10 +1366,10 @@ def test_stagings_list_each_staged_bucket_of_an_image_and_none_of_another(
     assert none.json()["buckets"] == []
 
 
+@pytest.mark.usefixtures("engines")
 def test_a_bucket_holding_no_document_for_an_image_serves_no_proposals(
     opened_client: TestClient,
     dataset_root: Path,
-    engines: dict[str, _PromptedEngine],
 ) -> None:
     """A prompt's bucket belongs to one image; another image of the date serves an empty list."""
     staged = _propose(
@@ -1380,10 +1386,10 @@ def test_a_bucket_holding_no_document_for_an_image_serves_no_proposals(
     assert served.json()["proposals"] == []
 
 
+@pytest.mark.usefixtures("engines")
 def test_a_prompt_records_the_person_who_sent_it_on_both_audit_lines(
     opened_client: TestClient,
     dataset_root: Path,
-    engines: dict[str, _PromptedEngine],
 ) -> None:
     """The proposal's and the publication's audit lines both name the person the prompt names."""
     from traitform_mcp.audit import ACTOR_KEY
@@ -1526,10 +1532,10 @@ def test_a_prompt_naming_no_subject_or_two_kinds_is_refused_by_the_payload(
     assert all(stub.prompts == [] for stub in engines.values())
 
 
+@pytest.mark.usefixtures("engines")
 def test_a_second_prompt_on_one_image_stages_a_second_bucket_beside_the_first(
     opened_client: TestClient,
     dataset_root: Path,
-    engines: dict[str, _PromptedEngine],
 ) -> None:
     """A second prompt on an image stages a bucket of its own; the first's document is unchanged."""
     from traitform_mcp.buckets import read_bucket
@@ -1551,7 +1557,7 @@ def test_a_second_prompt_on_one_image_stages_a_second_bucket_beside_the_first(
 class _PromptPlacedEngine:
     """An engine answering one ringless 10 px box whose left edge is the prompt's x."""
 
-    def propose(self, image_path: str, **params: JsonValue) -> Proposal:
+    def propose(self, _image_path: str, **params: JsonValue) -> Proposal:
         from traitform_mcp.pipelines.proposal_engines import SegmenterParams
 
         stated = SegmenterParams.model_validate(params)
@@ -1570,10 +1576,10 @@ class _PromptPlacedEngine:
         )
 
 
+@pytest.mark.usefixtures("engines")
 def test_a_prompt_overtaken_by_another_stages_its_own_run(
     opened_client: TestClient,
     dataset_root: Path,
-    engines: dict[str, _PromptedEngine],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A prompt whose run is overtaken before it stages publishes its own run's geometry.
@@ -1635,17 +1641,17 @@ def test_a_prompt_overtaken_by_another_stages_its_own_run(
     assert staged_x(overtaking[0].bucket) == pytest.approx(60.0)
 
 
+@pytest.mark.usefixtures("engines")
 def test_an_engine_proposing_nothing_answers_no_bucket(
     opened_client: TestClient,
     dataset_root: Path,
-    engines: dict[str, _PromptedEngine],
 ) -> None:
     from traitform_mcp.buckets import buckets_under
     from traitform_mcp.pipelines.proposal import register_proposal_engine
     from traitform_mcp.pipelines.proposal_engines import PromptableSegmenter
 
     class Empty:
-        def propose(self, image_path: str, **params: JsonValue) -> Proposal:
+        def propose(self, _image_path: str, **_params: JsonValue) -> Proposal:
             return Proposal([], NoPass())
 
     register_proposal_engine(PromptableSegmenter.name, Empty())
@@ -1658,16 +1664,16 @@ def test_an_engine_proposing_nothing_answers_no_bucket(
     assert buckets_under(dataset_root) == []
 
 
+@pytest.mark.usefixtures("engines")
 def test_a_doors_error_answers_400_carrying_its_text(
     opened_client: TestClient,
     dataset_root: Path,
-    engines: dict[str, _PromptedEngine],
 ) -> None:
     from traitform_mcp.pipelines.proposal import register_proposal_engine
     from traitform_mcp.pipelines.proposal_engines import PromptableSegmenter
 
     class Unloadable:
-        def propose(self, image_path: str, **params: JsonValue) -> Proposal:
+        def propose(self, _image_path: str, **_params: JsonValue) -> Proposal:
             raise FileNotFoundError("no checkpoint at the stated name")
 
     register_proposal_engine(PromptableSegmenter.name, Unloadable())
@@ -1679,12 +1685,12 @@ def test_a_doors_error_answers_400_carrying_its_text(
     assert "no checkpoint at the stated name" in resp.json()["detail"]
 
 
+@pytest.mark.usefixtures("engines")
 @pytest.mark.parametrize("damage", [stripped_of_its_engine, made_undecodable])
 def test_a_staging_record_that_will_not_read_answers_400_as_the_tool_does(
     opened_client: TestClient,
     opened_project: Path,
     dataset_root: Path,
-    engines: dict[str, _PromptedEngine],
     monkeypatch: pytest.MonkeyPatch,
     damage: Callable[[traitform_store.Key], str],
 ) -> None:
@@ -1741,13 +1747,14 @@ def _launch_setup(
     ``register_model``, a registered dataset root holding one capture, that capture and the
     inference routes' module.
     """
+    from traitform_web.routes import inference as inference_routes
+
     from tests._verified_checkpoint_fixtures import (
         produced_checkpoint,
         register_checkpoint,
     )
-    from traitform_web.routes import inference as inference_routes
 
-    monkeypatch.setattr(inference_routes, "_worker", lambda job: None)
+    monkeypatch.setattr(inference_routes, "_worker", lambda _job: None)
 
     dataset_root = tmp_path / "data"
     date = "2026-02-11"
@@ -1796,10 +1803,11 @@ def test_a_launch_into_a_bucket_that_exists_fails_its_job_and_writes_nothing(
     version, and the dataset's log gains no line.
     """
     import traitform_store
-    from tests._verified_checkpoint_fixtures import registered_checkpoint
     from traitform_mcp.dataset_layout import bucket_key
     from traitform_mcp.pipelines.execution import Stated
     from traitform_web.routes import inference
+
+    from tests._verified_checkpoint_fixtures import registered_checkpoint
 
     real_worker = inference._worker
     _ckpt, dataset_root, date, inference_routes = _launch_setup(
@@ -2234,7 +2242,7 @@ def test_dataset_state_route_is_retired(opened_client: TestClient) -> None:
 
 
 def test_annotate_save_stamps_created_by(
-    opened_client: TestClient, dataset_root: Path, tmp_path: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     """A human-drawn box is stamped created_by=user:<gui-user> + created_at."""
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
@@ -2253,7 +2261,7 @@ def test_annotate_save_stamps_created_by(
 
 
 def test_annotate_save_polygon_stamps_author(
-    opened_client: TestClient, dataset_root: Path, tmp_path: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     """A human-drawn polygon is stamped created_by=user:<gui-user> (not None)."""
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
@@ -2292,7 +2300,7 @@ def test_annotate_save_naming_no_one_writes_nothing(
 
 
 def test_annotate_load_returns_provenance(
-    opened_client: TestClient, dataset_root: Path, tmp_path: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
     store_labels(
@@ -2323,7 +2331,7 @@ def test_annotate_load_returns_provenance(
 
 
 def test_annotate_resave_preserves_original_creator(
-    opened_client: TestClient, dataset_root: Path, tmp_path: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     """A re-save keeps each loaded shape's original creator and stamps only new shapes.
 
@@ -2374,7 +2382,7 @@ def test_annotate_resave_preserves_original_creator(
 
 
 def test_annotate_resave_keeps_the_crowd_flag(
-    opened_client: TestClient, dataset_root: Path, tmp_path: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     """A crowd region the load route hands the canvas comes back on save as a crowd region.
 
@@ -2413,7 +2421,7 @@ def test_annotate_resave_keeps_the_crowd_flag(
 
 
 @pytest.mark.parametrize(
-    "flag, status, crowd",
+    ("flag", "status", "crowd"),
     [
         ("yes", 400, None),
         ("false", 400, None),
@@ -2428,7 +2436,6 @@ def test_annotate_resave_keeps_the_crowd_flag(
 def test_annotate_save_reads_the_crowd_flag_through_the_decoders_check(
     opened_client: TestClient,
     dataset_root: Path,
-    tmp_path: Path,
     flag: str | int | bool | None,
     status: int,
     crowd: bool | None,
@@ -2506,11 +2513,12 @@ def test_the_mcp_read_and_the_web_load_project_an_annotation_alike(
     ] == mcp
     assert [a["authorship"] for a in web] == ["person", "unattributed"]
     assert [a["index"] for a in web] == [0, 1]
-    assert mcp[0]["iscrowd"] is True and mcp[1]["iscrowd"] is False
+    assert mcp[0]["iscrowd"] is True
+    assert mcp[1]["iscrowd"] is False
 
 
 def test_annotate_polygons_keep_and_stamp_provenance(
-    opened_client: TestClient, dataset_root: Path, tmp_path: Path
+    opened_client: TestClient, dataset_root: Path
 ) -> None:
     img_path = image_dir(dataset_root, "2-11-26") / "IMG_0000.JPG"
     store_labels(

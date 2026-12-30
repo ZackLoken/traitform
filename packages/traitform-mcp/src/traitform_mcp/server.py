@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import importlib
 import inspect
 import logging
 from collections.abc import Callable
@@ -82,28 +83,34 @@ def binding_for(project: str | Path) -> BoundProject:
     return BoundProject(root, record.id, workspace_from_environment())
 
 
-# Import tool modules to declare their handlers. A tool module that needs torch imports it inside
-# its own functions, so every tool registers whether or not torch is installed.
-import traitform_mcp.tools.annotation_tools  # noqa: F401, E402
-import traitform_mcp.tools.calibration_tools  # noqa: F401, E402
-import traitform_mcp.tools.data_tools  # noqa: F401, E402
-import traitform_mcp.tools.delivery_tools  # noqa: F401, E402
-import traitform_mcp.tools.doctor_tools  # noqa: F401, E402
-import traitform_mcp.tools.experiment_tools  # noqa: F401, E402
-import traitform_mcp.tools.feedback_tools  # noqa: F401, E402
-import traitform_mcp.tools.gui_tools  # noqa: F401, E402
-import traitform_mcp.tools.inference_tools  # noqa: F401, E402
-import traitform_mcp.tools.ingest_tools  # noqa: F401, E402
-import traitform_mcp.tools.knowledge_tools  # noqa: F401, E402
-import traitform_mcp.tools.meta_tools  # noqa: F401, E402
-import traitform_mcp.tools.model_tools  # noqa: F401, E402
-import traitform_mcp.tools.orthomosaic_tools  # noqa: F401, E402
-import traitform_mcp.tools.phenology_tools  # noqa: F401, E402
-import traitform_mcp.tools.project_tools  # noqa: F401, E402
-import traitform_mcp.tools.proposal_tools  # noqa: F401, E402
-import traitform_mcp.tools.training_tools  # noqa: F401, E402
-import traitform_mcp.tools.trait_tools  # noqa: F401, E402
-import traitform_mcp.tools.vision_tools  # noqa: F401, E402
+_TOOL_MODULES = (
+    "traitform_mcp.tools.annotation_tools",
+    "traitform_mcp.tools.calibration_tools",
+    "traitform_mcp.tools.data_tools",
+    "traitform_mcp.tools.delivery_tools",
+    "traitform_mcp.tools.doctor_tools",
+    "traitform_mcp.tools.experiment_tools",
+    "traitform_mcp.tools.feedback_tools",
+    "traitform_mcp.tools.gui_tools",
+    "traitform_mcp.tools.inference_tools",
+    "traitform_mcp.tools.ingest_tools",
+    "traitform_mcp.tools.knowledge_tools",
+    "traitform_mcp.tools.meta_tools",
+    "traitform_mcp.tools.model_tools",
+    "traitform_mcp.tools.orthomosaic_tools",
+    "traitform_mcp.tools.phenology_tools",
+    "traitform_mcp.tools.project_tools",
+    "traitform_mcp.tools.proposal_tools",
+    "traitform_mcp.tools.training_tools",
+    "traitform_mcp.tools.trait_tools",
+    "traitform_mcp.tools.vision_tools",
+)
+"""The modules whose tools the server serves, in the order it lists them. One that needs torch
+imports it inside its own functions, so every tool registers whether or not torch is installed."""
+
+# Importing a tool module declares its tools through tool(), which it imports from this module.
+for _module in _TOOL_MODULES:
+    importlib.import_module(_module)
 
 _CONTEXT = ("project", "bound", "actor")
 """The parameters the server supplies and no client states: ``project``, the bound project's
@@ -259,9 +266,10 @@ def server_for(session: Session) -> MCPServer:
     The process's GDAL cache is sized here, once, at the entry point, and the source of the loaded
     code is read and kept, a refusal included, which is logged and does not stop the start.
     """
+    from traitform_store import bind
+
     from traitform_mcp import source
     from traitform_mcp.pipelines.raster_source import configure_gdal_cache
-    from traitform_store import bind
 
     bind()
     try:

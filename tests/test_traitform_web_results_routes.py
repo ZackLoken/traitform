@@ -12,14 +12,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, get_args
 
 import pytest
-from fastapi.testclient import TestClient
-
 import traitform_store
-from tests import _trait_fixtures as fx
-from tests._audit_fixtures import audit_rows, refuse_audit_appends
-from tests._mapping_fixtures import CROP
-from tests._producer_fixtures import register_dataset_at
-from tests._web_fixtures import BROWSER, acknowledged_post, open_new_project
+from fastapi.testclient import TestClient
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
 from traitform_mcp.delivery import DeliveryRefusal
 from traitform_mcp.operationalization import OperationalizationRefusal
@@ -36,11 +30,17 @@ from traitform_web.routes.results import (
     SavedExport,
 )
 
+from tests import _trait_fixtures as fx
+from tests._audit_fixtures import audit_rows, refuse_audit_appends
+from tests._mapping_fixtures import CROP
+from tests._producer_fixtures import register_dataset_at
+from tests._web_fixtures import BROWSER, acknowledged_post, open_new_project
+
 if TYPE_CHECKING:
     from starlette.testclient import httpx
+    from traitform_mcp.buckets import Bucket
 
     from tests._chain_fixtures import Series
-    from traitform_mcp.buckets import Bucket
 
 
 def _rows(text: str) -> list[dict]:
@@ -90,8 +90,9 @@ def test_list_traits_names_a_record_that_will_not_decode_by_the_stores_sentence(
     The trait's record its proposal and confirmation wrote is damaged past its writer with bytes
     that are not JSON; it is listed under ``unreadable`` with an ``unreadable`` reason.
     """
-    from tests._record_damage_fixtures import UNDECODABLE, damage_record
     from traitform_mcp import traits
+
+    from tests._record_damage_fixtures import UNDECODABLE, damage_record
 
     damage_record(traits.trait_key(opened_project, "bud_opening"), UNDECODABLE)
 
@@ -128,9 +129,9 @@ def test_plant_mapping_build_requires_a_registered_dataset(
     assert "register_dataset" in resp.json()["detail"]
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_plant_mapping_build_refuses_an_empty_dataset_root_as_malformed(
     client: TestClient,
-    opened_project: Path,
 ) -> None:
     """A plant mapping build with an empty ``dataset_root`` is refused as malformed."""
     resp = client.post(
@@ -145,9 +146,9 @@ def test_plant_mapping_build_refuses_an_empty_dataset_root_as_malformed(
     assert resp.status_code == 422, resp.text[:300]
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_plant_mapping_load_of_an_unstored_name_answers_404_naming_it(
     client: TestClient,
-    opened_project: Path,
 ) -> None:
     resp = client.post(
         "/api/results/plant_mapping/load", json={"name": "missing"}
@@ -715,8 +716,9 @@ def test_an_assessed_count_bucket_delivers_validated_and_discards_an_acknowledgm
     project is refused before any bucket is read.
     """
     pytest.importorskip("torch")
-    from tests._chain_fixtures import run_the_chain
     from traitform_mcp.buckets import read_bucket
+
+    from tests._chain_fixtures import run_the_chain
 
     chain = run_the_chain(tmp_path, experiment_id="exp-web-count")
     open_new_project(tmp_path)
@@ -815,11 +817,10 @@ def test_export_count_csv_refuses_an_acknowledgment_from_no_browser_or_with_a_bl
         headers=BROWSER,
     )
 
-    assert (
-        bare.status_code == 403
-        and "cannot record one" in bare.json()["detail"]
-    )
-    assert blank.status_code == 400 and "reason" in blank.json()["detail"]
+    assert bare.status_code == 403
+    assert "cannot record one" in bare.json()["detail"]
+    assert blank.status_code == 400
+    assert "reason" in blank.json()["detail"]
     assert "an acknowledgment states why" in blank.json()["detail"]
 
 
@@ -873,6 +874,7 @@ def test_export_count_csv_refuses_a_bucket_outside_the_project(
     assert _export_count(client, _per_image(bucket)).status_code == 403
 
 
+@pytest.mark.usefixtures("opened_project")
 @pytest.mark.parametrize(
     "delivery",
     [
@@ -902,7 +904,6 @@ def test_export_count_csv_refuses_a_bucket_outside_the_project(
 )
 def test_export_count_csv_refuses_a_malformed_payload_with_422_not_500(
     client: TestClient,
-    opened_project: Path,
     delivery: dict,
 ) -> None:
     resp = _export_count(
@@ -1001,7 +1002,8 @@ def test_an_unassessed_raster_bucket_delivers_under_acknowledgment_with_its_regi
     assert reported.shipped.kind == "acknowledged", reported
     assert reported.shipped.acknowledgment.acknowledged_by == "user:breeder"
     rows = {r["plant_id"]: r for r in _rows(resp.text)}
-    assert rows["plot0"]["value"] == "1" and rows["plot3"]["value"] == "0"
+    assert rows["plot0"]["value"] == "1"
+    assert rows["plot3"]["value"] == "0"
     assert {r["validated"] for r in rows.values()} == {"False"}
     (served,) = client.get("/api/results/delivery-events").json()["records"]
     assert served["event"]["door"] == "results.export_count_csv"
@@ -1039,9 +1041,9 @@ def test_registered_models_refuses_while_no_project_is_open(
     assert client.get("/api/results/models/registered").status_code == 409
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_registered_models_answers_the_open_project_with_none_registered(
     client: TestClient,
-    opened_project: Path,
 ) -> None:
     resp = client.get("/api/results/models/registered")
     assert resp.status_code == 200
@@ -1054,9 +1056,9 @@ def test_assessments_refuses_while_no_project_is_open(
     assert client.get("/api/results/assessments").status_code == 409
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_assessments_answers_the_open_project_with_none_recorded(
     client: TestClient,
-    opened_project: Path,
 ) -> None:
     resp = client.get("/api/results/assessments")
     assert resp.status_code == 200
@@ -1113,8 +1115,9 @@ def test_registered_models_answers_a_resolved_absolute_checkpoint_path(
     over this route.
     """
     pytest.importorskip("torch")
-    from tests._verified_checkpoint_fixtures import produced_checkpoint
     from traitform_mcp.model_registry import ModelRegistry
+
+    from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     ckpt_dir = opened_project / ".traitform" / "models"
     ckpt_dir.mkdir(parents=True, exist_ok=True)
@@ -1157,9 +1160,10 @@ def test_loading_a_plant_mapping_whose_record_will_not_decode_answers_the_reader
     The detail is the text ``load_mapping`` raises as ``ReadRefusedError``, the mapping's place
     before the store's decode sentence.
     """
+    from traitform_mcp.pipelines.postprocessing import plant_mapping
+
     from tests._mapping_fixtures import map_captures
     from tests._record_damage_fixtures import UNDECODABLE, damage_record
-    from traitform_mcp.pipelines.postprocessing import plant_mapping
 
     map_captures(
         opened_project, opened_project / "ds", ["2026-02-11"], name="valley"
@@ -1191,10 +1195,11 @@ def test_loading_a_mapping_whose_receipt_log_is_in_a_database_that_will_not_open
     from the mapping record's; the detail is the text ``load_mapping`` raises as
     ``ReadRefusedError`` naming the store's sentence.
     """
-    from tests._mapping_fixtures import map_captures
-    from tests._record_damage_fixtures import unopenable_database
     from traitform_mcp.audit import audit_log_key
     from traitform_mcp.pipelines.postprocessing import plant_mapping
+
+    from tests._mapping_fixtures import map_captures
+    from tests._record_damage_fixtures import unopenable_database
 
     map_captures(
         opened_project, opened_project / "ds", ["2026-02-11"], name="valley"
@@ -1262,11 +1267,12 @@ def test_inference_launch_missing_checkpoint(
 
     The answer is the sentence the registry's read refuses the missing file with.
     """
-    from tests._producer_fixtures import write_image
     from traitform_mcp.model_registry import (
         CheckpointNotFoundError,
         registered_bytes,
     )
+
+    from tests._producer_fixtures import write_image
 
     write_image(image_dir(opened_project, "2026-02-11") / "a.jpg")
     register_dataset_at(opened_project, opened_project, crop=CROP)
@@ -1300,12 +1306,12 @@ def test_a_launched_inference_job_is_canceled_by_its_id_naming_the_person(
     from datetime import datetime
 
     from PIL import Image
-
-    from tests._image_fixtures import capture_exif
-    from tests._verified_checkpoint_fixtures import produced_checkpoint
     from traitform_mcp.model_registry import ModelRegistry
     from traitform_mcp.tools.ingest_tools import IngestManifest, ingest_images
     from traitform_web.routes import inference as inference_routes
+
+    from tests._image_fixtures import capture_exif
+    from tests._verified_checkpoint_fixtures import produced_checkpoint
 
     source = opened_project / "raw"
     source.mkdir()
@@ -1362,9 +1368,8 @@ def test_a_launched_inference_job_is_canceled_by_its_id_naming_the_person(
     assert "inf-absent" in missing.json()["detail"]
 
 
-def test_inference_list_jobs_endpoint(
-    client: TestClient, opened_project: Path
-) -> None:
+@pytest.mark.usefixtures("opened_project")
+def test_inference_list_jobs_endpoint(client: TestClient) -> None:
     resp = client.get("/api/inference/jobs")
     assert resp.status_code == 200
     assert "jobs" in resp.json()
@@ -1375,9 +1380,10 @@ def test_inference_list_row_and_stream_frame_are_one_projection(
     opened_project: Path,
 ) -> None:
     """The inference list row and the stream's final frame carry one record of the job."""
-    from tests._web_fixtures import inference_job
     from traitform_web.jobstore import Completed
     from traitform_web.routes import inference as inference_routes
+
+    from tests._web_fixtures import inference_job
 
     job = inference_job(
         image_dir(opened_project / "ds", "2026-01-01"),
@@ -1418,8 +1424,9 @@ def test_inference_stream_to_a_missing_job_sends_a_typed_terminal_frame(
 
 def test_inference_by_id_job_route_is_retired(client: TestClient) -> None:
     """A GET of one inference job by id answers 404, even for a registered job."""
-    from tests._web_fixtures import inference_job
     from traitform_web.routes import inference as inference_routes
+
+    from tests._web_fixtures import inference_job
 
     job = inference_job(
         image_dir("ds", "2026-01-01"), "", job_id="inf-retired-test"

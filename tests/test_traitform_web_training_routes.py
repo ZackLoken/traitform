@@ -8,12 +8,12 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 from fastapi.testclient import TestClient
-
-from tests._audit_fixtures import audit_rows
-from tests._training_values import fifo_search, sweep_space
 from traitform_mcp.audit import now
 from traitform_mcp.experiments import NoAgentLaunch, UncomparedRun
 from traitform_web.routes.training import TrainingErrorFrame
+
+from tests._audit_fixtures import audit_rows
+from tests._training_values import fifo_search, sweep_space
 
 if TYPE_CHECKING:
     from collections.abc import (
@@ -25,7 +25,6 @@ if TYPE_CHECKING:
 
     import httpx
     from starlette.types import Receive
-
     from traitform_mcp.pipelines.training.envelope import TrainContext
 
 
@@ -184,8 +183,9 @@ def test_metrics_stream_sends_a_loss_and_the_selection_logged_after_it_as_one_ep
     """A loss row followed by a selection row at one epoch streams as one frame carrying both."""
     import asyncio
 
-    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_web.routes.training import _stream_metrics
+
+    from tests._verified_checkpoint_fixtures import finished_run
 
     finished_run(
         tmp_path,
@@ -218,10 +218,11 @@ def test_a_finite_value_logged_after_a_non_finite_one_at_one_epoch_streams_alone
     """
     import asyncio
 
-    from tests._verified_checkpoint_fixtures import log_epoch
     from traitform_mcp.experiments import write_final_status
     from traitform_store import NOT_FINITE_SUFFIX
     from traitform_web.routes.training import _stream_metrics
+
+    from tests._verified_checkpoint_fixtures import log_epoch
 
     run_dir = _opened("exp-recovered", tmp_path)
     log_epoch(run_dir, 2, {"loss": float("nan")})
@@ -240,7 +241,8 @@ def test_a_finite_value_logged_after_a_non_finite_one_at_one_epoch_streams_alone
     )
 
     (row,) = [msg["row"] for msg in sent if msg["type"] == "metric"]
-    assert row["loss"] == 0.1 and f"loss{NOT_FINITE_SUFFIX}" not in row
+    assert row["loss"] == 0.1
+    assert f"loss{NOT_FINITE_SUFFIX}" not in row
 
 
 def test_the_stream_sends_epoch_rows_as_epochs_and_the_latest_batch_row_as_its_own_frame(
@@ -282,10 +284,8 @@ def test_the_stream_sends_epoch_rows_as_epochs_and_the_latest_batch_row_as_its_o
         2,
         0.6,
     )
-    assert (
-        sent[-1]["type"] == "status"
-        and sent[-1]["status"]["current_epoch"] == 1
-    )
+    assert sent[-1]["type"] == "status"
+    assert sent[-1]["status"]["current_epoch"] == 1
 
 
 def test_metrics_stream_pushes_complete_entries_and_defers_a_partial_one(
@@ -387,9 +387,10 @@ def test_the_comparison_and_the_listing_state_one_direction_per_metric(
     A completed run's checkpoint carries a declared higher-better, a declared lower-better and an
     undeclared metric; the compare route and the registry listing answer one direction for each.
     """
-    from tests._verified_checkpoint_fixtures import finished_run
     from traitform_mcp.experiments import Comparison
     from traitform_mcp.tools.model_tools import registered_listing
+
+    from tests._verified_checkpoint_fixtures import finished_run
 
     run = finished_run(
         opened_project,
@@ -450,11 +451,12 @@ def test_a_cancel_whose_run_will_not_read_afterward_answers_200_as_recorded(
     tmp_path: Path, opened_client: TestClient
 ) -> None:
     """The cancel route answers the recorded cancel, not a raise, and logs it as one ok line."""
+    from traitform_mcp.experiments import RUN_FILE
+
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
-    from traitform_mcp.experiments import RUN_FILE
 
     run_dir = opened_run(
         tmp_path,
@@ -523,7 +525,6 @@ def test_a_board_path_reaches_the_tensorboard_serving_it_as_received(
     """
     import httpx
     from torch.utils.tensorboard import SummaryWriter
-
     from traitform_mcp.experiments import board_of
     from traitform_mcp.pipelines.training.tensorboard_manager import (
         stop_tensorboard,
@@ -566,10 +567,10 @@ def test_a_board_path_reaches_the_tensorboard_serving_it_as_received(
         stop_tensorboard(str(board_of(run_dir)))
 
 
+@pytest.mark.usefixtures("tb_launches")
 def test_a_forward_whose_connection_fails_closes_its_client(
     opened_client: TestClient,
     tmp_path: Path,
-    tb_launches: list[Path],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A forward whose send to the TensorBoard raises still closes the client it opened."""
@@ -584,7 +585,7 @@ def test_a_forward_whose_connection_fails_closes_its_client(
             opened.append(self)
 
         async def send(
-            self, request: httpx.Request, **kwargs: object
+            self, request: httpx.Request, **_kwargs: object
         ) -> httpx.Response:
             raise httpx.ConnectError("refused", request=request)
 
@@ -638,7 +639,7 @@ def _upstream(
             if close_error is not None:
                 raise close_error
 
-    def answer(request: httpx.Request) -> httpx.Response:
+    def answer(_request: httpx.Request) -> httpx.Response:
         bodies.append(_Body())
         return httpx.Response(200, headers=headers, stream=bodies[-1])
 
@@ -718,11 +719,11 @@ async def _never() -> Mapping[str, object]:
     raise AssertionError("an event no one sets was set")
 
 
+@pytest.mark.usefixtures("tb_launches")
 @pytest.mark.parametrize("spec_version", ["2.3", "2.4"])
 def test_a_forwarded_answer_sends_each_chunk_on_as_the_upstream_sends_it(
     opened_client: TestClient,
     tmp_path: Path,
-    tb_launches: list[Path],
     monkeypatch: pytest.MonkeyPatch,
     spec_version: str,
 ) -> None:
@@ -838,7 +839,6 @@ def test_a_forward_hands_the_board_no_key_and_brings_back_no_credential(
 def test_a_forward_closes_its_upstream_once_it_hears_the_browser_leave(
     opened_client: TestClient,
     tmp_path: Path,
-    tb_launches: list[Path],
     monkeypatch: pytest.MonkeyPatch,
     close_error: Exception | None,
 ) -> None:
@@ -904,10 +904,10 @@ def test_a_forward_closes_its_upstream_once_it_hears_the_browser_leave(
     assert [client.is_closed for client in opened] == [True]
 
 
+@pytest.mark.usefixtures("tb_launches")
 def test_a_forward_closes_its_upstream_once_a_send_to_the_browser_fails(
     opened_client: TestClient,
     tmp_path: Path,
-    tb_launches: list[Path],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Under ASGI 2.4, a send failing after the first chunk was sent closes the upstream.
@@ -1000,7 +1000,7 @@ def test_tensorboard_route_404s_with_no_logs_carrying_the_recorded_error(
     assert "produced no logs" in message
 
 
-def _fails_at_data_load(ctx: TrainContext) -> None:
+def _fails_at_data_load(_ctx: TrainContext) -> None:
     """Raise a RuntimeError naming the dataset's unopenable images_dir."""
     raise RuntimeError("could not open the dataset's images_dir")
 
@@ -1050,11 +1050,12 @@ def test_a_route_launch_shows_its_declaration_from_its_launch_event(
     monkeypatch.chdir(tmp_path)
     fake_popen(monkeypatch, [])
 
+    from traitform_mcp.experiments import experiment_dir, read_run
+
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
-    from traitform_mcp.experiments import experiment_dir, read_run
 
     opened_run(
         tmp_path,
@@ -1110,9 +1111,10 @@ def test_relaunch_route_forks_a_run_s_config_and_names_the_parent(
     Relaunching starts a new run directory through the real launcher and a real child, its
     launch record replaying the picked run's config and naming it as parent.
     """
+    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
+
     from tests._producer_fixtures import no_tensorboard
     from tests._verified_checkpoint_fixtures import run_to_end
-    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
 
     no_tensorboard(monkeypatch)
 
@@ -1138,10 +1140,10 @@ def test_relaunch_route_forks_a_run_s_config_and_names_the_parent(
     assert forked.config == parent.config
 
 
+@pytest.mark.usefixtures("opened_client")
 def test_list_runs_route_names_the_run_s_selection_metric(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    opened_client: TestClient,
 ) -> None:
     """The run listing lists a run the agent launched unended, then its selection metric and best.
 
@@ -1152,9 +1154,10 @@ def test_list_runs_route_names_the_run_s_selection_metric(
     import math
 
     monkeypatch.chdir(tmp_path)
+    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
+
     from tests._producer_fixtures import no_tensorboard
     from tests._verified_checkpoint_fixtures import run_to_end
-    from traitform_mcp.tools.training_tools import RunLaunched, launch_training
 
     no_tensorboard(monkeypatch)
 
@@ -1193,8 +1196,9 @@ def test_a_sweep_trial_is_listed_read_canceled_and_streamed_by_its_id(
     A trial is a run directory under its sweep: the run routes reach it by its own id, and the
     listing groups it under its sweep.
     """
-    from tests._verified_checkpoint_fixtures import opened_sweep
     from traitform_mcp.tools.training_tools import open_trial
+
+    from tests._verified_checkpoint_fixtures import opened_sweep
 
     _opened("run-a", opened_project)
     opened = opened_sweep(opened_project, real_hpo_base_config)
@@ -1295,7 +1299,8 @@ def test_a_sweep_and_its_trial_each_have_one_board_whichever_door_launches_it(
         assert resp.status_code == 200, resp.text
 
     sweep_dir = named_directory(sweep_id, sweep_dirs(opened_project))
-    assert sweep_dir is not None and board_of(sweep_dir) == sweep_dir
+    assert sweep_dir is not None
+    assert board_of(sweep_dir) == sweep_dir
     assert [canonical_path(directory) for directory in tb_launches] == [
         canonical_path(sweep_dir),
         canonical_path(sweep_dir),
@@ -1312,12 +1317,13 @@ def test_the_relaunch_route_answers_the_launch_s_own_typed_answer(
     hands its answer on as it is.
     """
     import traitform_mcp.tools.training_tools as tt
+    from traitform_web.routes.training import RelaunchPayload, relaunch_route
+
     from tests._producer_fixtures import fake_popen
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
-    from traitform_web.routes.training import RelaunchPayload, relaunch_route
 
     fake_popen(monkeypatch, [])
     opened_run(
@@ -1341,7 +1347,8 @@ def test_the_relaunch_route_answers_the_launch_s_own_typed_answer(
     )
 
     assert isinstance(answer, tt.RunLaunched)
-    assert returned == [answer] and returned[0] is answer
+    assert returned == [answer]
+    assert returned[0] is answer
 
 
 def test_a_recorded_sweep_relaunches_through_the_run_launch_door(
@@ -1357,13 +1364,14 @@ def test_a_recorded_sweep_relaunches_through_the_run_launch_door(
     request ends in ``--run-dir`` and the new sweep's directory. A relaunch also naming a
     selection directory is refused 422.
     """
-    from tests._producer_fixtures import fake_popen
-    from tests._verified_checkpoint_fixtures import opened_sweep
     from traitform_mcp.experiments import (
         named_directory,
         observe_sweep,
         sweep_dirs,
     )
+
+    from tests._producer_fixtures import fake_popen
+    from tests._verified_checkpoint_fixtures import opened_sweep
 
     started: list[list[str]] = []
     fake_popen(monkeypatch, started)

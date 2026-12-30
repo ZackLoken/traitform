@@ -5,9 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
-
 import traitform_store as ts
+from fastapi.testclient import TestClient
 from traitform_mcp.tools.meta_tools import (
     MemoryKind,
     Retrospective,
@@ -121,7 +120,8 @@ def test_a_retrospective_that_will_not_read_is_answered_with_its_reason(
 
     assert entry["id"] == "unreadable"
     (issue,) = entry["reason"]["refusal"]["issues"]
-    assert issue["loc"] == [] and "Retrospective" in issue["msg"]
+    assert issue["loc"] == []
+    assert "Retrospective" in issue["msg"]
 
 
 def test_the_meta_routes_refuse_while_no_project_is_open(

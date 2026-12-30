@@ -17,11 +17,6 @@ import anyio
 import pytest
 from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.testclient import TestClient
-from typing_inspection.introspection import get_literal_values
-
-from tests import REFUSED_NAMES
-from tests._audit_fixtures import audit_rows, refuse_audit_appends
-from tests._web_fixtures import named_project
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from traitform_mcp.identity import actor
 from traitform_mcp.web_client import (
@@ -34,6 +29,11 @@ from traitform_mcp.web_client import (
     PanelEvent,
     PanelPost,
 )
+from typing_inspection.introspection import get_literal_values
+
+from tests import REFUSED_NAMES
+from tests._audit_fixtures import audit_rows, refuse_audit_appends
+from tests._web_fixtures import named_project
 
 PANELS = tuple(get_literal_values(Panel.__value__))
 """Every GUI panel, as the vocabulary states them."""
@@ -52,10 +52,10 @@ if TYPE_CHECKING:
     from anyio.from_thread import BlockingPortal
     from starlette.testclient import httpx
     from starlette.types import Message
-
-    from tests._producer_fixtures import WrittenDataset
     from traitform_mcp.workspace import BoundProject
     from traitform_web.state import OpenProject
+
+    from tests._producer_fixtures import WrittenDataset
 
 
 @pytest.fixture
@@ -170,7 +170,6 @@ class TestPostPanelEventRoute:
         transport is gone; a send failing for another reason raises and its socket stays.
         """
         import anyio.from_thread
-
         from traitform_web import app as web_app
         from traitform_web.state import store
 
@@ -235,9 +234,10 @@ class TestPostPanelEventRoute:
         assert pushed["state"]["active_tab"] == "training"
         assert event["event"] == Banner(text="trial 7").model_dump()
 
+    @pytest.mark.usefixtures("opened_client")
     @pytest.mark.parametrize("route", ["state", "panel"])
     def test_a_socket_that_disconnects_mid_iteration_leaves_no_registration(
-        self, opened_client: TestClient, route: str
+        self, route: str
     ) -> None:
         """A socket registered while it reads frames is unregistered once its peer disconnects."""
         from traitform_web import app as web_app
@@ -317,8 +317,9 @@ class TestPostPanelEventRoute:
         One event retained for the first project leaves the store's retained results empty
         after another project opens.
         """
-        from tests._web_fixtures import open_new_project
         from traitform_web.state import store
+
+        from tests._web_fixtures import open_new_project
 
         _post(opened_client, "results", Banner(text="counted"), project_id)
         assert len(store.retained_events("results")) == 1
@@ -337,8 +338,9 @@ class TestPostPanelEventRoute:
         An event for another project answers 409 naming the open one and is retained nowhere,
         and the same event naming the open project is retained.
         """
-        from tests._web_fixtures import named_project
         from traitform_web.state import store
+
+        from tests._web_fixtures import named_project
 
         other = named_project(tmp_path.parent / "other", "Other")
         counted = Banner(text="counted")
@@ -409,13 +411,14 @@ class TestPostPanelEventRoute:
         A focus the backend refuses carries the channel's reason and the project it has open,
         beside the requested image index.
         """
-        from tests._web_fixtures import bound_to
         from traitform_mcp import web_client
         from traitform_mcp.tools.gui_tools import focus_human_attention
         from traitform_mcp.web_client import (
             PanelEventNotTaken,
             ProjectNotOpenRefusal,
         )
+
+        from tests._web_fixtures import bound_to
 
         refusal = PanelEventNotTaken(
             url="u",
@@ -424,7 +427,9 @@ class TestPostPanelEventRoute:
                 open_project_id="ffffffffffff",
             ),
         )
-        monkeypatch.setattr(web_client, "post_panel_event", lambda *a: refusal)
+        monkeypatch.setattr(
+            web_client, "post_panel_event", lambda *_a: refusal
+        )
 
         res = focus_human_attention(
             bound_to(opened),
@@ -447,8 +452,9 @@ class TestPostPanelEventRoute:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """The event ``focus_human_attention`` posts sets the advisory state it names."""
-        from tests._web_fixtures import posted_focus
         from traitform_mcp.tools.gui_tools import focus_human_attention
+
+        from tests._web_fixtures import posted_focus
 
         resp = posted_focus(
             opened_client,
@@ -1096,7 +1102,8 @@ class TestPushPanelDataTool:
 
         monkeypatch.setenv("TRAITFORM_ALLOW_PANEL_EVENTS", "1")
         result = push_panel_event(bound, "training", Banner(text="epoch 1"))
-        assert result.kind == "not_posted" and result.reason
+        assert result.kind == "not_posted"
+        assert result.reason
 
     def test_the_server_refuses_a_name_outside_the_panels_and_admits_each_panel(
         self, bound: BoundProject
@@ -1239,17 +1246,18 @@ class TestTrainingToolOutputSchema:
         pytest.importorskip("torchvision")
         monkeypatch.chdir(tmp_path)
 
-        from tests._producer_fixtures import (
-            fake_popen,
-            seed_bud_images,
-            small_detection_config,
-        )
         from traitform_mcp.experiments import (
             experiment_dir,
             named_directory,
             run_dirs,
         )
         from traitform_mcp.tools import training_tools
+
+        from tests._producer_fixtures import (
+            fake_popen,
+            seed_bud_images,
+            small_detection_config,
+        )
 
         images_dir = seed_bud_images(
             image_dir(tmp_path, UNDATED_BUCKET),
@@ -1284,12 +1292,13 @@ class TestTrainingToolOutputSchema:
         A status read names the run it describes and that run's own progress; an identifier
         naming no run is refused.
         """
+        from traitform_mcp.tools import training_tools
+
         from tests._verified_checkpoint_fixtures import (
             detection_config,
             log_epoch,
             opened_run,
         )
-        from traitform_mcp.tools import training_tools
 
         config = detection_config(tmp_path / "data", project=tmp_path)
         early = opened_run(tmp_path, config, experiment_id="event-run-early")
@@ -1318,15 +1327,15 @@ class TestInferenceToolOutputSchema:
     def test_run_inference_reports_back_the_operating_point_it_was_handed(
         self,
         tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """A dry run reports each operating-point dimension as its statement names it."""
+        from traitform_mcp.pipelines.execution import Stated
+        from traitform_mcp.tools.inference_tools import run_inference
+
         from tests._chain_fixtures import BLOB_BUILDER
         from tests._mapping_fixtures import CROP
         from tests._producer_fixtures import register_dataset_at
         from tests._verified_checkpoint_fixtures import registered_checkpoint
-        from traitform_mcp.pipelines.execution import Stated
-        from traitform_mcp.tools.inference_tools import run_inference
 
         ckpt = registered_checkpoint(tmp_path, model_source=dict(BLOB_BUILDER))
         image_dir(tmp_path, UNDATED_BUCKET).mkdir(parents=True)
@@ -1369,8 +1378,9 @@ class TestInferenceToolOutputSchema:
         holding its own detections, an image with none included, and its record names each.
         """
         pytest.importorskip("torch")
-        from tests._chain_fixtures import detected, detection_pass, published
         from traitform_annotation import json_io
+
+        from tests._chain_fixtures import detected, detection_pass, published
 
         def _boxes(n: int) -> list[tuple[float, float, float, float]]:
             return [
@@ -1443,7 +1453,8 @@ def test_post_panel_event_opt_in_bypasses_suppression(
     record_backend_port(bound.workspace, 1)  # nothing listens on port 1
     res = post_panel_event(bound, "annotate", _focus(mode="box"))
     assert res.kind == "not_taken", res
-    assert isinstance(res.reason, str) and "no backend answered" in res.reason
+    assert isinstance(res.reason, str)
+    assert "no backend answered" in res.reason
 
 
 @pytest.mark.usefixtures("holds_a_session_key")
@@ -1525,7 +1536,8 @@ def test_post_panel_event_reads_a_detail_as_the_not_open_refusal_only_by_its_kin
         res = post_panel_event(bound, "annotate", _focus(mode="box"))
         thread.join(timeout=10)
 
-    assert res.kind == "not_taken" and res.reason == detail
+    assert res.kind == "not_taken"
+    assert res.reason == detail
 
 
 @pytest.mark.usefixtures("fake_terminal")
@@ -1553,6 +1565,9 @@ def test_post_panel_event_answers_the_delivery_and_the_backends_refusals(
     )
     from traitform_web.app import app
     from traitform_web.state import store
+
+    from tests._web_fixtures import bound_to, named_project
+    from tools.smoke_terminal_e2e import served
 
     bound = bound_to(opened)
     other = bound_to(

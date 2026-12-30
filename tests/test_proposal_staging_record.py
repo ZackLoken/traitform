@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, NoReturn
 
 import numpy as np
 import pytest
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
@@ -25,11 +26,9 @@ from tests._producer_fixtures import (
     write_image,
 )
 from tests.proposal_stub import STUB_ENGINE
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
-
     from traitform_mcp.pipelines.raster_source import RasterSource
     from traitform_mcp.tools.vision_tools import DisplayRead
     from traitform_mcp.workspace import BoundProject
@@ -140,12 +139,13 @@ def test_a_staging_publishes_under_the_root_its_staging_record_is_keyed_by(
     of the image at entry; the publication's audit line is the publication's own.
     """
     import traitform_store as ts
-    from tests._audit_fixtures import audit_rows
     from traitform_mcp.tools.proposal_tools import (
         PROPOSAL_STAGING_STORE,
         propose_annotations,
         stage_proposals,
     )
+
+    from tests._audit_fixtures import audit_rows
 
     root = dataset_registered(tmp_path, tmp_path / "data", crop=CROP)
     image = image_dir(root, "images") / "leaf.jpg"
@@ -170,7 +170,6 @@ def test_a_staging_publishes_under_the_root_its_staging_record_is_keyed_by(
 
 def test_assignments_naming_no_run_are_refused_by_their_type() -> None:
     from pydantic import ValidationError
-
     from traitform_mcp.tools.proposal_tools import StagedAssignments
 
     with pytest.raises(ValidationError, match="staging_id"):
@@ -181,7 +180,6 @@ def test_assignments_naming_no_run_are_refused_by_their_type() -> None:
 
 def test_assignments_keeping_no_candidate_are_refused_by_their_type() -> None:
     from pydantic import ValidationError
-
     from traitform_mcp.tools.proposal_tools import StagedAssignments
 
     with pytest.raises(ValidationError, match="candidates"):
@@ -222,7 +220,8 @@ def test_a_kept_id_the_run_did_not_propose_refuses_naming_the_runs_ids(
     )
 
     assert isinstance(refused, dict)
-    assert "[7]" in refused["error"] and "[0, 1]" in refused["error"]
+    assert "[7]" in refused["error"]
+    assert "[0, 1]" in refused["error"]
     assert buckets_under(tmp_path) == []
     staged = stage_proposals(
         tmp_path,
@@ -230,7 +229,8 @@ def test_a_kept_id_the_run_did_not_propose_refuses_naming_the_runs_ids(
         actor=None,
         assignments=kept(proposed, (0, "bur"), (1, "bur")),
     )
-    assert isinstance(staged, Staged) and staged.proposal_count == 2
+    assert isinstance(staged, Staged)
+    assert staged.proposal_count == 2
 
 
 def test_an_assignment_naming_no_subject_is_refused_never_skipped(
@@ -347,7 +347,8 @@ def test_the_envelope_carries_image_identity_at_the_dataset_rooted_location(
         ("2026-04-01", "sample", result.staging_id),
     )
     envelope = ts.read(key)
-    assert isinstance(envelope, dict) and "image_path" not in envelope
+    assert isinstance(envelope, dict)
+    assert "image_path" not in envelope
     identity = envelope["image_identity"]
     assert isinstance(identity, dict)
     assert set(identity) >= {
@@ -369,8 +370,9 @@ def test_propose_outside_a_dataset_tree_refuses_before_the_engine_runs(
     and resolve their engine by its own name.
     """
     import traitform_store as ts
-    from tests._server_calls import called_through_the_server
     from traitform_mcp.tools.proposal_tools import PROPOSAL_STAGING_STORE
+
+    from tests._server_calls import called_through_the_server
 
     loose = tmp_path / "loose.jpg"
     _make_image(loose)
@@ -380,9 +382,8 @@ def test_propose_outside_a_dataset_tree_refuses_before_the_engine_runs(
         {"image_path": str(loose), "engine": UNRUNNABLE_ENGINE},
         bound=bound,
     )
-    assert isinstance(refused, dict) and "images/ tree" in refused["error"], (
-        refused
-    )
+    assert isinstance(refused, dict), refused
+    assert "images/ tree" in refused["error"], refused
     assert ts.keys(PROPOSAL_STAGING_STORE, str(tmp_path)) == []
 
     placed = image_dir(tmp_path, "2026-01-01") / "placed.jpg"
@@ -392,9 +393,8 @@ def test_propose_outside_a_dataset_tree_refuses_before_the_engine_runs(
         {"image_path": str(placed), "engine": STUB_ENGINE},
         bound=bound,
     )
-    assert isinstance(proposed, dict) and len(proposed["candidates"]) == 1, (
-        proposed
-    )
+    assert isinstance(proposed, dict), proposed
+    assert len(proposed["candidates"]) == 1, proposed
 
 
 @pytest.mark.parametrize("capture", [UNDATED_BUCKET, "2026-06-01"])
@@ -441,12 +441,12 @@ def test_propose_then_accept_through_a_band_groups_manifest_path(
     and the accept writes one annotation into the capture's bucket.
     """
     import tifffile
-
-    from tests._producer_fixtures import write_band_group
     from traitform_mcp.tools.proposal_tools import (
         propose_annotations,
         stage_proposals,
     )
+
+    from tests._producer_fixtures import write_band_group
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     images_dir.mkdir(parents=True)
@@ -488,13 +488,13 @@ def test_propose_on_a_band_groups_member_path_refuses_naming_the_manifest(
     nothing, and the manifest's own path admits the proposal.
     """
     import tifffile
-
     import traitform_store as ts
-    from tests._producer_fixtures import write_band_group
     from traitform_mcp.tools.proposal_tools import (
         PROPOSAL_STAGING_STORE,
         propose_annotations,
     )
+
+    from tests._producer_fixtures import write_band_group
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     images_dir.mkdir(parents=True)
@@ -531,17 +531,18 @@ def test_each_proposal_door_answers_a_path_naming_no_logical_image(
     ``propose_annotations``, ``stage_proposals``' assignments regime and its explicit regime;
     the group's manifest proposes, accepts and stages explicit shapes.
     """
-    from tests._producer_fixtures import (
-        refusal_sentence,
-        write_grouped_capture,
-        write_stray,
-    )
     from traitform_mcp.pipelines.image_utils import resolve_image_path
     from traitform_mcp.tools.proposal_tools import (
         Assignment,
         StagedAssignments,
         propose_annotations,
         stage_proposals,
+    )
+
+    from tests._producer_fixtures import (
+        refusal_sentence,
+        write_grouped_capture,
+        write_stray,
     )
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
@@ -636,7 +637,8 @@ def test_a_second_accept_of_the_same_staged_run_refuses_and_keeps_the_first(
         actor=None,
         assignments=kept(proposed, (1, "nut")),
     )
-    assert "already" in second["error"] and first.bucket in second["error"]
+    assert "already" in second["error"]
+    assert first.bucket in second["error"]
     assert traitform_store.read_versioned(document).version == written
 
 
@@ -746,7 +748,7 @@ def test_accept_reports_an_unsampleable_image_as_an_error_dict(
     )
     assert "error" not in proposed, proposed
 
-    def _raises(*args: object, **kwargs: object) -> None:
+    def _raises(*_args: object, **_kwargs: object) -> None:
         raise ValueError(
             f"cannot open raster {img_path!r} for a content identity: boom"
         )
@@ -825,12 +827,13 @@ def test_a_staging_is_one_publication_with_one_audit_line(
     """
     import inspect
 
-    from tests._audit_fixtures import audit_rows
     from traitform_mcp.buckets import Document, publish
     from traitform_mcp.tools.proposal_tools import (
         propose_annotations,
         stage_proposals,
     )
+
+    from tests._audit_fixtures import audit_rows
 
     assert Document._fields == ("source", "data", "dropped")
     assert "Callable" not in str(inspect.signature(publish))
@@ -861,7 +864,7 @@ UNRUNNABLE_ENGINE = "tests.test_proposal_staging_record:unrunnable_proposer"
 class _UnrunnableProposer:
     """A proposal engine whose pass fails the test that reaches it."""
 
-    def propose(self, image_path: str, **params: object) -> NoReturn:
+    def propose(self, image_path: str, **_params: object) -> NoReturn:
         pytest.fail(f"the proposal engine ran over {image_path}")
 
 
@@ -919,7 +922,8 @@ def test_a_proposal_under_a_root_never_registered_refuses_before_its_engine_runs
         {"image_path": str(image), "engine": STUB_ENGINE},
         bound=bound,
     )
-    assert isinstance(proposed, dict) and proposed["staging_id"], proposed
+    assert isinstance(proposed, dict), proposed
+    assert proposed["staging_id"], proposed
     assert left_written(tmp_path, root) != registered
 
 
@@ -989,5 +993,6 @@ def test_a_stage_under_a_root_never_registered_refuses_naming_it_and_writes_noth
     assert isinstance(proposed, dict), proposed
     proposed_only = left_written(tmp_path, root)
     accepted = staged(str(proposed["staging_id"]))
-    assert isinstance(accepted, dict) and accepted["bucket"], accepted
+    assert isinstance(accepted, dict), accepted
+    assert accepted["bucket"], accepted
     assert left_written(tmp_path, root) != proposed_only

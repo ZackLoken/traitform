@@ -26,7 +26,6 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.websockets import WebSocketState
 from pydantic import BaseModel, ConfigDict
-
 from traitform_mcp.audit import (
     AuditEntryNotWrittenError,
     now,
@@ -48,6 +47,7 @@ from traitform_store import (
     VersionConflictError,
     bind,
 )
+
 from traitform_web import page
 from traitform_web.routes import register_all as _register_routes
 from traitform_web.routes.audit_gap import audit_gap_409
@@ -59,6 +59,8 @@ from traitform_web.state import (
     SnapshotProject,
     StateNotification,
     StateSnapshotMessage,
+)
+from traitform_web.state import (
     store as _gui_store,
 )
 from traitform_web.trust_boundary import (

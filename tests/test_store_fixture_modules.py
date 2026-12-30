@@ -16,8 +16,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store as ts
+
 from tests._record_damage_fixtures import (
     NON_DATABASE,
     damage_last_log_entry,

@@ -36,7 +36,6 @@ if TYPE_CHECKING:
     import pytest
     from fastapi.testclient import TestClient
     from starlette.testclient import httpx
-
     from traitform_mcp.workspace import BoundProject
     from traitform_web.jobstore import Job, JobRegistry
     from traitform_web.routes.inference import InferenceJob
@@ -264,9 +263,8 @@ def backend_session(workspace: Path) -> Iterator[TestClient]:
     project is closed, that backend's connections are closed and both environment variables are
     restored.
     """
-    from fastapi.testclient import TestClient
-
     import traitform_store
+    from fastapi.testclient import TestClient
     from traitform_web.app import app
     from traitform_web.state import store
 

@@ -9,18 +9,17 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 import traitform_store as ts
+from traitform_mcp.project_record import CaptureInvariances
+
 from tests._audit_fixtures import audit_rows
 from tests._web_fixtures import INVARIANCES, named_project
-from traitform_mcp.project_record import CaptureInvariances
 
 # ── the record's text fields ────────────────────────────────────────────────────
 
 
 def test_a_record_refuses_a_non_string_site() -> None:
     from pydantic import ValidationError
-
     from traitform_mcp.project_record import ProjectRecord
 
     with pytest.raises(ValidationError, match="site"):
@@ -106,9 +105,8 @@ def test_create_record_refuses_a_different_site_naming_both(
     with pytest.raises(SiteConflictError) as raised:
         create_record(tmp_path, "Valley block", "south orchard", INVARIANCES)
 
-    assert "north orchard" in str(raised.value) and "south orchard" in str(
-        raised.value
-    )
+    assert "north orchard" in str(raised.value)
+    assert "south orchard" in str(raised.value)
     assert read_record(tmp_path).site == "north orchard"
 
 
@@ -141,7 +139,7 @@ def test_create_record_refuses_a_present_record_missing_a_field(
         expect=stored.version,
     )
 
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(ts.ReadRefusedError) as refused:
         create_record(tmp_path, "Valley block", "north orchard", INVARIANCES)
 
     assert "north orchard" not in str(refused.value)
@@ -174,8 +172,9 @@ def test_read_record_refuses_a_record_stating_no_invariances(
 def test_create_record_refuses_an_undecodable_record_with_the_stores_sentence(
     tmp_path: Path,
 ) -> None:
-    from tests._record_damage_fixtures import UNDECODABLE, damage_record
     from traitform_mcp.project_record import create_record, project_record_key
+
+    from tests._record_damage_fixtures import UNDECODABLE, damage_record
 
     create_record(tmp_path, "Valley block", "north orchard", INVARIANCES)
     damage_record(project_record_key(tmp_path), UNDECODABLE)
@@ -194,7 +193,9 @@ def test_create_record_refuses_different_invariances_naming_the_correction_door(
         INVARIANCES.model_dump() | {"rotation": 5.0}
     )
 
-    with pytest.raises(ValueError) as raised:
+    with pytest.raises(
+        ValueError, match="already records the capture invariances"
+    ) as raised:
         create_record(tmp_path, "Valley block", "north orchard", offered)
 
     assert "traitform write-project-record invariances" in str(raised.value)
@@ -346,12 +347,13 @@ def test_record_or_problem_names_the_absent_record(tmp_path: Path) -> None:
 
 
 def test_record_or_problem_names_an_undecodable_record(tmp_path: Path) -> None:
-    from tests._record_damage_fixtures import UNDECODABLE, damage_record
     from traitform_mcp.project_record import (
         create_record,
         project_record_key,
         record_or_problem,
     )
+
+    from tests._record_damage_fixtures import UNDECODABLE, damage_record
 
     create_record(tmp_path, "Valley block", "north orchard", INVARIANCES)
     damage_record(project_record_key(tmp_path), UNDECODABLE)

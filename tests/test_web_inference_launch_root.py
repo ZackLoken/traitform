@@ -17,8 +17,17 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store
+from traitform_mcp.dataset_layout import (
+    UNDATED_BUCKET,
+    bucket_key,
+    dataset_identity_path,
+    image_dir,
+    parse_capture_dir,
+    require_dataset_identity,
+)
+from traitform_web.jobstore import Completed
+
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
     gray_frame,
@@ -54,7 +63,6 @@ from traitform_web.jobstore import Completed
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from starlette.testclient import httpx
-
     from traitform_web.state import OpenProject
 
 DATE = "2026-02-11"
@@ -69,7 +77,7 @@ def deferred_worker(monkeypatch: pytest.MonkeyPatch) -> None:
     """Replace the inference worker with one that does nothing, so a launch's job stays as made."""
     from traitform_web.routes import inference
 
-    monkeypatch.setattr(inference, "_worker", lambda job: None)
+    monkeypatch.setattr(inference, "_worker", lambda _job: None)
 
 
 @pytest.fixture
@@ -121,11 +129,11 @@ def _registered_root(tmp_path: Path) -> Path:
     return root
 
 
+@pytest.mark.usefixtures("deferred_worker")
 def test_a_launch_over_a_root_never_registered_refuses_naming_it_and_starts_no_job(
     opened_client: TestClient,
     tmp_path: Path,
     checkpoint: Path,
-    deferred_worker: None,
 ) -> None:
     """A launch over a root never registered answers 400 with the root's refusal and no job.
 
@@ -159,12 +167,13 @@ def run_record_refused(project: Path) -> str:
     injection, since the producer writes only a record that decodes. Returns the sentence listing
     the project's registry (``registered_entries``) refuses with.
     """
+    from traitform_mcp.experiments import RUN_FILE
+    from traitform_mcp.model_registry import registered_entries
+
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
-    from traitform_mcp.experiments import RUN_FILE
-    from traitform_mcp.model_registry import registered_entries
 
     record = (
         opened_run(project, detection_config(project / "ds", project=project))
@@ -203,6 +212,7 @@ a regular file), the fault applied after a legitimate write (a record damaged, o
 read held denied), and the launch's status."""
 
 
+@pytest.mark.usefixtures("deferred_worker")
 @pytest.mark.parametrize(
     ("root_registered", "checkpoint_is", "damaged", "status"),
     list(ADMISSION_CASES.values()),
@@ -213,7 +223,6 @@ def test_the_launch_and_the_tool_answer_each_admission_case_alike(
     opened_client: TestClient,
     tmp_path: Path,
     checkpoint: Path,
-    deferred_worker: None,
     root_registered: bool,
     checkpoint_is: str,
     damaged: str | None,
@@ -330,11 +339,11 @@ def test_a_launch_names_a_missing_capture_before_the_root_and_the_root_before_th
     assert _jobs(opened_client) == []
 
 
+@pytest.mark.usefixtures("deferred_worker")
 def test_a_launch_over_an_identity_document_that_does_not_decode_refuses_with_its_sentence(
     opened_client: TestClient,
     tmp_path: Path,
     checkpoint: Path,
-    deferred_worker: None,
 ) -> None:
     """A registered root whose identity document no longer decodes answers 400, no job.
 
@@ -344,7 +353,7 @@ def test_a_launch_over_an_identity_document_that_does_not_decode_refuses_with_it
     """
     root = _registered_root(tmp_path)
     _rewritten(dataset_identity_path(root), {"crop": 5})
-    with pytest.raises(ValueError) as read:
+    with pytest.raises(traitform_store.ReadRefusedError) as read:
         require_dataset_identity(root)
     assert str(dataset_identity_path(root)) in str(read.value), read.value
     before = left_written(tmp_path, root)
@@ -357,12 +366,12 @@ def test_a_launch_over_an_identity_document_that_does_not_decode_refuses_with_it
     assert left_written(tmp_path, root) == before
 
 
+@pytest.mark.usefixtures("deferred_worker")
 def test_a_launch_over_a_checkpoint_the_registry_does_not_name_refuses_and_starts_no_job(
     opened: OpenProject,
     opened_client: TestClient,
     tmp_path: Path,
     checkpoint: Path,
-    deferred_worker: None,
 ) -> None:
     """A launch over a checkpoint the open project never registered answers 400, no job.
 
@@ -409,11 +418,11 @@ def _capture_named_images(
     return root
 
 
+@pytest.mark.usefixtures("deferred_worker")
 def test_a_capture_named_images_under_a_root_carrying_state_alone_launches(
     opened_client: TestClient,
     tmp_path: Path,
     checkpoint: Path,
-    deferred_worker: None,
 ) -> None:
     """A capture the name ``images`` is admitted when its root alone carries state of its own."""
     root = _capture_named_images(tmp_path, registered=("root",))
@@ -425,6 +434,7 @@ def test_a_capture_named_images_under_a_root_carrying_state_alone_launches(
     assert parse_capture_dir(launched.json()["images_dir"])[0] == root
 
 
+@pytest.mark.usefixtures("deferred_worker")
 @pytest.mark.parametrize(
     ("registered", "sentence"),
     [
@@ -438,7 +448,6 @@ def test_a_capture_named_images_the_directory_layout_refuses_launches_no_job(
     opened_client: TestClient,
     tmp_path: Path,
     checkpoint: Path,
-    deferred_worker: None,
     registered: tuple[str, ...],
     sentence: str,
 ) -> None:
@@ -465,8 +474,10 @@ def test_a_launch_over_a_registered_root_runs_its_pass_to_a_published_bucket(
     The checkpoint is a trained detector's, registered in the project by its completion, and no
     model is stood in for: the pass publishes the capture's bucket.
     """
-    from tests._chain_fixtures import DATE as TRAINED_DATE, trained_detector
     from traitform_web.routes.inference import _registry
+
+    from tests._chain_fixtures import DATE as TRAINED_DATE
+    from tests._chain_fixtures import trained_detector
 
     root, _images, _selection, trained = trained_detector(
         tmp_path, experiment_id="exp-launch-root"

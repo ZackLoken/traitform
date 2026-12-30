@@ -14,12 +14,11 @@ import pytest
 pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from tests.test_orthomosaic_tools import (  # noqa: E402, F401
+from tests.test_orthomosaic_tools import (
     _GRID,
     _PLANT_PIXELS,
     SCOPE,
     TIEPOINT_NATIVE_X,
-    TILE,
     _bespoke_detection_checkpoint,
     _plant_grid_csv,
     _plant_registry,
@@ -36,10 +35,11 @@ def _produced_bucket(tmp_path: Path, raster_path: Path) -> str:
 
     The raster's dataset ``ds`` is registered first, so the bucket records it.
     """
+    from traitform_mcp.tools.inference_tools import run_inference
+
     from tests._mapping_fixtures import COUNT_CROP
     from tests._producer_fixtures import register_dataset_at
     from tests.test_orthomosaic_tools import RASTER_PASS
-    from traitform_mcp.tools.inference_tools import run_inference
 
     register_dataset_at(tmp_path, tmp_path / "ds", crop=COUNT_CROP)
     result = run_inference(
@@ -144,7 +144,8 @@ def test_the_raster_it_was_produced_on_passes_the_identity_check_and_meets_the_g
     _write_geo_raster(raster_path)
     bucket = _produced_bucket(tmp_path, raster_path)
     recorded = read_bucket(tmp_path / "ds", bucket).raster_identity
-    assert recorded is not None and recorded.pixel_checksum
+    assert recorded is not None
+    assert recorded.pixel_checksum
     assert recorded.geotransform is not None
     assert recorded.geotransform["tiepoint_native_x"] == TIEPOINT_NATIVE_X
 

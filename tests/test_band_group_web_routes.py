@@ -16,6 +16,7 @@ import pytest
 import tifffile
 from fastapi.testclient import TestClient
 from PIL import Image
+from traitform_mcp.dataset_layout import image_dir
 
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
@@ -24,7 +25,6 @@ from tests._producer_fixtures import (
     write_image,
 )
 from tests._training_values import RATIONALE
-from traitform_mcp.dataset_layout import image_dir
 
 if TYPE_CHECKING:
     from traitform_mcp.pipelines.execution import Execution
@@ -75,10 +75,10 @@ def grouped_dataset(tmp_path: Path) -> GroupedDataset:
 # ── routes/dataset.py ────────────────────────────────────────────────────────────────────
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_dataset_select_route_folds_the_group(
     client: TestClient,
     grouped_dataset: GroupedDataset,
-    opened_project: Path,
 ) -> None:
     resp = client.post(
         "/api/dataset/select",
@@ -95,10 +95,10 @@ def test_dataset_select_route_folds_the_group(
     ]
 
 
+@pytest.mark.usefixtures("opened_project")
 def test_each_selected_image_is_placed_where_the_layout_reads_it_back(
     client: TestClient,
     grouped_dataset: GroupedDataset,
-    opened_project: Path,
 ) -> None:
     """Each image's place in a selection decodes back to the selection's root, capture and stem.
 
@@ -314,7 +314,7 @@ def test_get_bands_endpoint_never_decodes_pixels_for_a_plain_rgb_photo(
 
     called = []
 
-    def _fail_if_called(*a: object, **kw: object) -> NoReturn:
+    def _fail_if_called(*_a: object, **_kw: object) -> NoReturn:
         called.append(1)
         raise AssertionError(
             "no raster should be opened for a plain <=3-band source"
@@ -351,15 +351,12 @@ def test_inference_worker_predicts_on_the_correctly_decoded_grouped_capture(
     """
     pytest.importorskip("torch")
 
+    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
+    from traitform_mcp.pipelines.execution import Stated
+    from traitform_web.routes.inference import _worker
+
     from tests._verified_checkpoint_fixtures import registered_checkpoint
     from tests._web_fixtures import inference_job
-    from traitform_mcp.pipelines.data.band_groups import BandGroupRef
-    from traitform_mcp.pipelines.execution import (
-        DEFAULT_IMAGE_BATCH_SIZE,
-        DEFAULT_TILE_BATCH_SIZE,
-        Stated,
-    )
-    from traitform_web.routes.inference import _worker
 
     images_dir = image_dir(tmp_path, "2026-01-01")
     images_dir.mkdir(parents=True)
@@ -367,8 +364,9 @@ def test_inference_worker_predicts_on_the_correctly_decoded_grouped_capture(
     register_dataset_at(tmp_path, tmp_path, crop=CROP)
     ckpt = registered_checkpoint(tmp_path)
 
-    from tests._predictor_fixtures import StubPredictor, install
     from traitform_mcp.buckets import read_bucket
+
+    from tests._predictor_fixtures import StubPredictor, install
 
     seen = []
 
@@ -382,17 +380,10 @@ def test_inference_worker_predicts_on_the_correctly_decoded_grouped_capture(
             self,
             image_paths: list[str | Path | BandGroupRef],
             execution: Execution,
-            *,
-            tile_batch_size: int = DEFAULT_TILE_BATCH_SIZE,
-            batch_size: int = DEFAULT_IMAGE_BATCH_SIZE,
+            **_kwargs: object,
         ) -> list[DetectionPass]:
             seen.extend(image_paths)
-            return super().predict_batch(
-                image_paths,
-                execution,
-                tile_batch_size=tile_batch_size,
-                batch_size=batch_size,
-            )
+            return super().predict_batch(image_paths, execution)
 
     install(
         monkeypatch,
@@ -417,12 +408,11 @@ def test_inference_worker_predicts_on_the_correctly_decoded_grouped_capture(
     _worker(job)
 
     assert job.state.status == "completed", job.state
-    assert job.done == 1 and job.total == 1
-    assert (
-        len(seen) == 1
-        and isinstance(seen[0], BandGroupRef)
-        and seen[0].stem == "cap_001"
-    )
+    assert job.done == 1
+    assert job.total == 1
+    assert len(seen) == 1
+    assert isinstance(seen[0], BandGroupRef)
+    assert seen[0].stem == "cap_001"
     assert read_bucket(tmp_path, "out").documents == {
         "cap_001": "cap_001.bandgroup"
     }

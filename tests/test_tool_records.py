@@ -12,14 +12,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store as ts
-from tests._producer_fixtures import kept
 from traitform_mcp.dataset_layout import image_dir, image_root
+
+from tests._producer_fixtures import kept
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
-
     from traitform_web.state import OpenProject
 
 
@@ -141,13 +140,14 @@ def test_a_retrospective_missing_a_section_is_refused_naming_it(
 def test_a_registered_dataset_reads_back_as_the_entry_its_door_registered(
     tmp_path: Path,
 ) -> None:
-    from tests.test_project_tools import _make_dataset
     from traitform_mcp.registry_paths import stored_path
     from traitform_mcp.tools.project_tools import (
         DatasetEntry,
         read_datasets,
         register_dataset,
     )
+
+    from tests.test_project_tools import _make_dataset
 
     root = tmp_path / "ds"
     _make_dataset(root)
@@ -163,14 +163,15 @@ def test_a_registered_dataset_reads_back_as_the_entry_its_door_registered(
 def test_a_dataset_entry_missing_its_path_is_refused_naming_it_and_the_registry(
     tmp_path: Path, reader: str
 ) -> None:
-    from tests._producer_fixtures import register_dataset_at
-    from tests.test_project_tools import _make_dataset
     from traitform_mcp.tools.project_tools import (
         DatasetEntry,
         dataset_registry_key,
         read_datasets,
         upsert_dataset,
     )
+
+    from tests._producer_fixtures import register_dataset_at
+    from tests.test_project_tools import _make_dataset
 
     root = tmp_path / "ds"
     _make_dataset(root)
@@ -201,13 +202,14 @@ def _proposed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple:
     The image's dataset is ``tmp_path``, registered in itself at
     :data:`~tests._mapping_fixtures.CROP`. Returns the image, the candidate and the run's answer.
     """
+    from traitform_mcp.tools.proposal_tools import propose_annotations
+
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import (
         install_stub_proposer,
         register_dataset_at,
     )
     from tests.test_proposal_staging_record import _candidate, _make_image
-    from traitform_mcp.tools.proposal_tools import propose_annotations
 
     image = image_dir(tmp_path, "2026-04-01") / "leaf.jpg"
     _make_image(image)
@@ -250,11 +252,12 @@ def test_a_staged_proposal_reads_back_as_the_engine_candidates_and_image_identit
 def test_a_staged_proposal_missing_its_engine_is_refused_naming_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tests._record_damage_fixtures import stripped_of_its_engine
     from traitform_mcp.tools.proposal_tools import (
         _staging_key_for,
         stage_proposals,
     )
+
+    from tests._record_damage_fixtures import stripped_of_its_engine
 
     image, _candidate, proposed = _proposed(tmp_path, monkeypatch)
     key = _staging_key_for(str(image), proposed.staging_id)
@@ -275,11 +278,12 @@ def test_a_staged_proposal_missing_its_engine_is_refused_naming_it(
 def test_a_staged_proposal_that_will_not_decode_refuses_the_staging_naming_its_place(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tests._record_damage_fixtures import made_undecodable
     from traitform_mcp.tools.proposal_tools import (
         _staging_key_for,
         stage_proposals,
     )
+
+    from tests._record_damage_fixtures import made_undecodable
 
     image, _candidate, proposed = _proposed(tmp_path, monkeypatch)
     key = _staging_key_for(str(image), proposed.staging_id)
@@ -302,8 +306,6 @@ def test_an_interrupted_raster_pass_reads_back_as_its_identity_and_first_batch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     pytest.importorskip("torch")
-    from tests.test_orthomosaic_tools import TILE
-    from tests.test_raster_pass_resume import _interrupted, _setup
     from traitform_mcp.model_registry import load_registered_checkpoint
     from traitform_mcp.pipelines.inference.generic_predictor import SliceBatch
     from traitform_mcp.pipelines.slicing import slice_lattice
@@ -311,6 +313,9 @@ def test_an_interrupted_raster_pass_reads_back_as_its_identity_and_first_batch(
         RasterPassIdentity,
         _progress_key,
     )
+
+    from tests.test_orthomosaic_tools import TILE
+    from tests.test_raster_pass_resume import _interrupted, _setup
 
     ckpt, raster_path = _setup(tmp_path)
     bucket = "preds/2026-01-01"
@@ -343,8 +348,9 @@ def test_a_raster_pass_identity_missing_its_tile_batch_size_refuses_the_resume_n
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     pytest.importorskip("torch")
-    from tests.test_raster_pass_resume import _interrupted, _run, _setup
     from traitform_mcp.tools.inference_tools import _progress_key
+
+    from tests.test_raster_pass_resume import _interrupted, _run, _setup
 
     ckpt, raster_path = _setup(tmp_path)
     bucket = "preds/2026-01-01"
@@ -367,8 +373,9 @@ def test_a_raster_pass_batch_missing_its_slices_refuses_the_resume_naming_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     pytest.importorskip("torch")
-    from tests.test_raster_pass_resume import _interrupted, _run, _setup
     from traitform_mcp.tools.inference_tools import _progress_key
+
+    from tests.test_raster_pass_resume import _interrupted, _run, _setup
 
     ckpt, raster_path = _setup(tmp_path)
     bucket = "preds/2026-01-01"
@@ -392,9 +399,10 @@ def test_a_raster_pass_record_that_will_not_decode_refuses_the_resume_naming_its
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, segment: str
 ) -> None:
     pytest.importorskip("torch")
+    from traitform_mcp.tools.inference_tools import _progress_key
+
     from tests._record_damage_fixtures import made_undecodable
     from tests.test_raster_pass_resume import _interrupted, _run, _setup
-    from traitform_mcp.tools.inference_tools import _progress_key
 
     ckpt, raster_path = _setup(tmp_path)
     bucket = "preds/2026-01-01"
@@ -445,9 +453,10 @@ def test_a_canvas_meta_record_missing_its_user_refuses_the_capture_naming_it(
     client: TestClient, opened: OpenProject, opened_project: Path
 ) -> None:
     pytest.importorskip("fastapi")
-    from tests._web_fixtures import bound_to
     from traitform_mcp.tools.vision_tools import capture_live_canvas
     from traitform_mcp.web_client import canvas_meta_key
+
+    from tests._web_fixtures import bound_to
 
     _pushed(client, opened, opened_project)
     key = canvas_meta_key(str(opened_project))

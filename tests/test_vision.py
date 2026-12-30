@@ -9,6 +9,9 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import pytest
 from PIL import Image
+from traitform_annotation.matching import REVIEW_CONF_FLOOR
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
+from traitform_mcp.pipelines.raster_source import SourceHeader
 
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
@@ -19,9 +22,6 @@ from tests._producer_fixtures import (
 )
 from tests._record_damage_fixtures import UNDECODABLE
 from tests._training_values import IOU_THRESHOLD, TRIAGE_WEIGHTS
-from traitform_annotation.matching import REVIEW_CONF_FLOOR
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir, image_root
-from traitform_mcp.pipelines.raster_source import SourceHeader
 
 if TYPE_CHECKING:
     from typing import Required, TypedDict, Unpack
@@ -51,8 +51,9 @@ def viz_dataset(tmp_path: Path) -> WrittenDataset:
     Each of ``img_001`` to ``img_004`` holds one ``bud`` box and one ``nut`` box; the dataset is
     registered in itself at :data:`~tests._mapping_fixtures.CROP`.
     """
-    from tests._producer_fixtures import label_image
     from traitform_annotation.state import Annotation, BBox
+
+    from tests._producer_fixtures import label_image
 
     images_dir = image_dir(tmp_path, UNDATED_BUCKET)
     images = [
@@ -464,7 +465,6 @@ class TestRenderGrid:
 def _render(project: Path, **stated: object) -> dict:
     """Return ``visualize``'s answer for the render ``stated``, admitted as its type admits one."""
     from pydantic import TypeAdapter
-
     from traitform_mcp.tools.vision_tools import VizRender, visualize
 
     return visualize(project, TypeAdapter(VizRender).validate_python(stated))
@@ -585,10 +585,11 @@ def test_scoring_and_the_comparison_render_state_one_count_for_one_image(
     crowd strip, which it overlaps by little of its own area, is ignored by all three.
     """
     pytest.importorskip("torch")
-    from tests._chain_fixtures import detected, detection_pass, published
-    from tests._producer_fixtures import label_image
     from traitform_annotation.state import Annotation, BBox
     from traitform_mcp.tools.annotation_tools import score_predictions
+
+    from tests._chain_fixtures import detected, detection_pass, published
+    from tests._producer_fixtures import label_image
 
     image = write_image(
         image_dir(tmp_path, UNDATED_BUCKET) / "img_001.jpg",
@@ -639,10 +640,8 @@ def test_scoring_and_the_comparison_render_state_one_count_for_one_image(
         bucket=PUBLISHED,
     )
 
-    assert "error" not in scored and "error" not in rendered, (
-        scored,
-        rendered,
-    )
+    assert "error" not in scored, (scored, rendered)
+    assert "error" not in rendered, (scored, rendered)
     tags = [d["tag"] for d in scored["detections"]]
     counted = {
         "tp": tags.count("tp"),
@@ -681,7 +680,6 @@ class TestVisualizeComparison:
         when none is stated, and ``score_predictions`` scores when one is.
         """
         from pydantic import ValidationError
-
         from traitform_mcp.tools.annotation_tools import score_predictions
 
         img = str(viz_bucket.images[0])
@@ -708,8 +706,9 @@ class TestVisualizeComparison:
     def test_an_image_the_bucket_did_not_predict_draws_its_ground_truth_all_missed(
         self, viz_bucket: WrittenDataset
     ) -> None:
-        from tests._producer_fixtures import label_image
         from traitform_annotation.state import Annotation, BBox
+
+        from tests._producer_fixtures import label_image
 
         img = write_image(
             viz_bucket.images_dir / "img_005.jpg",
@@ -826,7 +825,7 @@ class TestDisplayRead:
         assert (read.rect.width, read.rect.height) == (640, 480)
 
     @pytest.mark.parametrize(
-        "shape,native_point,served_point",
+        ("shape", "native_point", "served_point"),
         [
             ((200_000, 1), (0, 100_000), (0, 800)),
             ((1, 200_000), (100_000, 0), (800, 0)),
@@ -847,7 +846,6 @@ class TestDisplayRead:
         """
         import numpy as np
         import tifffile
-
         from traitform_annotation.viz import CanvasPoint, render_canvas_state
         from traitform_mcp.tools.vision_tools import _display_of
 
@@ -887,7 +885,6 @@ class TestDisplayRead:
         A 16-bit capture with values from 100 to 490 is served as uint8 pixels reaching 255.
         """
         import tifffile
-
         from traitform_mcp.tools.vision_tools import _display_of
 
         images = image_dir(tmp_path, UNDATED_BUCKET)
@@ -974,8 +971,9 @@ class TestVisualizeDatasetSample:
         self, viz_dataset: WrittenDataset
     ) -> None:
         """A dataset render over a corrupt label returns an error naming the image."""
-        from tests._producer_fixtures import label_image
         from traitform_annotation.state import Annotation, BBox
+
+        from tests._producer_fixtures import label_image
 
         bad = write_image(
             viz_dataset.images_dir / "img_bad.jpg",
@@ -1007,7 +1005,6 @@ class TestVisualizeDatasetSample:
         not.
         """
         import tifffile
-
         from traitform_mcp.tools import vision_tools
 
         images = image_dir(tmp_path, UNDATED_BUCKET)
@@ -1032,7 +1029,8 @@ class TestVisualizeDatasetSample:
 
         assert "error" not in result
         viz_dir = (tmp_path / ".traitform" / "artifacts" / "viz").resolve()
-        assert tiled and tiled[0]
+        assert tiled
+        assert tiled[0]
         for cell in tiled[0]:
             assert (
                 Path(cell).parent == viz_dir
@@ -1331,7 +1329,8 @@ class TestVisualizeGridOverlayTool:
         assert result["height"] == 480
         assert result["tile_size"] == derive_pointing_tile_size(640, 480)
         assert result["overlap"] == 0.0
-        assert result["cols"] >= 1 and result["rows"] >= 1
+        assert result["cols"] >= 1
+        assert result["rows"] >= 1
 
     def test_explicit_tile_size_echoes_back(
         self, viz_dataset: WrittenDataset
@@ -1492,7 +1491,8 @@ class TestAcceptProposalsTool:
         assert {a.subject for a in anns} == {"bud", "nut"}
 
         # Each staged object is the engine's output: created_by="stub" and a numeric score.
-        assert objs and all(o["created_by"] == "stub" for o in objs)
+        assert objs
+        assert all(o["created_by"] == "stub" for o in objs)
         assert all(isinstance(o["score"], float) for o in objs)
 
 
@@ -1556,9 +1556,8 @@ def _staged(
     The pair is its annotations as the reader decodes them and its records as the store holds
     them.
     """
-    from pydantic import JsonValue, TypeAdapter
-
     import traitform_store
+    from pydantic import JsonValue, TypeAdapter
     from traitform_annotation.json_io import read_label_document
     from traitform_mcp.buckets import read_bucket
 
@@ -1639,8 +1638,9 @@ def _propose(
 
     A stub engine hands them back verbatim, driven by an actual ``propose_annotations`` call.
     """
-    from tests._producer_fixtures import install_stub_proposer
     from traitform_mcp.tools.proposal_tools import propose_annotations
+
+    from tests._producer_fixtures import install_stub_proposer
 
     install_stub_proposer(monkeypatch, candidates)
     result = propose_annotations(
@@ -1717,11 +1717,13 @@ class TestFullPipelineIntegration:
         assert len(anns) == 1
         assert {a.subject for a in anns} == {"bud"}
         rings = anns[0].geometry.rings
-        assert rings and all(len(r) >= 3 for r in rings)
+        assert rings
+        assert all(len(r) >= 3 for r in rings)
         for x, y in (pt for ring in rings for pt in ring):
             assert 0.0 <= x <= 640.0
             assert 0.0 <= y <= 480.0
-        assert objs and all(o["created_by"] == "stub" for o in objs)
+        assert objs
+        assert all(o["created_by"] == "stub" for o in objs)
         assert all(isinstance(o["score"], float) for o in objs)
 
     def test_detect_and_segment_consistent(
@@ -1857,7 +1859,8 @@ class TestEnginePredictionStaging:
         assert result.proposal_count == 1
 
         anns, _objs = _staged(sample_dataset.root, Path(img_path), result)
-        assert len(anns) == 1 and {a.subject for a in anns} == {"bud"}
+        assert len(anns) == 1
+        assert {a.subject for a in anns} == {"bud"}
         # The staged object carries a polygon (mask) with a derivable box: both views of one object.
         assert anns[0].geometry is not None
         assert bbox_of(anns[0].geometry) is not None

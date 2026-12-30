@@ -15,31 +15,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
-from tests._chain_fixtures import CLASSIFIER_SOURCE
-
-if TYPE_CHECKING:
-    from torch import Tensor
-
-    from traitform_mcp.pipelines.training.run_registry import TrainRun
-
-torch = pytest.importorskip("torch")
-pytest.importorskip("torchvision")
-from torch import nn  # noqa: E402
-
-from tests._training_values import (  # noqa: E402
-    RATIONALE,
-    adamw_optimizer,
-    drawn_split,
-    evaluation_block,
-    stage,
-)
-from traitform_mcp.pipelines.model_build import STATE_DICT_KEY  # noqa: E402
+from torch import nn
+from traitform_mcp.pipelines.model_build import STATE_DICT_KEY
 from traitform_mcp.pipelines.training.generic_trainer import (
-    _warmup_starts,  # noqa: E402
-    train,  # noqa: E402
+    _warmup_starts,
+    train,
 )
-from traitform_mcp.pipelines.training.optimizer_factory import (  # noqa: E402
+from traitform_mcp.pipelines.training.optimizer_factory import (
     GROUPS_KEY,
     OPTIMIZER_STATE_KEY,
     capture_training_state,
@@ -47,6 +29,22 @@ from traitform_mcp.pipelines.training.optimizer_factory import (  # noqa: E402
     compute_lr_scale,
     restore_training_state,
 )
+
+from tests._chain_fixtures import CLASSIFIER_SOURCE
+from tests._training_values import (
+    RATIONALE,
+    adamw_optimizer,
+    drawn_split,
+    evaluation_block,
+    stage,
+)
+
+if TYPE_CHECKING:
+    from torch import Tensor
+    from traitform_mcp.pipelines.training.run_registry import TrainRun
+
+torch = pytest.importorskip("torch")
+pytest.importorskip("torchvision")
 
 IMG = 64
 BASE_BB_LR = 1e-4
@@ -182,7 +180,7 @@ class _CustomGroupRegressor(nn.Linear):
         super().__init__(2, 1)
 
     def get_param_groups(
-        self, backbone_lr: float, head_lr: float
+        self, _backbone_lr: float, head_lr: float
     ) -> list[dict]:
         return [
             {
@@ -243,13 +241,14 @@ def test_an_optimizer_trains_a_built_detectors_backbone_at_backbone_lr_and_the_r
     model exposing neither groups nor a backbone refuses differing rates by name and builds one
     group at equal ones.
     """
-    from tests._chain_fixtures import detector_values
-    from tests.bespoke_models import build_bespoke_detection
     from traitform_mcp import subject_registry
     from traitform_mcp.pipelines.schemas import OptimizerSpec
     from traitform_mcp.pipelines.training.optimizer_factory import (
         build_optimizer,
     )
+
+    from tests._chain_fixtures import detector_values
+    from tests.bespoke_models import build_bespoke_detection
 
     spec = OptimizerSpec.model_validate(
         adamw_optimizer(backbone_lr=1e-4, head_lr=1e-3)
@@ -266,7 +265,8 @@ def test_an_optimizer_trains_a_built_detectors_backbone_at_backbone_lr_and_the_r
     )
     rate = {id(p): g["lr"] for g in opt.param_groups for p in g["params"]}
     backbone = {id(p) for p in model.backbone.parameters()}
-    assert backbone and len(backbone) < len(rate)
+    assert backbone
+    assert len(backbone) < len(rate)
     assert {rate[i] for i in backbone} == {1e-4}
     assert {r for i, r in rate.items() if i not in backbone} == {1e-3}
 
@@ -286,7 +286,7 @@ class _NoStageCount(nn.Module):
         super().__init__()
         self.backbone = nn.Linear(2, 2)
 
-    def freeze_backbone(self, to_stage: int) -> None:
+    def freeze_backbone(self, _to_stage: int) -> None:
         for p in self.backbone.parameters():
             p.requires_grad = False
 
@@ -298,10 +298,11 @@ def test_a_stage_freeze_a_model_cannot_apply_refuses_by_name() -> None:
     backbone declaring no ``num_stages``, refuse; a built classifier's backbone freezes whole
     under a negative one while its head stays trainable.
     """
-    from tests.bespoke_models import build_bespoke_classifier
     from traitform_mcp.pipelines.training.generic_trainer import (
         apply_stage_freeze,
     )
+
+    from tests.bespoke_models import build_bespoke_classifier
 
     with pytest.raises(ValueError, match="freeze_backbone"):
         apply_stage_freeze(nn.Linear(2, 1), 1)
@@ -370,9 +371,8 @@ def test_a_resume_restore_puts_back_every_scheduled_group_setting() -> None:
 
     handed = torch.optim.AdamW(model.parameters(), lr=5e-4)
     restore_training_state(model, handed, state, group_settings=False)
-    assert handed.param_groups[0]["lr"] == 5e-4 and handed.param_groups[0][
-        "betas"
-    ] == (0.9, 0.999)
+    assert handed.param_groups[0]["lr"] == 5e-4
+    assert handed.param_groups[0]["betas"] == (0.9, 0.999)
 
 
 def test_a_restore_into_an_optimizer_missing_a_trained_parameter_is_refused() -> (
@@ -436,7 +436,6 @@ def test_freeze_to_is_per_stage_for_a_wrapped_bespoke_backbone() -> None:
     The agent-written backbone keeps its stages one level down inside a ModuleList.
     """
     import torch.nn as nn
-
     from traitform_mcp.pipelines.components.backbones import BackboneWrapper
 
     class Staged(nn.Module):
@@ -554,7 +553,8 @@ def test_warmup_lr_ramps_at_stage_boundary(tmp_path: Path) -> None:
     assert BASE_HEAD_LR < stage1[0]["lr"] < stage1[1]["lr"]
     assert stage1[1]["lr"] == pytest.approx(BASE_HEAD_LR * 2.0)
     for m in run.metrics_history:
-        assert "target_eff_batch" in m and "trainable_params" in m
+        assert "target_eff_batch" in m
+        assert "trainable_params" in m
 
 
 def test_lr_scaling_is_relative_to_the_first_stage_effective_batch(

@@ -15,18 +15,17 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_mcp import workspace
+from traitform_mcp.dataset_layout import image_dir
+from traitform_web.jobstore import Completed, Running
 
 from tests import REFUSED_NAMES
 from tests._audit_fixtures import audit_rows
 from tests._producer_fixtures import write_image
 from tests._web_fixtures import ObservedTurn, named_project
-from traitform_mcp import workspace
-from traitform_mcp.dataset_layout import image_dir
-from traitform_web.jobstore import Completed, Running
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
-
     from traitform_web.state import OpenProject
 
 
@@ -68,9 +67,8 @@ def test_removal_archives_moves_and_records_one_line(
 
     assert resp.status_code == 200, resp.text
     archive = Path(resp.json()["archive_path"])
-    assert (
-        archive.parent == ws / workspace.REMOVED_DIRNAME and archive.is_file()
-    )
+    assert archive.parent == ws / workspace.REMOVED_DIRNAME
+    assert archive.is_file()
     (moved_to,) = [
         p for p in (ws / workspace.REMOVED_DIRNAME).iterdir() if p.is_dir()
     ]
@@ -125,7 +123,9 @@ def test_an_archive_that_refuses_leaves_the_project_where_it_was_and_still_open(
     monkeypatch.setattr(
         project_tools,
         "write_archive",
-        lambda *a, **k: {"error": "the store under the project is unreadable"},
+        lambda *_args, **_kwargs: {
+            "error": "the store under the project is unreadable"
+        },
     )
 
     resp = client.post(
@@ -151,11 +151,12 @@ def test_a_live_run_refuses_the_removal_and_writes_nothing_then_a_finished_one_a
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from traitform_mcp import experiments
+
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
-    from traitform_mcp import experiments
 
     ws = tmp_path.parent
     made = _project(ws, "valley_block", "Valley block")
@@ -185,11 +186,12 @@ def test_a_run_record_that_will_not_read_refuses_the_removal_naming_it(
 
     The detail names the record, and the project stays where it was.
     """
+    from traitform_mcp.experiments import RUN_FILE
+
     from tests._verified_checkpoint_fixtures import (
         detection_config,
         opened_run,
     )
-    from traitform_mcp.experiments import RUN_FILE
 
     ws = tmp_path.parent
     made = _project(ws, "valley_block", "Valley block")
@@ -216,8 +218,9 @@ def test_a_run_record_that_will_not_read_refuses_the_removal_naming_it(
 def test_an_unfinished_inference_job_refuses_the_removal(
     client: TestClient, tmp_path: Path
 ) -> None:
-    from tests._web_fixtures import inference_job
     from traitform_web.routes import inference
+
+    from tests._web_fixtures import inference_job
 
     made = _project(tmp_path.parent, "valley_block", "Valley block")
     job = inference_job(
@@ -418,7 +421,7 @@ def test_a_move_the_filesystem_denies_removes_the_archive_and_leaves_the_project
     project = _project(ws, "valley_block", "Valley block").root
     _deny_moves(project, monkeypatch)
 
-    with pytest.raises(OSError):
+    with pytest.raises(PermissionError):
         workspace.remove_project(
             ws, project, actor="user:tester", release=lambda: None
         )

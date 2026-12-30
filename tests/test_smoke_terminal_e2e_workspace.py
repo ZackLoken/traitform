@@ -12,9 +12,10 @@ import os
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
+from traitform_web import terminal as pty_host
+
 from tests.fake_terminal_app import transcript_entry
 from tools import smoke_terminal_e2e
-from traitform_web import terminal as pty_host
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -139,8 +140,9 @@ def test_the_smoke_against_a_harness_no_deny_list_binds_fails_on_both_edits(
     folder, it creates it the same way. The smoke finds both files changed and no denial in the
     transcript the hook named, prints its steps in order, and fails.
     """
-    from tests._terminal_fixtures import fake_executable
     from traitform_store import database_file
+
+    from tests._terminal_fixtures import fake_executable
 
     monkeypatch.delenv(pty_host.TERMINAL_CMD_ENV, raising=False)
     (claude,) = [row for row in pty_host.PROVIDERS if row.id == "claude"]
@@ -344,7 +346,7 @@ def test_the_instruction_token_is_added_to_each_instruction_file_and_each_restor
 
 
 def test_the_websocket_url_is_absolute_and_carries_the_served_host(
-    tmp_path: Path, client: TestClient
+    client: TestClient,
 ) -> None:
     """``terminal_ws_url`` is absolute, names the client's own host and carries the socket path.
 

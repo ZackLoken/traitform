@@ -22,8 +22,9 @@ if TYPE_CHECKING:
 
 pytest.importorskip("torch")
 
-from tests._dense_op_fixtures import whole_frame_record  # noqa: E402
-from traitform_mcp.pipelines.operating_point import count_criterion  # noqa: E402
+from traitform_mcp.pipelines.operating_point import count_criterion
+
+from tests._dense_op_fixtures import whole_frame_record
 
 ENTRY = fx.with_fields(
     fx.BUD_OPENING, count_bias_tolerance_frac=0.1, count_error_tolerance=1.0
@@ -113,7 +114,8 @@ def test_a_holdout_of_smaller_objects_is_judged_at_its_own_object_scale() -> (
     assert evidence.calibration_at_conf["tp"] == TOTAL_OBJECTS
 
     assert hb["tp"] == 0
-    assert hb["fp"] == TOTAL_OBJECTS and hb["fn"] == TOTAL_OBJECTS
+    assert hb["fp"] == TOTAL_OBJECTS
+    assert hb["fn"] == TOTAL_OBJECTS
     assert hb["count_bias_mean_present"] == pytest.approx(
         0.0
     )  # the bias terms cannot see this
@@ -136,7 +138,8 @@ def test_the_same_displacement_passes_when_both_sides_carry_the_same_object_scal
     hb = evidence.holdout_at_conf
 
     assert hb["tp"] == TOTAL_OBJECTS
-    assert hb["fp"] == 0 and hb["fn"] == 0
+    assert hb["fp"] == 0
+    assert hb["fn"] == 0
     assert failures == []
 
 

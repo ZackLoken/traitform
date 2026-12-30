@@ -20,7 +20,6 @@ import os
 import sys
 
 import uvicorn
-
 from traitform_mcp.web_client import (
     LOOPBACK_HOST,
     free_port,

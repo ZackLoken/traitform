@@ -16,10 +16,12 @@ from fastapi import (
     WebSocket,
     WebSocketDisconnect,
 )
+from fastapi import (
+    Path as PathParameter,
+)
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from starlette.types import Receive, Scope, Send
-
 from traitform_mcp.experiments import (
     CancelAnswer,
     Comparison,
@@ -37,6 +39,7 @@ from traitform_mcp.pipelines.training.tensorboard_manager import (
 )
 from traitform_mcp.tools.model_tools import Ranking
 from traitform_mcp.tools.training_tools import Launched, SplitChoices
+
 from traitform_web.routes._body_common import EmptyBodyPayload, PersonPayload
 from traitform_web.state import NoProjectOpenError, store
 
@@ -102,6 +105,7 @@ def relaunch_route(payload: RelaunchPayload) -> Launched:
         launch_sweep,
         launch_training,
     )
+
     from traitform_web.routes.audit_gap import audit_gap_409
 
     person = actor(payload.user)
@@ -182,7 +186,7 @@ class NoLogsRefusal(BaseModel):
 
 @router.post(_BOARD_ROUTE)
 def launch_run_tensorboard(
-    experiment_id: str, payload: EmptyBodyPayload
+    experiment_id: str, _payload: EmptyBodyPayload
 ) -> TensorboardLaunch:
     """Start (or reuse) a TensorBoard over the board of the run, trial or sweep ``experiment_id``.
 
@@ -216,7 +220,9 @@ def launch_run_tensorboard(
 
 @router.api_route(_BOARD_ROUTE + "/{path:path}", methods=["GET", "POST"])
 async def forward_to_board(
-    experiment_id: str, path: str, request: Request
+    experiment_id: str,
+    _path: Annotated[str, PathParameter(alias="path")],
+    request: Request,
 ) -> StreamingResponse:
     """Forward a request under the board path of the run, trial or sweep ``experiment_id``.
 
@@ -389,6 +395,7 @@ def compare_best_route(payload: CompareBestPayload) -> Ranking:
     """
     from traitform_mcp.tools.model_tools import ranked_registered_model
     from traitform_store import DecodeError, ReadRefusedError
+
     from traitform_web.routes._admission import registry_unreadable
 
     try:
@@ -545,5 +552,7 @@ async def training_stream_ws(websocket: WebSocket, experiment_id: str) -> None:
     finally:
         try:
             await websocket.close()
-        except Exception:
-            pass
+        except (RuntimeError, WebSocketDisconnect):
+            logger.debug(
+                "the training stream was already closed", exc_info=True
+            )

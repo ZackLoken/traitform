@@ -16,10 +16,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
+from traitform_mcp.dataset_layout import image_dir
 
 from tests._audit_fixtures import AUDIT_ENTRY_KEYS, audit_rows
 from tests._mapping_fixtures import write_plant_csv
-from traitform_mcp.dataset_layout import image_dir
 
 PLANTS = [
     {"plot": "PLOT1", "accession": "AccA", "lat": 43.20000, "lon": -90.00000},
@@ -282,11 +282,10 @@ def test_the_route_and_the_tool_build_one_mapping_with_one_audit_line_each(
         plant_mapping.record_digest(tool_record),
     ]
     assert own(route_arguments) == own(tool_arguments)
-    assert lines[0]["actor"] == "user:tester" and "actor" not in lines[1]
-    assert (
-        set(lines[0]) - {"actor"} <= AUDIT_ENTRY_KEYS
-        and set(lines[1]) <= AUDIT_ENTRY_KEYS
-    )
+    assert lines[0]["actor"] == "user:tester"
+    assert "actor" not in lines[1]
+    assert set(lines[0]) - {"actor"} <= AUDIT_ENTRY_KEYS
+    assert set(lines[1]) <= AUDIT_ENTRY_KEYS
     assert "tester" not in json.dumps(
         {k: v for k, v in lines[0].items() if k != "actor"}
     )
@@ -308,8 +307,9 @@ def test_the_route_and_the_tool_answer_the_dates_a_build_left_out_alike(
     Each answers ``dates_without_images``, the listed dates holding no image, empty when none
     is; beyond the mapping's name the two answers are the same.
     """
-    from tests._server_calls import called_through_the_server
     from traitform_mcp.server import binding_for
+
+    from tests._server_calls import called_through_the_server
 
     payload = _capture_fixture(tmp_path)
     for date in left_out:
@@ -397,7 +397,8 @@ def test_a_mapping_or_registry_name_outside_the_segment_rule_refuses_at_its_key(
         "/api/results/plant_mapping/build",
         json={**payload, "name": "Bad_Name"},
     )
-    assert resp.status_code == 400 and "Bad_Name" in resp.json()["detail"]
+    assert resp.status_code == 400
+    assert "Bad_Name" in resp.json()["detail"]
     answer = build_plant_mapping(
         tmp_path,
         name="Bad_Name",
@@ -433,8 +434,9 @@ def test_every_phenology_door_refuses_a_mapping_name_that_names_no_mapping(
     it does not cover, and a name no build made refuses as absent.
     """
     pytest.importorskip("torch")
-    from tests._chain_fixtures import attributed_series
     from traitform_mcp.tools.phenology_tools import build_plant_mapping
+
+    from tests._chain_fixtures import attributed_series
 
     series = attributed_series(tmp_path, fractions=(0.0, 1.0))
     body = series.body()

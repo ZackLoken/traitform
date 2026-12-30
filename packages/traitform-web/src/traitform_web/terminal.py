@@ -9,6 +9,7 @@ which its harness reports its conversation and its agent is given its :func:`ori
 from __future__ import annotations
 
 import codecs
+import importlib
 import io
 import json
 import logging
@@ -30,7 +31,6 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal, NamedTuple
 
 import psutil
 from pydantic import BaseModel, Field, TypeAdapter
-
 from traitform_mcp.agent_identity import TERMINAL_SESSION_ENV
 from traitform_mcp.knowledge import read_document
 from traitform_mcp.knowledge.harness_files import (
@@ -45,6 +45,7 @@ from traitform_mcp.knowledge.harness_files import (
 from traitform_mcp.web_client import SESSION_KEY_ENV
 from traitform_mcp.workspace import REMOVED_DIRNAME, project_dirs
 from traitform_store import database_file, validated
+
 from traitform_web.state import OpenProject, store
 
 if TYPE_CHECKING:
@@ -413,9 +414,9 @@ def _skills_written(skills: Path) -> str:
 
 def prepare_harness_files(
     files: HarnessFiles,
-    executable: str,
-    project: OpenProject | None,
-    session: str,
+    _executable: str,
+    _project: OpenProject | None,
+    _session: str,
 ) -> list[str]:
     """Write the operating contract and the knowledge skills into the workspace as ``files`` says.
 
@@ -633,7 +634,7 @@ def launch_command(provider: Provider) -> Command | Unlaunchable:
     """
     if os.name == "nt":
         try:
-            import winpty  # noqa: F401
+            importlib.import_module("winpty")
         except ImportError:
             return Unlaunchable(
                 id=provider.id,
@@ -1036,8 +1037,6 @@ def spawn_env(session_id: str, session_key: str) -> dict[str, str]:
 def _prewarm_blocking() -> None:
     """Import the MCP server's tool graph."""
     try:
-        import importlib
-
         importlib.import_module("traitform_mcp.server")
     except Exception:
         logger.debug("prewarm: traitform_mcp import failed", exc_info=True)
@@ -1268,8 +1267,8 @@ def start_reader(
         finally:
             try:
                 pty.close()
-            except Exception:  # pragma: no cover - close is best-effort
-                pass
+            except Exception:
+                logger.debug("terminal did not close", exc_info=True)
             on_exit()
 
     t = threading.Thread(target=_loop, name=name, daemon=True)

@@ -14,17 +14,33 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
-    from torch import Tensor, device as torch_device, nn
+    from torch import Tensor, nn
+    from torch import device as torch_device
 
-    from traitform_mcp.pipelines.schemas import PretrainedWeights
+pytest.importorskip("torch")
 
-torch = pytest.importorskip("torch")
-
+import torch
 from torch import nn
+from traitform_mcp import subject_registry
+from traitform_mcp.pipelines.model_build import (
+    CONFIG_KEY,
+    GEOMETRY_KEY,
+    SNAPSHOT_KEY,
+    STATE_DICT_KEY,
+    recorded_model_dims,
+    resolve_contract_dims,
+    snapshot_model_source,
+)
+from traitform_mcp.pipelines.schemas import (
+    HANDED_TO_BUILDER,
+    TrainGeometry,
+    checked_train_config,
+    train_config,
+)
+from traitform_mcp.pipelines.training.envelope import TrainContext
 
 from tests import REPO_ROOT
 from tests._chain_fixtures import (
@@ -35,29 +51,12 @@ from tests._chain_fixtures import (
     training_config,
     weights_statistics,
 )
-from tests._producer_fixtures import registry_over, scope_over  # noqa: E402
-from tests._training_values import (  # noqa: E402
+from tests._producer_fixtures import registry_over, scope_over
+from tests._training_values import (
     drawn_split,
     evaluation_block,
     tiling_block,
 )
-from traitform_mcp import subject_registry  # noqa: E402
-from traitform_mcp.pipelines.model_build import (  # noqa: E402
-    CONFIG_KEY,
-    GEOMETRY_KEY,
-    SNAPSHOT_KEY,
-    STATE_DICT_KEY,
-    recorded_model_dims,
-    resolve_contract_dims,
-    snapshot_model_source,
-)
-from traitform_mcp.pipelines.schemas import (  # noqa: E402
-    HANDED_TO_BUILDER,
-    TrainGeometry,
-    checked_train_config,
-    train_config,
-)
-from traitform_mcp.pipelines.training.envelope import TrainContext
 
 UNSHARED = TrainGeometry(native_size=None, object_density=None, detector=None)
 """A resolution whose training frames share no one size."""
@@ -74,12 +73,10 @@ PROBE_FILES = [__file__]
 
 def build_probe_net(
     *,
-    image_mean: list[float],
-    image_std: list[float],
-    pretrained_weights: PretrainedWeights | None = None,
     num_classes: int = 2,
     in_chans: int = 3,
     attributes: tuple = (),
+    **_handed: object,
 ) -> nn.Module:
     """Build a tiny module whose parameter shapes follow its builder kwargs.
 
@@ -98,7 +95,7 @@ def build_probe_net(
             )
 
         def forward(
-            self, images: Tensor, targets: dict | None = None
+            self, images: Tensor, _targets: dict | None = None
         ) -> Tensor:
             return self.head(self.stem(images))
 
@@ -160,13 +157,14 @@ def test_contract_dims_take_the_admitted_attributes_without_the_loader_backgroun
     admitted under, with no background class added, after its registry has gained a third
     condition value.
     """
+    from traitform_annotation.state import Annotation, BBox
+
     from tests._producer_fixtures import (
         admit_over,
         label_image,
         registry_of,
         write_image,
     )
-    from traitform_annotation.state import Annotation, BBox
 
     dataset_root = tmp_path / "currant_2026"
     images_dir = image_dir(dataset_root, UNDATED_BUCKET)
@@ -447,9 +445,10 @@ def test_the_names_a_build_hands_are_the_names_a_restatement_refuses() -> None:
     A build stating weights, their statistics and a detector geometry hands its builder a
     subset of :data:`HANDED_TO_BUILDER`, lacking ``num_ranks`` and ``attributes`` alone.
     """
-    from tests._chain_fixtures import detector_geometry
     from traitform_mcp.pipelines.derivations import pretrained_normalization
     from traitform_mcp.pipelines.schemas import PretrainedWeights
+
+    from tests._chain_fixtures import detector_geometry
 
     weights = {"library": "timm", "name": "resnet18.a1_in1k"}
     config = training_config(
@@ -533,9 +532,9 @@ def test_a_run_builds_at_the_width_and_heads_its_admitted_data_records(
     ``build_probe_net``'s defaults.
     """
     from PIL import Image
+    from traitform_annotation.state import Annotation, BBox
 
     from tests._producer_fixtures import label_image, run_over
-    from traitform_annotation.state import Annotation, BBox
 
     dataset_root = tmp_path / "hazel_2026"
     images_dir = image_dir(dataset_root, UNDATED_BUCKET)
@@ -592,11 +591,6 @@ def test_a_saved_checkpoint_rebuilds_the_architecture_its_config_builds(
     records rebuilds, from the run's snapshot, a model whose parameter shapes match the one the
     run's context built and saved.
     """
-    from tests._verified_checkpoint_fixtures import (
-        fixture_data_dir,
-        opened_run,
-        table_images,
-    )
     from traitform_mcp.experiments import CONFIG_PATHS, observe
     from traitform_mcp.pipelines.model_build import (
         SNAPSHOT_DIR,
@@ -605,6 +599,12 @@ def test_a_saved_checkpoint_rebuilds_the_architecture_its_config_builds(
     )
     from traitform_mcp.pipelines.training.run_registry import observed_run
     from traitform_mcp.registry_paths import runtime_paths
+
+    from tests._verified_checkpoint_fixtures import (
+        fixture_data_dir,
+        opened_run,
+        table_images,
+    )
 
     config = training_config(
         tmp_path,
@@ -662,11 +662,6 @@ def test_the_owning_layout_is_the_run_whose_snapshot_its_checkpoint_names(
     run's snapshot directory, so that run's layout is the one answered, whichever run is read
     first.
     """
-    from tests._verified_checkpoint_fixtures import (
-        fixture_data_dir,
-        opened_run,
-        table_images,
-    )
     from traitform_mcp.experiments import CONFIG_PATHS, observe, read_run
     from traitform_mcp.pipelines.model_build import (
         SNAPSHOT_DIR,
@@ -675,6 +670,12 @@ def test_the_owning_layout_is_the_run_whose_snapshot_its_checkpoint_names(
     )
     from traitform_mcp.pipelines.training.run_registry import observed_run
     from traitform_mcp.registry_paths import runtime_paths
+
+    from tests._verified_checkpoint_fixtures import (
+        fixture_data_dir,
+        opened_run,
+        table_images,
+    )
 
     config = training_config(
         tmp_path,
@@ -793,9 +794,10 @@ def test_a_stated_device_is_placed_as_stated_while_torch_reports_an_accelerator(
 def test_a_model_leaving_the_engine_releases_the_cache_of_the_accelerator_torch_sees(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from traitform_mcp.pipelines.proposal_engines import _placed
+
     from tests._chain_fixtures import detector_values
     from tests.bespoke_models import build_bespoke_detection
-    from traitform_mcp.pipelines.proposal_engines import _placed
 
     _accelerator_torch_reports(monkeypatch, "cpu", visible=True)
     released: list[bool] = []

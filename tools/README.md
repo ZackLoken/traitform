@@ -1,42 +1,23 @@
 # tools/
 
-Not a Python package (no `__init__.py`); each file is an entry point run with
-`python tools/<name>.py`, or from the repository root as `python -m tools.<name>` when it imports
-the test suite's helpers or another tool. Read a script's own module docstring and `--help` for
-exact usage; this index says what each does, and for `cross_family_ask.py` how a run is made and
-read. CI and development tooling only; the operator commands a breeder or an operator runs against
+Not a Python package (no `__init__.py`); each file but `cold_reader.py` and `fixture_session.py`,
+which other tools import, is an entry point run with `python tools/<name>.py`, or from the
+repository root as `python -m tools.<name>` when it imports the test suite's helpers or another
+tool. Read a script's own module docstring and `--help` for exact usage; this index says what each
+does. Development tooling only; the operator commands a breeder or an operator runs against
 a project are documented in `README.md`'s Running section instead.
 
 - `build_image.py` - builds the application's image, `cpu` or `cu132`, from one commit of the
   checkout it lies in, for CI and for a person alike; its module docstring says what it checks.
-- `gate_baseline.py` - runs CI's own jobs locally; its module docstring says which jobs and steps
-  it leaves out.
-- `cross_family_ask.py` - poses one question to several agent harnesses and records comparable
-  answers; its module docstring and `--help` say which families it runs, under which conditions,
-  and what each run records. How a run is made and read:
-  - Never pipe it. It prints its verdict last, `RUN OK` or `RUN FAILED`, and exits 1 on a failed
-    run, so a pipeline takes the other command's status.
-  - A run's verdict is that line and the lines after it, which give each faulted family with its
-    `fault`. Without `--serial`, a family whose run raised an error has no `meta.json`, and its row
-    is in `summary.json`; a refusal (`SystemExit`) inside a family's run, and under `--serial` any
-    raise, ends the command before it writes `summary.json` or a verdict. A `meta.json`'s
-    `exit_code` is the harness's, or -1 or -2 for a timeout or a failed launch.
-  - A review prompt ends with a sentence requiring the whole answer in the final message and
-    forbidding plan mode and any file write. Without it the claude family may compose its answer
-    as a file, which the tool recovers only from a write it was refused.
-  - A prompt limits what a run may change and never forbids shell commands, since Codex reads
-    files through its shell.
-  - A family whose run the vendor cut off is run again once, with the prompt unchanged, under a
-    new question id, since a run folder that exists is refused.
-  - The cause of an Antigravity run with no answer is in that run's `stderr.txt`.
-  - A report of a run gives each family's model and effort as its `meta.json` records them, in
-    `model_resolved` and `effort_requested`.
+- `cold_reader.py` - launches one Claude Code reader with a browser alone and records its run; its
+  module docstring says what the launch withholds and what each run records. A `meta.json`'s
+  `exit_code` is the harness's, or -1 or -2 for a timeout or a failed launch.
 - `cold_walkthrough.py` - walks the served web app over made-up programs, run as
   `python -m tools.cold_walkthrough`. `person` is a scripted person in a headless browser, who
   holds one build to its rows of the design's `program.yaml`, its lines of `refusals.md` and its
   tasks, over each made-up program at three widths, and counts and presses every control of its
   pages; `mockup` counts the mockup's pages the same way, beside the window's; `reader` runs one
-  cold reader through `cross_family_ask.py`'s `browser-only` condition toward a goal. Its module
+  cold reader through `cold_reader.py`'s `browser-only` condition toward a goal. Its module
   docstring says what each walk records.
 - `list_tools.py` - prints the live MCP tool registry (count + names); the single source of truth
   for "how many domain tools exist," since the count drifts as tools are added/renamed.

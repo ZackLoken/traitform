@@ -21,8 +21,9 @@ import sys
 from pathlib import Path
 
 import traitform_store
-from traitform_mcp.cli import bound_project
 from traitform_store import encode_log_line, encode_record
+
+from traitform_mcp.cli import bound_project
 
 _PLAIN = frozenset(string.ascii_lowercase + string.digits + "_-")
 _DEVICE_NAMES = frozenset(
@@ -62,8 +63,9 @@ def dump_store(project: Path, out_dir: Path) -> list[Path]:
     (``traitform_store.ReadRefusedError``) a log holding entries that will not decode, naming its
     key.
     """
-    from traitform_mcp.registry_paths import located
     from traitform_store import database_roots
+
+    from traitform_mcp.registry_paths import located
 
     out_dir = located(out_dir, project)
     if out_dir.is_relative_to(project):

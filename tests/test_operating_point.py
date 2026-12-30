@@ -17,23 +17,27 @@ if TYPE_CHECKING:
     from traitform_mcp.pipelines.execution import Pass
     from traitform_mcp.pipelines.training.evaluation import EvaluationRecord
 
-torch = pytest.importorskip(
-    "torch"
-)  # evaluation.py imports torch at module load
+pytest.importorskip("torch")  # evaluation.py imports torch at module load
 
-from tests._dense_op_fixtures import (  # noqa: E402
-    ann as _ann,  # noqa: E402
-    dense_records,
-    toy_records as _records,  # noqa: E402
-    whole_frame_record,
-)
-from tests._training_values import DISPERSION_QUANTILE  # noqa: E402
-from traitform_mcp.pipelines.training.evaluation import (  # noqa: E402
+import torch
+from traitform_mcp.pipelines.training.evaluation import (
     derive_operating_point_curve,
     gt_class_avg_size,
     pick_count_unbiased,
     pick_f1_max,
 )
+
+from tests._dense_op_fixtures import (
+    ann as _ann,
+)
+from tests._dense_op_fixtures import (
+    dense_records,
+    whole_frame_record,
+)
+from tests._dense_op_fixtures import (
+    toy_records as _records,
+)
+from tests._training_values import DISPERSION_QUANTILE
 
 
 def test_gt_class_avg_size_derived_from_data() -> None:
@@ -89,9 +93,9 @@ def test_center_match_respects_tolerance() -> None:
     )
     at0 = sweep["curve"][0]  # conf=0.0 is always the first (lowest) grid point
     assert at0["conf"] == pytest.approx(0.0)
-    assert (
-        at0["tp"] == 0 and at0["fp"] == 1 and at0["fn"] == 1
-    )  # miss + false positive
+    assert at0["tp"] == 0
+    assert at0["fp"] == 1
+    assert at0["fn"] == 1  # miss + false positive
 
 
 def test_sweep_curve_carries_dispersion_and_reference_size_fields() -> None:
@@ -155,8 +159,9 @@ def test_the_object_density_is_its_quantile_over_the_object_bearing_regions() ->
     among empty ones derives that region's density, and a reference with no object-bearing region
     refuses naming them.
     """
-    from tests._verified_checkpoint_fixtures import objects_over
     from traitform_mcp.pipelines.derivations import derive_object_density
+
+    from tests._verified_checkpoint_fixtures import objects_over
 
     def counted(n: int, area: float) -> list:
         return [objects_over([[0.0, 0.0, 1.0, 1.0]] * n, area)]
@@ -239,12 +244,13 @@ def _tiled_pass(
 
     The pass runs at the sample conf and merges by NMS.
     """
+    from traitform_mcp.pipelines.execution import Reference, Stated, prepare
+
     from tests._training_values import RATIONALE
     from tests._verified_checkpoint_fixtures import (
         SAMPLE_CONF,
         verified_checkpoint,
     )
-    from traitform_mcp.pipelines.execution import Reference, Stated, prepare
 
     prep = prepare(
         verified_checkpoint(tmp_path),
@@ -342,4 +348,5 @@ def test_classification_metrics_per_class_and_bias() -> None:
     assert m["per_class"]["1"]["support"] == 4
     # over-predicting the open class inflates the open fraction: bias (6-4)/4 = +0.5
     assert m["count_bias"]["1"] == pytest.approx(0.5)
-    assert "accuracy" in m and "f1" in m  # existing keys preserved (additive)
+    assert "accuracy" in m
+    assert "f1" in m  # existing keys preserved (additive)

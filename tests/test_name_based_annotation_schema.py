@@ -12,9 +12,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store
-from tests._producer_fixtures import (  # noqa: E402
+from traitform_annotation import json_io
+from traitform_annotation.state import Annotation, BBox, Polygon
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.subject_registry import Subject, SubjectRegistry
+
+from tests._producer_fixtures import (
     admit_over,
     dataset_over,
     image_label_key,
@@ -26,10 +30,6 @@ from tests._producer_fixtures import (  # noqa: E402
     write_image,
     write_jpegs,
 )
-from traitform_annotation import json_io
-from traitform_annotation.state import Annotation, BBox, Polygon
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
-from traitform_mcp.subject_registry import Subject, SubjectRegistry
 
 if TYPE_CHECKING:
     from traitform_mcp.workspace import BoundProject
@@ -74,11 +74,9 @@ def test_geometryless_annotation_roundtrips_and_marks_image_annotated(
 
     # Round-trips losslessly: subject preserved, geometry None.
     back = saved_annotations(image)
-    assert (
-        len(back) == 1
-        and back[0].subject == "bud"
-        and back[0].geometry is None
-    )
+    assert len(back) == 1
+    assert back[0].subject == "bud"
+    assert back[0].geometry is None
 
     # The image carries a subject annotation, so the admission counts it as annotated rather than
     # as an empty one nobody confirmed; which geometries answer for a measurement is the loader's.
@@ -170,11 +168,12 @@ def test_loader_filters_by_subject_and_geometry(tmp_path: Path) -> None:
 
 # (f) the encoder decodes a prediction's attribute ids through the scope the loader read under.
 def test_decode_inverts_the_recorded_scope(tmp_path: Path) -> None:
-    from tests._chain_fixtures import detected, detection_pass
     from traitform_mcp.pipelines.postprocessing.export import (
         encode_predictions,
     )
     from traitform_mcp.subject_registry import Attribute
+
+    from tests._chain_fixtures import detected, detection_pass
 
     scope = scope_over(
         tmp_path,
@@ -211,7 +210,8 @@ def test_save_annotations_refuses_missing_subject(
     res = save_annotations(
         bound, str(image), annotations=[{"bbox": [10, 10, 40, 40]}], actor=None
     )
-    assert "error" in res and "subject" in res["error"]
+    assert "error" in res
+    assert "subject" in res["error"]
     assert not traitform_store.exists(image_label_key(image))
 
     # A real subject still writes (the rail admits valid work).
@@ -221,9 +221,8 @@ def test_save_annotations_refuses_missing_subject(
         annotations=[{"subject": "bud", "bbox": [10, 10, 40, 40]}],
         actor=None,
     )
-    assert ok.get("count") == 1 and traitform_store.exists(
-        image_label_key(image)
-    )
+    assert ok.get("count") == 1
+    assert traitform_store.exists(image_label_key(image))
 
 
 def test_save_annotations_prefers_points_over_bbox(
@@ -263,7 +262,8 @@ def test_save_annotations_prefers_points_over_bbox(
         [(10.0, 20.0), (110.0, 20.0), (110.0, 220.0)]
     ]
     stored = traitform_store.read(image_label_key(image))
-    assert isinstance(stored, dict) and isinstance(stored["annotations"], list)
+    assert isinstance(stored, dict)
+    assert isinstance(stored["annotations"], list)
     obj = stored["annotations"][0]
     assert isinstance(obj, dict)
     assert "segmentation" in obj  # written as a polygon
@@ -427,7 +427,8 @@ def test_geometryless_only_image_is_refused_by_the_loader_that_reads_no_target_f
 # (i) eval accumulates every per-image record into one score, so a subject must carry the same
 # category id across images: records_from_annotation must honor a passed global name_id.
 def test_records_from_annotation_honors_a_global_name_id() -> None:
-    from traitform_annotation.state import Annotation as Ann, BBox as B
+    from traitform_annotation.state import Annotation as Ann
+    from traitform_annotation.state import BBox as B
     from traitform_mcp.pipelines.training.evaluation import (
         records_from_annotation,
     )

@@ -10,8 +10,6 @@ import json
 from pathlib import Path
 
 import pytest
-
-from tests._producer_fixtures import registry_of, registry_over, scope_over
 from traitform_mcp.subject_registry import (
     Attribute,
     RegistryError,
@@ -22,6 +20,8 @@ from traitform_mcp.subject_registry import (
     registry_to_dict,
 )
 from traitform_mcp.traits import PositiveState
+
+from tests._producer_fixtures import registry_of, registry_over, scope_over
 
 
 def _case_variant_subjects() -> SubjectRegistry:
@@ -114,7 +114,8 @@ def test_an_attribute_name_that_only_prefixes_a_declared_one_refuses() -> None:
     problem = positive_state_problem(
         reg, "bud", PositiveState(attribute="opening", value="closed")
     )
-    assert problem is not None and "declares no attribute 'opening'" in problem
+    assert problem is not None
+    assert "declares no attribute 'opening'" in problem
 
 
 def test_subject_lookup_resolves_the_exactly_named_subject(
@@ -160,6 +161,7 @@ def test_case_variant_subjects_survive_a_file_roundtrip_as_distinct_subjects(
 
     lower = back.subject("bud")
     upper = back.subject("Bud")
-    assert lower is not None and upper is not None
+    assert lower is not None
+    assert upper is not None
     assert lower.attributes[0].values == ("open", "closed")
     assert upper.attributes[0].values == ("closed", "swelling", "partial")

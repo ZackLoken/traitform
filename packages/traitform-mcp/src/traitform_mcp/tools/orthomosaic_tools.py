@@ -18,6 +18,7 @@ from traitform_mcp.server import tool
 
 if TYPE_CHECKING:
     from traitform_annotation.state import BBox, Polygon
+
     from traitform_mcp.delivery import OrthomosaicDelivered
     from traitform_mcp.pipelines.delivery_events_schema import (
         CanopySegmentDisclosure,
@@ -97,6 +98,7 @@ def orthomosaic_plant_counts(
         read_label_document,
     )
     from traitform_annotation.state import bbox_of
+
     from traitform_mcp.buckets import read_bucket, require_delivered_dataset
     from traitform_mcp.delivery import OrthomosaicDelivered
     from traitform_mcp.pipelines.delivery_events_schema import (
@@ -287,6 +289,8 @@ def _segment_counts(
         UnreadableLabelDocumentError,
         read_document_versioned,
     )
+    from traitform_store import Version
+
     from traitform_mcp.dataset_layout import label_key_of
     from traitform_mcp.pipelines.delivery_events_schema import (
         CanopySegmentDisclosure,
@@ -302,7 +306,6 @@ def _segment_counts(
         load_canopy_segments,
         tie_segments_to_plants,
     )
-    from traitform_store import Version
 
     stem = Path(raster_path).stem
     key = label_key_of(raster_path)

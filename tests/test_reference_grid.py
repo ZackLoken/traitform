@@ -9,7 +9,6 @@ from __future__ import annotations
 import inspect
 
 import pytest
-
 from traitform_mcp.pipelines.display_bounds import VIZ_ARTIFACT_MAX_EDGE
 from traitform_mcp.pipelines.reference_grid import (
     derive_pointing_tile_size,
@@ -21,7 +20,7 @@ from traitform_mcp.pipelines.reference_grid import (
 
 class TestReferenceCells:
     @pytest.mark.parametrize(
-        "width,height,tile",
+        ("width", "height", "tile"),
         [
             (640, 480, 80),  # exact multiple
             (100, 80, 64),  # truncated edge cells
@@ -113,7 +112,7 @@ square edge is 1920 pixels."""
 
 class TestDerivations:
     @pytest.mark.parametrize(
-        "width,height",
+        ("width", "height"),
         [
             (141130, 239921),
             (4000, 3000),

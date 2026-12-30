@@ -100,9 +100,9 @@ def route_models() -> list[Declared]:
     names.
     """
     from fastapi.routing import APIRoute
+    from traitform_web.app import app
 
     from tools.generate_frontend_routes import api_route_contexts
-    from traitform_web.app import app
 
     models: list[Declared] = []
     for context in api_route_contexts(app):
@@ -319,7 +319,6 @@ def default_constants() -> dict[str, tuple[str, object]]:
     Each value is the default instance of a declared model, as it serializes.
     """
     from pydantic import TypeAdapter
-
     from traitform_mcp.dataset_layout import Gestures
     from traitform_mcp.pipelines.execution import Stated
     from traitform_mcp.web_client import GUI_STATE_DEFAULTS

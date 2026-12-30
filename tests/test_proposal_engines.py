@@ -21,17 +21,16 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 from sahi.models.base import DetectionModel
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 from tests import test_propose_annotations_region as region
 from tests._producer_fixtures import kept
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
     from pathlib import Path
 
     from sahi.prediction import ObjectPrediction
-
     from traitform_mcp.pipelines.proposal import Proposal
 
 exif_rotated_source = region.exif_rotated_source
@@ -181,13 +180,12 @@ def test_the_detectors_defaults_are_its_libraries_own_and_complete_a_phrase() ->
     import inspect
 
     from sahi.predict import get_sliced_prediction
-    from transformers import GroundingDinoProcessor
-
     from traitform_mcp.pipelines.execution import CROSS_TILE_MERGES
     from traitform_mcp.pipelines.proposal_engines import (
         DetectorParams,
         detector_defaults,
     )
+    from transformers import GroundingDinoProcessor
 
     defaults = detector_defaults()
     grounded = inspect.signature(
@@ -282,7 +280,6 @@ def test_two_slices_calls_of_one_box_merge_into_one_at_the_stated_threshold() ->
     None
 ):
     from sahi.prediction import ObjectPrediction
-
     from traitform_mcp.pipelines.execution import proposal_execution
     from traitform_mcp.pipelines.slicing import cross_tile_merge
 
@@ -319,10 +316,10 @@ class ChannelSquares(DetectionModel):
     def __init__(self) -> None:
         super().__init__(model=object())
 
-    def set_device(self, device: str | None = None) -> None:
+    def set_device(self, _device: str | None = None) -> None:
         self.device = "cpu"
 
-    def set_model(self, model: object, **kwargs: object) -> None:
+    def set_model(self, model: object, **_kwargs: object) -> None:
         self.model = model
 
     def perform_inference(self, image: np.ndarray) -> None:
@@ -348,7 +345,8 @@ class ChannelSquares(DetectionModel):
     ) -> None:
         from sahi.prediction import ObjectPrediction
 
-        assert shift_amount_list is not None and full_shape_list is not None
+        assert shift_amount_list is not None
+        assert full_shape_list is not None
         self._object_prediction_list_per_image = [
             [
                 ObjectPrediction(
@@ -614,9 +612,10 @@ def test_an_engines_parameter_refusal_reaches_the_door_as_its_error(
     tmp_path: Path,
 ) -> None:
     """``propose_annotations`` answers an engine's parameter refusal as an error naming it."""
+    from traitform_mcp.tools.proposal_tools import propose_annotations
+
     from tests._mapping_fixtures import CROP
     from tests._producer_fixtures import register_dataset_at, write_image
-    from traitform_mcp.tools.proposal_tools import propose_annotations
 
     image = write_image(image_dir(tmp_path, UNDATED_BUCKET) / "a.png")
     register_dataset_at(tmp_path, tmp_path, crop=CROP)
@@ -700,7 +699,7 @@ number drawn there."""
 class BoxProposer:
     """A proposer answering one ringless candidate at :data:`BOX`."""
 
-    def propose(self, image_path: str, **params: object) -> Proposal:
+    def propose(self, _image_path: str, **_params: object) -> Proposal:
         from traitform_mcp.pipelines.execution import NoPass
         from traitform_mcp.pipelines.proposal import Proposal
         from traitform_mcp.pipelines.proposal_engines import box_candidate
@@ -733,15 +732,15 @@ def test_a_ringless_candidate_renders_and_stages_as_its_box(
 ) -> None:
     """A ringless candidate renders as its box outline and stages as a box read back as one."""
     from PIL import Image
-
-    from tests._mapping_fixtures import CROP
-    from tests._producer_fixtures import register_dataset_at, write_image
     from traitform_annotation.viz import COLOR_PALETTE
     from traitform_mcp.tools.annotation_tools import read_annotations
     from traitform_mcp.tools.proposal_tools import (
         propose_annotations,
         stage_proposals,
     )
+
+    from tests._mapping_fixtures import CROP
+    from tests._producer_fixtures import register_dataset_at, write_image
 
     image = write_image(
         image_dir(tmp_path, UNDATED_BUCKET) / "boxed.png",
@@ -776,8 +775,6 @@ def test_a_proposals_execution_record_reaches_its_staging_and_its_bucket(
 ) -> None:
     """The record a proposal answers is staged with it and published with its bucket."""
     import traitform_store as ts
-    from tests._mapping_fixtures import CROP
-    from tests._producer_fixtures import register_dataset_at, write_image
     from traitform_mcp.buckets import read_bucket
     from traitform_mcp.pipelines import proposal
     from traitform_mcp.pipelines.execution import proposal_execution
@@ -789,6 +786,9 @@ def test_a_proposals_execution_record_reaches_its_staging_and_its_bucket(
         stage_proposals,
     )
 
+    from tests._mapping_fixtures import CROP
+    from tests._producer_fixtures import register_dataset_at, write_image
+
     execution = proposal_execution(
         tile_size=800,
         overlap=0.1,
@@ -799,7 +799,7 @@ def test_a_proposals_execution_record_reaches_its_staging_and_its_bucket(
 
     class Recorded:
         def propose(
-            self, image_path: str, **params: object
+            self, _image_path: str, **_params: object
         ) -> proposal.Proposal:
             return proposal.Proposal(
                 [
@@ -811,7 +811,7 @@ def test_a_proposals_execution_record_reaches_its_staging_and_its_bucket(
             )
 
     monkeypatch.setattr(
-        proposal, "resolve_proposer", lambda engine: Recorded()
+        proposal, "resolve_proposer", lambda _engine: Recorded()
     )
     image = write_image(
         image_dir(tmp_path, UNDATED_BUCKET) / "recorded.png", (96, 96)
@@ -1093,7 +1093,6 @@ def test_an_engine_holds_its_weights_on_the_cpu_once_its_call_returns(
 def test_a_tile_the_phrase_detector_answers_empty_predicts_nothing() -> None:
     """A tile the processor answers with no box and a lone empty label predicts nothing."""
     import torch
-
     from traitform_mcp.pipelines.proposal_engines import PhraseDetectionModel
 
     detector = object.__new__(PhraseDetectionModel)
@@ -1170,14 +1169,14 @@ def test_the_detector_slices_a_large_frame_and_merges_its_seams(
     that edge and that overlap where the edge falls short of the frame, and not at all where it
     reaches it; the seam square is proposed, and no two candidates match at or above the threshold.
     """
-    from transformers import GroundingDinoProcessor
-
-    from tests._producer_fixtures import painted_frame
     from traitform_annotation.matching import iou_matrix
     from traitform_mcp.pipelines.derivations import (
         TILE_EDGE_DERIVATION,
         TILE_OVERLAP_DERIVATION,
     )
+    from transformers import GroundingDinoProcessor
+
+    from tests._producer_fixtures import painted_frame
 
     path = tmp_path / "seams.png"
     painted_frame(

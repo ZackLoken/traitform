@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-
 from traitform_annotation.matching import xywh_corners
 from traitform_mcp.pipelines.derivations import (
     char_sizes,
@@ -32,7 +31,7 @@ def test_num_classes_sizes_the_head_for_the_highest_id_not_the_ids_present() -> 
 
 
 @pytest.mark.parametrize(
-    "boxes,label_ratio",
+    ("boxes", "label_ratio"),
     [
         ([(10.0, 40.0)] * 20, 4.0),  # uniformly tall
         ([(40.0, 10.0)] * 20, 0.25),  # uniformly wide
@@ -47,7 +46,8 @@ def test_anchor_ratios_keep_square_coverage_on_a_uniformly_open_dataset(
     and 1.0, spanning both.
     """
     ratios = gt_aspect_ratios(boxes)
-    assert ratios is not None and len(ratios) >= 2
+    assert ratios is not None
+    assert len(ratios) >= 2
     assert 1.0 in ratios
     assert label_ratio in ratios
     assert min(ratios) <= 1.0 <= max(ratios)
@@ -74,7 +74,8 @@ def test_localization_tolerance_normalizes_by_the_characteristic_size_its_siblin
 
     tol_square = derive_localization_tolerance_frac(square)
     tol_open = derive_localization_tolerance_frac(open)
-    assert tol_square is not None and tol_open is not None
+    assert tol_square is not None
+    assert tol_open is not None
     # Half the 40px between neighboring centers, over characteristic size 30.
     assert tol_square == pytest.approx(40 * 0.5 / 30)
     assert tol_open == pytest.approx(tol_square)

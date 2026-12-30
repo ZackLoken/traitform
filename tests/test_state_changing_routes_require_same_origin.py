@@ -12,6 +12,8 @@ from traitform_web.app import ActiveTabPayload, app
 from traitform_web.routes.sessions import SessionRef
 from traitform_web.trust_boundary import EXPOSURE_REFUSAL
 
+from tests._route_walk import state_changing_routes
+
 if TYPE_CHECKING:
     from fastapi.routing import RouteContext
 

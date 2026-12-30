@@ -36,7 +36,9 @@ def test_the_backend_refuses_to_start_with_no_workspace(
     import traitform_web.__main__ as entry
 
     served: list = []
-    monkeypatch.setattr(entry.uvicorn, "run", lambda *a, **k: served.append(a))
+    monkeypatch.setattr(
+        entry.uvicorn, "run", lambda *a, **_kwargs: served.append(a)
+    )
     monkeypatch.delenv("TRAITFORM_WORKSPACE")
 
     with pytest.raises(ValueError, match="TRAITFORM_WORKSPACE"):
@@ -58,6 +60,8 @@ def test_main_publishes_the_port_and_configures_the_backend_on_one_workspace(
     from tests._producer_fixtures import write_image
     from tests._web_fixtures import backend_process, entered
     from traitform_mcp.web_client import resolve_web_port
+
+    from tests._producer_fixtures import write_image
 
     elsewhere = tmp_path_factory.mktemp("elsewhere").resolve()
     extra = tmp_path_factory.mktemp("extra").resolve()

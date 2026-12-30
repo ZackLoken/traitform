@@ -11,9 +11,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_mcp.audit as audit_module
 import traitform_store as ts
+from traitform_mcp.dataset_layout import image_dir, image_root
+
 from tests._audit_fixtures import audit_rows
 from tests._mapping_fixtures import CROP
 from tests._producer_fixtures import (
@@ -22,7 +23,6 @@ from tests._producer_fixtures import (
     write_image,
 )
 from tests.proposal_stub import STUB_ENGINE
-from traitform_mcp.dataset_layout import image_dir, image_root
 
 if TYPE_CHECKING:
     from traitform_mcp.workspace import BoundProject
@@ -128,9 +128,8 @@ def test_propose_annotations_refused_off_a_dataset_leaves_no_audit_line(
     result = propose_annotations(
         project, image_path=str(image), engine=STUB_ENGINE, actor=None
     )
-    assert isinstance(result, dict) and "images/ tree" in result["error"], (
-        result
-    )
+    assert isinstance(result, dict), result
+    assert "images/ tree" in result["error"], result
 
     assert audit_rows(project, "propose_annotations") == []
     assert audit_rows(loose) == []
@@ -244,7 +243,7 @@ def test_a_scope_resolution_that_raises_refuses_rather_than_filing_the_event_in_
     """
     from traitform_mcp.audit import audited
 
-    def _raises(value: object) -> Path:
+    def _raises(_value: object) -> Path:
         raise RuntimeError("this location cannot be resolved")
 
     monkeypatch.setattr(audit_module, "dataset_scope_of", _raises)

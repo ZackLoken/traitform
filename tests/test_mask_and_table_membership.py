@@ -18,30 +18,29 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from torch.utils.data import Dataset
-
     from traitform_mcp.experiments import ResolvedInput
     from traitform_mcp.pipelines.data.selection import Selection
 
 pytest.importorskip("torch")
 
-from PIL import Image  # noqa: E402
+from PIL import Image
+from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
+from traitform_mcp.pipelines.data.selection import ClassScope, read_selection
+from traitform_mcp.pipelines.data.split_construction import (
+    Partition,
+    auto_train_val,
+)
+from traitform_mcp.pipelines.schemas import DataSpec
+from traitform_mcp.tools.data_tools import draw_splits
 
-from tests._chain_fixtures import training_config  # noqa: E402
-from tests._producer_fixtures import (  # noqa: E402
+from tests._chain_fixtures import training_config
+from tests._producer_fixtures import (
     painted_frame,
     staged_layout,
     write_image,
 )
-from tests._training_values import IOU_THRESHOLD, drawn_split  # noqa: E402
-from tests._verified_checkpoint_fixtures import partition_side, unbuilt_source  # noqa: E402
-from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir  # noqa: E402
-from traitform_mcp.pipelines.data.selection import ClassScope, read_selection  # noqa: E402
-from traitform_mcp.pipelines.data.split_construction import (  # noqa: E402
-    Partition,
-    auto_train_val,
-)
-from traitform_mcp.pipelines.schemas import DataSpec  # noqa: E402
-from traitform_mcp.tools.data_tools import draw_splits  # noqa: E402
+from tests._training_values import IOU_THRESHOLD, drawn_split
+from tests._verified_checkpoint_fixtures import partition_side, unbuilt_source
 
 
 def _train_val(
@@ -69,11 +68,12 @@ def _resolved(
     says it resolved, and the train and val datasets the child's own context producer builds its
     loaders from out of that record.
     """
-    from tests._verified_checkpoint_fixtures import opened_run
     from traitform_mcp.experiments import observe, run_resolution
     from traitform_mcp.pipelines.training.subprocess_worker import (
         prepare_run_context,
     )
+
+    from tests._verified_checkpoint_fixtures import opened_run
 
     run_dir = opened_run(
         project,
@@ -192,7 +192,8 @@ def test_a_bound_semantic_seg_run_trains_over_exactly_its_selections_samples(
     )
     assert sorted(val_ds.stems) == sorted(s.location for s in drawn.on("val"))
     held_out = {s.location for s in drawn.on("calibration")}
-    assert held_out and not held_out & set(train_ds.stems + val_ds.stems)
+    assert held_out
+    assert not held_out & set(train_ds.stems + val_ds.stems)
     assert partition_side(partition, "train") == sorted(
         s.member for s in drawn.on("train")
     )
@@ -217,7 +218,8 @@ def test_a_bound_classification_run_trains_over_exactly_its_selections_samples(
     )
     assert sorted(val_ds.stems) == sorted(s.location for s in drawn.on("val"))
     held_out = {s.location for s in drawn.on("calibration")}
-    assert held_out and not held_out & set(train_ds.stems + val_ds.stems)
+    assert held_out
+    assert not held_out & set(train_ds.stems + val_ds.stems)
     assert {s.ground_truth for s in partition.samples} == {str(csv_path)}
 
 
@@ -230,8 +232,9 @@ def _document_dataset(
     directory, ``None`` for the ground-truth place, the images by stem and an empty mapping,
     since it writes no mask.
     """
-    from tests._producer_fixtures import label_image
     from traitform_annotation.state import Annotation, BBox
+
+    from tests._producer_fixtures import label_image
 
     images_dir = image_dir(root, UNDATED_BUCKET)
     images = _stem_images(images_dir)
@@ -253,6 +256,7 @@ def _drop_ground_truth_of_a(
     ``image`` is member ``a``'s image and ``masks`` the dataset's masks by stem.
     """
     import traitform_store
+
     from tests._producer_fixtures import image_label_key
 
     if ground_truth is None:
@@ -669,7 +673,8 @@ def test_a_mask_edited_after_the_run_refuses_the_freeze_by_name(
 
     result = freeze_selection(tmp_path, "exp-mask-moved", actor=None)
 
-    assert "error" in result and "changed since" in result["error"]
+    assert "error" in result
+    assert "changed since" in result["error"]
     assert STEMS[0] in result["error"]
 
 
@@ -717,7 +722,8 @@ def test_a_stated_class_count_refuses_on_the_run_path_whatever_its_value(
         tmp_path, "semantic_seg", DataSpec.model_validate(base)
     )
     assert val_ds is not None
-    assert resolved.num_classes == 3 and resolved.num_ranks is None
+    assert resolved.num_classes == 3
+    assert resolved.num_ranks is None
 
 
 def test_a_table_run_stating_a_count_refuses(tmp_path: Path) -> None:
@@ -783,10 +789,10 @@ def test_a_runs_metrics_are_reported_over_the_class_space_it_trains_in(
     """
     import torch
     from torch.utils.data import DataLoader
-
-    from tests import bespoke_models
     from traitform_mcp.pipelines.training.collation import task_collate
     from traitform_mcp.pipelines.training.evaluation import evaluate
+
+    from tests import bespoke_models
 
     images_dir, masks_dir, masks = _three_class_masks(tmp_path / "ds")
     data = DataSpec.model_validate(
@@ -845,9 +851,10 @@ def test_the_place_and_the_record_read_one_ground_truth_shape(
     A table, a directory of masks, and no place at all for label documents each read as the
     shape of a sample's recorded ground truth there.
     """
-    from tests._producer_fixtures import image_label_key
     from traitform_mcp.pipelines.data.label_queries import ground_truth_shape
     from traitform_mcp.pipelines.data.selection import shape_of
+
+    from tests._producer_fixtures import image_label_key
 
     root = tmp_path / "ds"
     _images_dir, masks_dir, images, masks = _mask_dataset(root)
@@ -939,8 +946,10 @@ def test_the_bound_and_drawn_mask_routes_record_one_directory_the_same_way(
         Path(truth).parent
         for truth, _digest, _source in (*bound.values(), *drawn.values())
     } == {masks_dir}
+    assert bound
+    assert drawn
     # The bound run holds out a calibration side the drawn one trains on.
-    assert bound and drawn and set(bound) <= set(drawn)
+    assert set(bound) <= set(drawn)
     assert {member: bound[member] for member in bound} == {
         member: drawn[member] for member in bound
     }
@@ -955,13 +964,14 @@ def test_a_document_run_and_a_mask_run_record_the_same_images_the_same_way(
     ``<stem>.png`` mask each, at one seed. The two partitions carry the same keys, sides, groups
     and sources, and each records the ground truth and source its loaders served.
     """
+    from traitform_annotation.state import Annotation, BBox
+
     from tests._producer_fixtures import (
         image_label_key,
         label_image,
         registry_of,
         registry_over,
     )
-    from traitform_annotation.state import Annotation, BBox
 
     root = tmp_path / "ds"
     images_dir, masks_dir, images, _masks = _mask_dataset(root)

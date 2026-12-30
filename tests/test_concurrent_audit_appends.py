@@ -13,12 +13,12 @@ from collections import Counter
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store as ts
-from tests._audit_fixtures import audit_rows
-from tests._busy_store_fixtures import waiting
 from traitform_mcp.audit import audit_log_key, record_event_or_raise
 from traitform_store import SqliteBackend
+
+from tests._audit_fixtures import audit_rows
+from tests._busy_store_fixtures import waiting
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -39,9 +39,8 @@ def unstarved_backend() -> Iterator[SqliteBackend]:
         yield backend
 
 
-def test_concurrent_threads_no_torn_or_lost_lines(
-    tmp_path: Path, unstarved_backend: SqliteBackend
-) -> None:
+@pytest.mark.usefixtures("unstarved_backend")
+def test_concurrent_threads_no_torn_or_lost_lines(tmp_path: Path) -> None:
     n_threads, per_thread = 16, 40
     appended: list[tuple[int, int]] = []
     refusals: list[str] = []
@@ -51,7 +50,7 @@ def test_concurrent_threads_no_torn_or_lost_lines(
         for i in range(per_thread):
             try:
                 ts.append(audit_log_key(tmp_path), {"tag": tag, "i": i})
-            except Exception as exc:
+            except ts.StoreError as exc:
                 with record:
                     refusals.append(
                         f"thread {tag} entry {i}: {type(exc).__name__}: {exc}"
@@ -98,9 +97,8 @@ finally:
 """
 
 
-def test_concurrent_processes_no_torn_or_lost_lines(
-    tmp_path: Path, unstarved_backend: SqliteBackend
-) -> None:
+@pytest.mark.usefixtures("unstarved_backend")
+def test_concurrent_processes_no_torn_or_lost_lines(tmp_path: Path) -> None:
     """Appends from two separate processes all land, none torn or lost.
 
     Each process returns cleanly, the log holds no corrupt line, and its records are exactly the

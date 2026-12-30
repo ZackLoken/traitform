@@ -20,8 +20,8 @@ if TYPE_CHECKING:
     )
 
 pytest.importorskip("torch")
-from tests._producer_fixtures import write_image  # noqa: E402
-from tests.scorer_models import predictor_for  # noqa: E402
+from tests._producer_fixtures import write_image
+from tests.scorer_models import predictor_for
 
 
 def test_diversity_scorer_no_backbone_raises(tmp_path: Path) -> None:
@@ -82,8 +82,8 @@ def test_combined_adds_min_max_scaled_terms_a_constant_term_scaling_to_zeros(
         def score(
             self,
             image_paths: list[Path | BandGroupRef],
-            labeled: list[Path | BandGroupRef],
-            predictor: GenericPredictor,
+            _labeled: list[Path | BandGroupRef],
+            _predictor: GenericPredictor,
         ) -> list[tuple[Path | BandGroupRef, float]]:
             return sorted(
                 ((p, self.table[stem_of(p)]) for p in image_paths),
@@ -113,7 +113,6 @@ def test_diversity_ranks_by_scipys_cosine_distance_to_the_nearest_labeled_image(
     """
     import numpy as np
     from scipy.spatial.distance import cdist
-
     from traitform_mcp.pipelines.active_learning import ScorerSpec
     from traitform_mcp.pipelines.active_learning.scorer import resolve_scorer
 

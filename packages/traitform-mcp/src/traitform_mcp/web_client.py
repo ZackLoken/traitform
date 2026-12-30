@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Literal, Self, get_args
 
+import traitform_store
 from pydantic import (
     AwareDatetime,
     BaseModel,
@@ -23,13 +24,12 @@ from pydantic import (
     computed_field,
     model_validator,
 )
-
-import traitform_store
 from traitform_annotation.flags import ProposalTarget
 from traitform_annotation.viz import CanvasShape
+from traitform_store import Key
+
 from traitform_mcp.dataset_layout import image_dir
 from traitform_mcp.pipelines.image_utils import logical_image_name
-from traitform_store import Key
 
 if TYPE_CHECKING:
     from traitform_mcp.workspace import BoundProject

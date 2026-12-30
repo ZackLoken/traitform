@@ -48,12 +48,11 @@ class IgnoredExpectBackend(SqliteBackend):
         self,
         key: ts.Key,
         value: JsonValue,
-        *,
-        expect: ts.Version | None = None,
+        **_expect: ts.Version | None,
     ) -> ts.Version:
         return super().replace(key, value)
 
-    def delete(self, key: ts.Key, *, expect: ts.Version | None = None) -> bool:
+    def delete(self, key: ts.Key, **_expect: ts.Version | None) -> bool:
         return super().delete(key)
 
 
