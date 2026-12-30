@@ -997,7 +997,7 @@ class TaskStoppedError(Exception):
     """The task cannot be done in this program, and the page says why with its step."""
 
 
-async def task_27(seat: Seat, design: Design) -> int:
+async def task_27(seat: Seat) -> int:
     """See what went wrong: Notifications, with the step on each problem."""
     await seat.open(OVERVIEW)
     await seat.window.press('[data-command="Notifications"]')
@@ -1009,19 +1009,19 @@ async def task_27(seat: Seat, design: Design) -> int:
     return 1
 
 
-async def task_45(seat: Seat, design: Design) -> int:
+async def task_45(seat: Seat) -> int:
     """See the institution's folder: Files, in the institution's menu."""
     await seat.open(OVERVIEW)
     await seat.window.press('.top [aria-label="Institution"]')
     await seat.window.press(
-        f'[role=menu] [role=menuitem]:has-text("{name_of(design, FILES)}")'
+        f'[role=menu] [role=menuitem]:has-text("{name_of(seat.design, FILES)}")'
     )
     if not await seat.window.count(f'[data-page="{FILES}"]'):
         raise WalkError("Files did not open")
     return 2
 
 
-async def task_80(seat: Seat, design: Design) -> int:
+async def task_80(seat: Seat) -> int:
     """Select what is in view from the view line and its panel: an orchard, then a year."""
     await seat.open(OVERVIEW)
     if not await seat.window.count("[data-view-line]"):
@@ -1039,7 +1039,7 @@ async def task_80(seat: Seat, design: Design) -> int:
         )
         if not why:
             raise WalkError("no orchard to select and no Add orchard")
-        if "Add orchard" in design.waiting:
+        if "Add orchard" in seat.design.waiting:
             raise TaskStoppedError(
                 f"no orchard yet, and Add orchard waits for a later build: {why[0]}"
             )
@@ -1060,10 +1060,10 @@ async def task_80(seat: Seat, design: Design) -> int:
     return actions
 
 
-async def task_85(seat: Seat, design: Design) -> int:
+async def task_85(seat: Seat) -> int:
     """Change who is working: the initials, Switch person, the name."""
     await seat.open(OVERVIEW)
-    (switch,) = {r.step for r in design.rows if r.key == "Person/changed"}
+    (switch,) = {r.step for r in seat.design.rows if r.key == "Person/changed"}
     initials = f'.top [aria-label="{switch}"]'
     was = await seat.window.words(initials)
     await seat.window.press(initials)
@@ -1083,7 +1083,7 @@ async def task_85(seat: Seat, design: Design) -> int:
     return 2
 
 
-TASKS: dict[int, Callable[[Seat, Design], Awaitable[int]]] = {
+TASKS: dict[int, Callable[[Seat], Awaitable[int]]] = {
     27: task_27,
     45: task_45,
     80: task_80,
@@ -1102,7 +1102,7 @@ async def do_tasks(seat: Seat, design: Design) -> None:
             )
             continue
         try:
-            actions = await TASKS[n](seat, design)
+            actions = await TASKS[n](seat)
         except TaskStoppedError as stopped:
             await seat.note("task", name, None, how=f"stopped: {stopped}")
             continue
@@ -1614,7 +1614,7 @@ _REASONS = """() => [...document.querySelectorAll('[data-why], [data-tip]')]
 """Each reason and tip in sight, with the name of the control that holds it."""
 
 
-async def r68(seat: Seat, design: Design) -> str | None:
+async def r68(seat: Seat) -> str | None:
     """Fail where a page says the platform lacks a thing, but the build's waiting commands.
 
     The owner's decision in build-map.yaml's ``decisions``, "A command that a later build makes
@@ -1623,10 +1623,10 @@ async def r68(seat: Seat, design: Design) -> str | None:
     word a view shows at rest, and every other reason and tip, is read against it.
     """
     wrong: set[str] = set()
-    for view in views_of(design, seat.program):
+    for view in views_of(seat.design, seat.program):
         words = await seat.window.words(await seat.open(view))
         reasons = await seat.window.read(list, _REASONS)
-        wrong.update(says_it_lacks(view, words, reasons, design.waiting))
+        wrong.update(says_it_lacks(view, words, reasons, seat.design.waiting))
     return (
         f"it says the platform lacks it: {'; '.join(sorted(wrong))}"
         if wrong
@@ -1652,10 +1652,10 @@ def says_it_lacks(
     ]
 
 
-async def r1(seat: Seat, design: Design) -> str | None:
+async def r1(seat: Seat) -> str | None:
     """Fail where no one line across the top bar, or the row, crosses all its controls."""
     wrong = []
-    for view in views_of(design, seat.program):
+    for view in views_of(seat.design, seat.program):
         await seat.open(view)
         for bar in (".top", ".thin"):
             boxes = await _boxes(seat, f"{bar} :is({CONTROL})")
@@ -1666,7 +1666,7 @@ async def r1(seat: Seat, design: Design) -> str | None:
     return "; ".join(wrong) or None
 
 
-async def r2(seat: Seat, design: Design) -> str | None:
+async def r2(seat: Seat) -> str | None:
     """Fail where the pane's box cuts its words at its first size."""
     if seat.program == FIRST:
         raise UnreachedError("the first run shows no pane")
@@ -1675,7 +1675,7 @@ async def r2(seat: Seat, design: Design) -> str | None:
     return f"cut: {'; '.join(cut)}" if cut else None
 
 
-async def r3(seat: Seat, design: Design) -> str | None:
+async def r3(seat: Seat) -> str | None:
     """Fail where the pane does not dock, close and open again by its button."""
     if seat.program == FIRST:
         raise UnreachedError("the first run shows no pane")
@@ -1693,7 +1693,7 @@ async def r3(seat: Seat, design: Design) -> str | None:
     return None
 
 
-async def r4(seat: Seat, design: Design) -> str | None:
+async def r4(seat: Seat) -> str | None:
     """Fail where the pane does not fill the height the page has."""
     if seat.program == FIRST:
         raise UnreachedError("the first run shows no pane")
@@ -1711,7 +1711,7 @@ async def r4(seat: Seat, design: Design) -> str | None:
     )
 
 
-async def r6(seat: Seat, design: Design) -> str | None:
+async def r6(seat: Seat) -> str | None:
     """Fail where the panes' buttons do not stand in the order Agent, Notifications, Help."""
     if seat.program == FIRST:
         raise UnreachedError(
@@ -1786,7 +1786,7 @@ def lists_all(
     return wrong
 
 
-async def r8(seat: Seat, design: Design) -> str | None:
+async def r8(seat: Seat) -> str | None:
     """Fail where the window does not list all the institution holds in one place, with counts.
 
     refusals.md's R8 reads "the layout lists all the institution holds in one place, with
@@ -1804,10 +1804,12 @@ async def r8(seat: Seat, design: Design) -> str | None:
     ladders = await seat.window.read(list, _LADDERED)
     await seat.window.press('.top [aria-label="Institution"]')
     menu = await seat.window.read(list, _TEXTS, "[role=menu] [role=menuitem]")
-    return "; ".join(lists_all(design, places, pages, menu, ladders)) or None
+    return (
+        "; ".join(lists_all(seat.design, places, pages, menu, ladders)) or None
+    )
 
 
-async def r9(seat: Seat, design: Design) -> str | None:
+async def r9(seat: Seat) -> str | None:
     """Fail where a file listed in Files does not open in the window."""
     if seat.program in (FIRST, "empty"):
         raise UnreachedError(f"the {seat.program} program has no file to open")
@@ -1827,7 +1829,7 @@ async def r9(seat: Seat, design: Design) -> str | None:
     )
 
 
-async def r10(seat: Seat, design: Design) -> str | None:
+async def r10(seat: Seat) -> str | None:
     """Fail where the pane's messages do not stay, or Overview and the pane count problems apart."""
     if seat.program == FIRST:
         raise UnreachedError("the first run shows no pane")
@@ -1843,9 +1845,9 @@ async def r10(seat: Seat, design: Design) -> str | None:
     return None
 
 
-async def r13(seat: Seat, design: Design) -> str | None:
+async def r13(seat: Seat) -> str | None:
     """Fail where a view has a Layout button."""
-    for view in views_of(design, seat.program):
+    for view in views_of(seat.design, seat.program):
         await seat.open(view)
         if await seat.window.count(
             '[aria-label="Layout"], [data-command="Layout"]'
@@ -1856,12 +1858,12 @@ async def r13(seat: Seat, design: Design) -> str | None:
 
 def _never_said(
     words: str, what: str
-) -> Callable[[Seat, Design], Awaitable[str | None]]:
+) -> Callable[[Seat], Awaitable[str | None]]:
     """Return a check that fails where the build's views show what ``words`` matches."""
 
-    async def check(seat: Seat, design: Design) -> str | None:
+    async def check(seat: Seat) -> str | None:
         """Fail where the build's views show what the line forbids."""
-        found = re.findall(words, await _all_words(seat, design), re.I)
+        found = re.findall(words, await _all_words(seat, seat.design), re.I)
         return f"{what}: {', '.join(sorted(set(found)))}" if found else None
 
     return check
@@ -2017,21 +2019,21 @@ def _first_of(lines: list[str]) -> str | None:
     )
 
 
-async def r49(seat: Seat, design: Design) -> str | None:
+async def r49(seat: Seat) -> str | None:
     """Fail where questions/words.py finds an old name, a refused word or a meaning out of place.
 
     The texts are those the views show (:func:`held_to_names`).
     """
-    lines = await held_to_names(seat, design)
+    lines = await held_to_names(seat, seat.design)
     return _first_of([x for x in lines if not x.startswith("no list")])
 
 
-async def r91(seat: Seat, design: Design) -> str | None:
+async def r91(seat: Seat) -> str | None:
     """Fail where questions/words.py finds anything, a word no list of names.yaml holds among it.
 
     The texts are those the views show (:func:`held_to_names`).
     """
-    return _first_of(await held_to_names(seat, design))
+    return _first_of(await held_to_names(seat, seat.design))
 
 
 _COMMANDS = (
@@ -2095,7 +2097,7 @@ def shown_for(
     return None
 
 
-async def r57(seat: Seat, design: Design) -> str | None:
+async def r57(seat: Seat) -> str | None:
     """Fail where a command shows on a view of the build that its "Shows for" does not show it on.
 
     Each command in sight on each view (:data:`_COMMANDS`) is held to :func:`shown_for`, and one
@@ -2105,22 +2107,23 @@ async def r57(seat: Seat, design: Design) -> str | None:
     is a row of program.yaml with ``nothing``, met as that row.
     """
     wrong = []
-    for view in views_of(design, seat.program):
+    for view in views_of(seat.design, seat.program):
         await seat.open(view)
         search = await seat.window.read(str, "() => location.search")
         for command in dict.fromkeys(
             await seat.window.read(list, _COMMANDS, own_words("notBuilt"))
         ):
-            if command not in design.shows_for:
+            if command not in seat.design.shows_for:
                 continue
-            shows = shown_for(design, command, seat.program, view, search)
+            shows = shown_for(seat.design, command, seat.program, view, search)
             if shows is None:
                 wrong.append(
-                    f"{command} on {view}: the walk reads no {design.shows_for[command]!r}"
+                    f"{command} on {view}: the walk reads no {seat.design.shows_for[command]!r}"
                 )
             elif not shows:
                 wrong.append(
-                    f"{command} shows on {view}, and shows for {design.shows_for[command]!r}"
+                    f"{command} shows on {view}, and shows for "
+                    f"{seat.design.shows_for[command]!r}"
                 )
     return "; ".join(wrong) or None
 
@@ -2150,14 +2153,14 @@ def links_of_the_build(design: Design) -> tuple[list[str], list[str]]:
     return later, here
 
 
-async def r66(seat: Seat, design: Design) -> str | None:
+async def r66(seat: Seat) -> str | None:
     """Fail where a link of questions/parts.yaml joins two parts the build's pages both show.
 
     Every link from a part on the build's pages rests on a part a later build's pages show, or
     on ``any`` part, whose following is a row's opening (:func:`links_of_the_build`); a link
     the build's pages show both ends of has no click the walk follows, and fails.
     """
-    later, here = links_of_the_build(design)
+    later, here = links_of_the_build(seat.design)
     if here:
         return f"the walk follows no link between two parts of the build: {'; '.join(here)}"
     raise UnreachedError(
@@ -2165,19 +2168,19 @@ async def r66(seat: Seat, design: Design) -> str | None:
     )
 
 
-def _cannot(why: str) -> Callable[[Seat, Design], Awaitable[str | None]]:
+def _cannot(why: str) -> Callable[[Seat], Awaitable[str | None]]:
     """Return a check the walk cannot make, which says ``why``."""
 
-    async def check(seat: Seat, design: Design) -> str | None:
-        """Say why the walk cannot make the check."""
+    async def check(*_args: object) -> str | None:
+        """Say why the walk cannot make the check; no argument is read."""
         raise UnreachedError(why)
 
     return check
 
 
-async def r48(seat: Seat, design: Design) -> str | None:
+async def r48(seat: Seat) -> str | None:
     """Fail where the views show a bucket, a staging id, a digest, a stem or a tool name."""
-    said = await _all_words(seat, design)
+    said = await _all_words(seat, seat.design)
     listed = await asyncio.to_thread(tool_listing)
     tools = "|".join(re.escape(t.name) for t in listed)
     found = re.findall(
@@ -2186,9 +2189,9 @@ async def r48(seat: Seat, design: Design) -> str | None:
     return f"it shows {', '.join(sorted(set(found)))}" if found else None
 
 
-async def r69(seat: Seat, design: Design) -> str | None:
+async def r69(seat: Seat) -> str | None:
     """Fail where no place is named Inference or the window says run a model."""
-    said = await _all_words(seat, design)
+    said = await _all_words(seat, seat.design)
     if not re.search(r"\bInference\b", said):
         return "no place is named Inference"
     if re.search(r"run a model", said, re.I):
@@ -2198,10 +2201,10 @@ async def r69(seat: Seat, design: Design) -> str | None:
     )
 
 
-async def r71(seat: Seat, design: Design) -> str | None:
+async def r71(seat: Seat) -> str | None:
     """Fail where the first view of a page is not dark."""
     wrong = []
-    for view in views_of(design, seat.program):
+    for view in views_of(seat.design, seat.program):
         await seat.open(view)
         light = float(await seat.window.read(str, _GROUND))
         if light > DARK:
@@ -2209,10 +2212,10 @@ async def r71(seat: Seat, design: Design) -> str | None:
     return "; ".join(wrong) or None
 
 
-async def r72(seat: Seat, design: Design) -> str | None:
+async def r72(seat: Seat) -> str | None:
     """Fail where a bar above the content is empty for over a third of the window's width."""
     wrong = []
-    for view in views_of(design, seat.program):
+    for view in views_of(seat.design, seat.program):
         await seat.open(view)
         for bar in (".top", ".thin"):
             boxes = sorted(await _boxes(seat, f"{bar} > *, {bar} > * > *"))
@@ -2228,7 +2231,7 @@ async def r72(seat: Seat, design: Design) -> str | None:
     return "; ".join(wrong) or None
 
 
-async def r73(seat: Seat, design: Design) -> str | None:
+async def r73(seat: Seat) -> str | None:
     """Fail where the institution's name does not stand beside the logo on the places' row.
 
     Beside is the name after the logo with no control between them, reaching across the
@@ -2262,10 +2265,10 @@ async def r73(seat: Seat, design: Design) -> str | None:
     return "the name does not stand beside the logo, on the places' row"
 
 
-async def r74(seat: Seat, design: Design) -> str | None:
+async def r74(seat: Seat) -> str | None:
     """Fail on a command over three words, a heading over four, or a sentence over 20."""
     wrong = []
-    for view in views_of(design, seat.program):
+    for view in views_of(seat.design, seat.program):
         scope = await seat.open(view)
         commands = await seat.window.read(list, _TEXTS, "[data-command]")
         heads = await seat.window.read(list, _TEXTS, "h1, h2, h3")
@@ -2282,7 +2285,7 @@ async def r74(seat: Seat, design: Design) -> str | None:
     return "; ".join(wrong) or None
 
 
-async def r87(seat: Seat, design: Design) -> str | None:
+async def r87(seat: Seat) -> str | None:
     """Fail where all orchards, then one, then all again are not shown by the view.
 
     The person's view may open on part of the place, so Clear view comes first.
@@ -2311,9 +2314,9 @@ async def r87(seat: Seat, design: Design) -> str | None:
     )
 
 
-async def r89(seat: Seat, design: Design) -> str | None:
+async def r89(seat: Seat) -> str | None:
     """Fail where the views name the plant database's or the field app's own system."""
-    said = await _all_words(seat, design)
+    said = await _all_words(seat, seat.design)
     found = sorted(set(re.findall(r"BreedBase|TreeScribe", said)))
     if found:
         return f"it names {', '.join(found)}"
@@ -2323,7 +2326,7 @@ async def r89(seat: Seat, design: Design) -> str | None:
     )
 
 
-LINES: dict[str, Callable[[Seat, Design], Awaitable[str | None]]] = {
+LINES: dict[str, Callable[[Seat], Awaitable[str | None]]] = {
     "R1": r1,
     "R2": r2,
     "R3": r3,
@@ -2365,13 +2368,13 @@ PRESSING_LINES = frozenset({"R3", "R8", "R9", "R87"})
 """The lines of :data:`LINES` whose check presses a control."""
 
 
-async def meet_lines(seat: Seat, design: Design, pressing: bool) -> None:
+async def meet_lines(seat: Seat, pressing: bool) -> None:
     """Meet each line of :data:`LINES` in this window that is of :data:`PRESSING_LINES` or not."""
     for line, check in LINES.items():
         if (line in PRESSING_LINES) != pressing:
             continue
         try:
-            wrong = await check(seat, design)
+            wrong = await check(seat)
         except UnreachedError as why:
             await seat.note("line", line, None, unreached=str(why))
             continue
@@ -2628,7 +2631,7 @@ async def walk_seat(
     async with _seated(design, program, width, port, out, None) as seat:
         for pressing in (False, True):
             await meet_rows(seat, design, pressing)
-            await meet_lines(seat, design, pressing)
+            await meet_lines(seat, pressing)
         await meet_offers(seat, design)
         if program != FIRST:
             await do_tasks(seat, design)
