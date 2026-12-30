@@ -89,8 +89,22 @@ def _sh() -> str:
 def _start(
     env: dict[str, str], *args: str
 ) -> subprocess.CompletedProcess[str]:
-    """Run ``start.sh`` with ``args`` and no browser, under ``env``."""
-    return _ran(_sh(), _START.as_posix(), "--no-browser", *args, env=env)
+    """Run ``start.sh`` with ``args`` and no browser, under ``env``.
+
+    Each argument reaches sh in a variable of its own, since a Windows command line ends an
+    argument to Git's sh at a line break.
+    """
+    handed = {
+        f"TRAITFORM_TEST_ARGUMENT_{at}": arg for at, arg in enumerate(args)
+    }
+    words = " ".join(f'"${name}"' for name in handed)
+    return _ran(
+        _sh(),
+        "-c",
+        f'exec sh "$0" --no-browser {words}',
+        _START.as_posix(),
+        env={**env, **handed},
+    )
 
 
 @contextmanager
@@ -115,14 +129,16 @@ def _apart(image: str) -> Iterator[dict[str, str]]:
     try:
         yield env
     finally:
-        _compose(env, "down", "--volumes")
+        removed = _compose(env, "down", "--volumes")
+        assert removed.returncode == 0, _said(removed)
 
 
 @pytest.fixture(scope="module")
 def image() -> Iterator[str]:
     """Build the CPU image under a name of this run's own, yield the name and remove the image.
 
-    Fails the test where Docker does not answer or the build fails, with what was said.
+    Fails the test where Docker does not answer, the build fails or the image is not removed,
+    with what was said.
     """
     if shutil.which("docker") is None or _ran("docker", "version").returncode:
         pytest.fail(
@@ -137,11 +153,10 @@ def image() -> Iterator[str]:
         _BUILD,
         env=env,
     )
-    try:
-        assert built.returncode == 0, _said(built)[-4000:]
-        yield name
-    finally:
-        _ran("docker", "image", "rm", _tag(name))
+    assert built.returncode == 0, _said(built)
+    yield name
+    removed = _ran("docker", "image", "rm", _tag(name))
+    assert removed.returncode == 0, _said(removed)
 
 
 def _tag(image: str) -> str:
@@ -261,7 +276,7 @@ def test_a_build_that_states_no_whole_commit_is_refused(
     )
 
     assert refused.returncode != 0
-    assert "SourceUnknownError" in refused.stderr, _said(refused)[-4000:]
+    assert "SourceUnknownError" in refused.stderr, _said(refused)
 
 
 def test_the_image_states_the_commit_it_was_built_from_on_its_label_and_in_its_source(
@@ -309,8 +324,7 @@ def test_the_start_script_refuses_folders_it_cannot_take_and_says_why(
             "--photos",
             f"Upper={held}",
         ),
-        # A tab: a Windows command line hands Git's sh a line break as the end of an argument.
-        "control character": ("--photos", f"a={held}/new\tname"),
+        "control character": ("--photos", f"a={held}/new\nline"),
         "start.sh takes": ("--photos",),
         "already mounted": ("--photos", f"../institution={held}"),
     }
