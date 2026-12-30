@@ -10,8 +10,9 @@ ARG DEBIAN_SNAPSHOT=20261123T000000Z
 # GDAL needs libexpat, torch libgomp, opencv libGL and GLib; socat is the forwarder.
 # A snapshot's Release files are past their date, so apt is told not to refuse them for it.
 RUN apt-get update -o Acquire::Check-Valid-Until=false --snapshot "$DEBIAN_SNAPSHOT" \
-    && apt-get install -y --no-install-recommends --snapshot "$DEBIAN_SNAPSHOT" \
-        libexpat1 libgomp1 libgl1 libglib2.0-0 socat \
+    && apt-get install -y --no-install-recommends --snapshot="$DEBIAN_SNAPSHOT" \
+        libexpat1=2.9.0-1~deb13u1 libgomp1=14.2.0-19 libgl1=1.7.0-1+b2 \
+        libglib2.0-0t64=2.84.4-3~deb13u5 socat=1.8.0.3-1+deb13u1 \
     && rm -rf /var/lib/apt/lists/*
 ARG BUILD
 COPY packages/traitform-web/image/${BUILD}.txt /tmp/lock.txt
