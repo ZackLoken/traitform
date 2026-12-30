@@ -429,7 +429,8 @@ def ended[J: Job](registry: JobRegistry[J], job_id: str) -> J:
     The job's own thread is joined for at most :data:`WAIT_S`; one still running raises.
     """
     job = registry.get(job_id)
-    assert job is not None and job.thread is not None, job_id
+    assert job is not None, job_id
+    assert job.thread is not None, job_id
     job.thread.join(timeout=WAIT_S)
     assert not job.thread.is_alive(), job_id
     done = registry.get(job_id)

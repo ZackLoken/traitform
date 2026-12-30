@@ -75,8 +75,9 @@ def _client() -> TestClient:
 
 
 @pytest.fixture
-def first_run(tmp_path: Path, served: None) -> Path:
+def first_run(request: pytest.FixtureRequest, tmp_path: Path) -> Path:
     """Serve the app over an empty folder, where no institution is named."""
+    request.getfixturevalue("served")
     folder = tmp_path / "institution"
     folder.mkdir()
     app.state.window = opened(folder, {}, None)
@@ -84,8 +85,9 @@ def first_run(tmp_path: Path, served: None) -> Path:
 
 
 @pytest.fixture
-def named(tmp_path: Path, served: None) -> Named:
+def named(request: pytest.FixtureRequest, tmp_path: Path) -> Named:
     """Serve the app over an institution named through its door, its outside folder ``drive``."""
+    request.getfixturevalue("served")
     drive = tmp_path / "drive"
     drive.mkdir()
     outputs = tmp_path / "outputs"
@@ -125,8 +127,9 @@ def test_the_first_run_names_the_institution_and_nothing_else_is_served_before(
     assert client.get("/api/files", params={"path": "."}).status_code == 200
 
 
+@pytest.mark.usefixtures("served")
 def test_an_institution_in_a_docker_volume_is_said_to_lie_in_it_by_its_name(
-    tmp_path: Path, served: None
+    tmp_path: Path,
 ) -> None:
     folder = tmp_path / "institution"
     folder.mkdir()
@@ -166,26 +169,30 @@ def test_an_institution_named_in_the_folder_after_the_start_is_served_at_the_nex
     assert looked.status_code == 200, looked.text
 
 
-def test_the_window_states_the_source_loaded_source_answers_or_its_refusal(
-    first_run: Path,
-) -> None:
+@pytest.mark.usefixtures("first_run")
+def test_the_window_states_the_source_loaded_source_answers_or_its_refusal() -> (
+    None
+):
     stated = _client().get("/api/window").json()["source"]
 
+    expected: dict[str, object]
     try:
         found = loaded_source()
     except SourceUnknownError as exc:
-        assert stated == {"kind": "refused", "refused": str(exc)}
+        expected = {"kind": "refused", "refused": str(exc)}
     else:
-        assert stated == {
+        expected = {
             "kind": "known",
             "commit": found.commit,
             "changed": found.changes is not None,
         }
+    assert stated == expected
 
 
-def test_a_coordinate_system_is_found_by_its_code_or_its_name_the_exact_one_first(
-    first_run: Path,
-) -> None:
+@pytest.mark.usefixtures("first_run")
+def test_a_coordinate_system_is_found_by_its_code_or_its_name_the_exact_one_first() -> (
+    None
+):
     client = _client()
 
     by_code = client.get("/api/coordinate-systems", params={"find": "4326"})
@@ -272,9 +279,8 @@ def test_a_blank_name_is_refused_in_words(
     assert (refused.status_code, refused.json()["detail"]) == (422, NAME_BLANK)
 
 
-def test_a_blank_name_in_the_first_run_is_refused_in_words(
-    first_run: Path,
-) -> None:
+@pytest.mark.usefixtures("first_run")
+def test_a_blank_name_in_the_first_run_is_refused_in_words() -> None:
     refused = _client().post(
         "/api/institution", json={**FIRST_RUN, "name": " "}, headers=ORIGIN
     )
@@ -387,7 +393,8 @@ def test_an_accession_picked_stays_on_its_ladder_when_the_search_finds_it_no_lon
     assert {v["name"] for v in found} == {"Apple", "Honeycrisp", "Gala"}
 
 
-def test_a_spelling_that_is_no_pick_is_refused(named: Named) -> None:
+@pytest.mark.usefixtures("named")
+def test_a_spelling_that_is_no_pick_is_refused() -> None:
     answer = _client().get("/api/view", params={"pick": "orchard"})
 
     assert (answer.status_code, answer.json()["detail"]) == (422, NO_PICK)

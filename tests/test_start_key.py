@@ -97,8 +97,8 @@ def _refused_for_no_key(client: TestClient, method: str, path: str) -> bool:
             return False
     except WebSocketDisconnect as closed:
         return closed.code == 1008 and closed.reason == SAYS
-    except Exception:
-        # The socket's own route failed, so the check let it through.
+    except AttributeError:
+        # The window's socket fails with no institution served, so the check let it through.
         return False
 
 
@@ -556,8 +556,10 @@ def test_a_starters_backend_prints_no_way_in_and_logs_no_key(
             )
     said = backend.said()
     assert taken.status_code == 200
-    assert "Open Traitform" not in said and "#in=" not in said
-    assert "/api/enter" in said and "401" in said, said
+    assert "Open Traitform" not in said
+    assert "#in=" not in said
+    assert "/api/enter" in said, said
+    assert "401" in said, said
     name, _ends, signature = code.split(".")
     for secret in (
         backend.start_key,
@@ -749,9 +751,9 @@ def test_a_launch_that_starts_no_agent_leaves_no_session_key(
     handed: list[str] = []
     spawn = pty_host.spawn_pty
 
-    def failing(
-        argv: list[str], cwd: str, rows: int, cols: int, env: dict[str, str]
-    ) -> NoReturn:
+    def failing(*launch: object) -> NoReturn:
+        env = launch[-1]
+        assert isinstance(env, dict)
         handed.append(env[SESSION_KEY_ENV])
         raise OSError("no such program")
 

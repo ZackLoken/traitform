@@ -312,8 +312,8 @@ def test_a_report_the_backend_refuses_is_told_the_agent_as_the_backend_answered(
     assert "could not complete this store's identity check" in text
 
 
+@pytest.mark.usefixtures("fake_terminal", "started")
 def test_a_start_reported_for_another_session_is_told_the_agent_as_the_backend_answered(
-    started: terminal_routes.TerminalSession,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -361,7 +361,8 @@ def test_a_hook_handed_no_session_key_reports_nothing_and_says_so(
 
     assert text == session_hook.NO_SESSION_KEY
     recorded = terminal_routes.recorded_session(LAUNCH["provider"], remembered)
-    assert recorded is not None and recorded.report is None
+    assert recorded is not None
+    assert recorded.report is None
 
 
 def test_the_orientation_holds_the_newest_entries_that_fit_and_how_many_there_are(

@@ -796,7 +796,8 @@ def test_the_console_refuses_a_record_that_names_no_kind_and_takes_a_family_s_ow
     assert main(["institution", "add", str(records), "--person", "Ada"]) == 0
     (family,) = json.loads(capsys.readouterr().out)
 
-    assert no_kind.startswith("error: ") and "record_kind" in no_kind
+    assert no_kind.startswith("error: ")
+    assert "record_kind" in no_kind
     assert (family["name"], family["kind"]) == ("F1", "cross")
 
 

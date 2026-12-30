@@ -54,7 +54,7 @@ def test_local_browser_and_non_browser_clients_are_still_admitted() -> None:
 
 
 def test_sibling_sharing_a_root_name_prefix_is_outside_the_root(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
 ) -> None:
     """A sibling whose name extends the allowed root's name is outside the root.
 

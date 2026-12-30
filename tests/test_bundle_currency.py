@@ -70,8 +70,9 @@ def test_a_bundle_built_from_other_source_is_logged_and_named_on_the_first_frame
 
 
 @pytest.mark.full_checkout
+@pytest.mark.usefixtures("static")
 def test_a_bundle_with_no_build_record_is_logged_and_named_on_the_first_frame(
-    static: Path, caplog: pytest.LogCaptureFixture
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     frame, warnings = _started_frame(caplog)
 
@@ -94,8 +95,8 @@ def test_a_bundle_built_from_the_source_says_nothing(
     assert [w for w in warnings if REBUILD in w] == []
 
 
+@pytest.mark.usefixtures("static")
 def test_a_package_with_no_frontend_beside_it_says_nothing(
-    static: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,

@@ -391,8 +391,9 @@ def test_a_held_root_with_another_store_s_file_in_its_database_s_place_is_refuse
 @pytest.mark.skipif(
     os.name == "nt", reason="Windows keeps an open file from being removed"
 )
+@pytest.mark.usefixtures("backend")
 def test_a_database_removed_under_an_open_connection_is_refused_at_the_next_write(
-    backend: SqliteBackend, tmp_path: Path
+    tmp_path: Path,
 ) -> None:
     """A write on a connection whose file was unlinked is refused, not written into that file."""
     root = tmp_path / "held"

@@ -95,9 +95,8 @@ def test_a_backup_holds_the_database_every_file_files_shows_and_a_manifest(
     with filled.store.read() as read:
         institution = read.institution().id
     assert made.parent == filled.folders.outputs
-    assert made.name.startswith("backup-") and made.name.endswith(
-        f"-{institution}"
-    )
+    assert made.name.startswith("backup-")
+    assert made.name.endswith(f"-{institution}")
     manifest = backup.read_back(made)
     assert [file.path for file in manifest.files] == [
         "photos/a.jpg",

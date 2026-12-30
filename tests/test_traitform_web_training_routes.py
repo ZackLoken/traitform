@@ -781,10 +781,10 @@ def test_a_forwarded_answer_sends_each_chunk_on_as_the_upstream_sends_it(
     assert [getattr(body, "closed") for body in bodies] == [True]
 
 
+@pytest.mark.usefixtures("tb_launches")
 def test_a_forward_hands_the_board_no_key_and_brings_back_no_credential(
     opened_client: TestClient,
     tmp_path: Path,
-    tb_launches: list[Path],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A forward leaves the window's key out and drops each credential field of the answer.

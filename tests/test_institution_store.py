@@ -140,10 +140,12 @@ def test_two_people_save_one_record_and_the_second_is_told_who_and_when(
 
     last = refused.value.last
     assert last.maker == bo
-    assert "'Bo'" in str(refused.value) and last.at in str(refused.value)
+    assert "'Bo'" in str(refused.value)
+    assert last.at in str(refused.value)
     with program.store.read() as read:
         assert read.read(ts.Farm, farm.id) == saved
-        assert saved.revision == 2 and saved.name == "Bo's"
+        assert saved.revision == 2
+        assert saved.name == "Bo's"
     assert program.save(saved, name="Ann's").revision == 3
 
 
@@ -164,8 +166,8 @@ def test_a_save_that_changes_nothing_writes_nothing(program: Program) -> None:
 def test_a_save_of_what_is_not_there_is_not_found(program: Program) -> None:
     with pytest.raises(ts.NotFoundError, match="no farm"):
         program.save(ts.Farm(name="Farm", revision=3))
+    _, (plant, _) = _planted(program)
     with pytest.raises(ts.NotFoundError, match="no orchard"):
-        _, (plant, _) = _planted(program)
         program.save(plant, orchard=ts.new_id())
     with pytest.raises(ts.NotFoundError, match="no crop"):
         program.create(
@@ -925,12 +927,12 @@ def test_the_application_adds_events_and_changes_no_record(
     assert _lines(program)[0].name == "backup made"
 
 
-def _tier(program: Program) -> ts.Tier:
+def _tier(*_args: object) -> ts.Tier:
     return ts.Tier(name="Pickers", every_act=False, acts=("add",))
 
 
 def _assignment(program: Program) -> ts.Assignment:
-    tier = program.create(_tier(program), ts.SET_TIERS_ACT)
+    tier = program.create(_tier(), ts.SET_TIERS_ACT)
     return ts.Assignment(
         person=program.person.id, tier=tier.id, everywhere=False
     )
@@ -1048,13 +1050,14 @@ def test_a_change_and_its_line_of_history_land_together_or_not_at_all(
 ) -> None:
     before = _lines(program)
 
-    with (
-        pytest.raises(RuntimeError),
-        program.store.write(program.maker, ACT) as write,
-    ):
-        write.create(ts.Farm(name="Farm"))
-        assert write.count(ts.Farm) == 1
-        raise RuntimeError("the door failed")
+    def failing_door() -> None:
+        with program.store.write(program.maker, ACT) as write:
+            write.create(ts.Farm(name="Farm"))
+            assert write.count(ts.Farm) == 1
+            raise RuntimeError("the door failed")
+
+    with pytest.raises(RuntimeError, match="the door failed"):
+        failing_door()
 
     with program.store.read() as read:
         assert read.count(ts.Farm) == 0

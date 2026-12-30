@@ -7,6 +7,7 @@ and its subject, and its status reports the ranking's result or refusal and the 
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -38,15 +39,8 @@ TYPED = "typed"
 def _typed_scorer(
     task: str, flag: bool, weights: list[float], cap: float | None = None
 ) -> object:
-    """Build an uncertainty scorer for ``task``, typing a boolean, floats and an optional float.
-
-    It reads none of the values it types.
-    """
-    from traitform_mcp.pipelines.active_learning.scorer import (
-        UncertaintyScorer,
-    )
-
-    return UncertaintyScorer(task)
+    """Return ``task`` and the values handed, typing a boolean, floats and an optional float."""
+    return SimpleNamespace(task=task, flag=flag, weights=weights, cap=cap)
 
 
 def select(client: TestClient, root: Path, subject: str | None) -> dict:
@@ -67,8 +61,6 @@ def select(client: TestClient, root: Path, subject: str | None) -> dict:
 
 def stub_scorer(monkeypatch: pytest.MonkeyPatch) -> None:
     """Have every scorer block build a scorer ranking the candidates in reverse name order."""
-    from types import SimpleNamespace
-
     import traitform_mcp.pipelines.active_learning.scorer as al_scorer
 
     monkeypatch.setattr(

@@ -73,10 +73,11 @@ def test_a_folder_lists_what_files_shows_and_the_store_as_a_row_of_its_own(
 def test_what_files_leaves_out_is_neither_listed_nor_read(
     filled: Named, path: str
 ) -> None:
-    with pytest.raises(ts.PlaceRefusedError):
-        if (filled.folders.institution / path).is_file():
+    if (filled.folders.institution / path).is_file():
+        with pytest.raises(ts.PlaceRefusedError):
             files.file_to_read(filled.folders, path)
-        else:
+    else:
+        with pytest.raises(ts.PlaceRefusedError):
             files.list_folder(filled.folders, path)
 
 

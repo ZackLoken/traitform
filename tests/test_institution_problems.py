@@ -169,7 +169,7 @@ def test_an_outside_folder_with_one_dataset_found_names_each_one_that_is_not(
 
 
 def test_an_outside_folder_this_computer_is_not_set_up_with_is_not_connected(
-    named: Named, tmp_path: Path
+    named: Named,
 ) -> None:
     _dataset_with_photos(named, "drive", "day1", 1)
     elsewhere = ts.folders_of(named.folders.institution, {})
@@ -182,9 +182,7 @@ def test_an_outside_folder_this_computer_is_not_set_up_with_is_not_connected(
     )
 
 
-def _out_of_date(
-    store: ts.InstitutionStore, folders: ts.ComputerFolders
-) -> list[Problem]:
+def _out_of_date(*_args: object) -> list[Problem]:
     return [
         problems.Problem(
             cause=problems.Cause(kind="old page", thing=None, folder="pages"),
@@ -220,9 +218,7 @@ def test_a_kind_that_could_not_be_looked_at_neither_begins_nor_ends(
     kinds = {"old page": _out_of_date}
     problems.look(named.store, named.folders, kinds)
 
-    def refusing(
-        store: ts.InstitutionStore, folders: ts.ComputerFolders
-    ) -> list[Problem]:
+    def refusing(*_args: object) -> list[Problem]:
         raise OSError("the page's source could not be read")
 
     found = problems.look(named.store, named.folders, {"old page": refusing})
@@ -309,11 +305,11 @@ def test_the_outputs_on_the_institutions_drive_are_not_a_second_line(
     named = Named(
         tmp_path / "institution", {ts.OUTPUTS_VARIABLE: str(outputs)}
     )
+    one = problems.Drive(device=1, free=0)
+    drives = {named.folders.institution: one, outputs: one}
     try:
         found = problems.drives_nearly_full(
-            named.store,
-            named.folders,
-            measure=lambda folder: problems.Drive(device=1, free=0),
+            named.store, named.folders, measure=lambda folder: drives[folder]
         )
     finally:
         named.store.close()
