@@ -79,18 +79,18 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, get_args
 
+import traitform_store
 import yaml
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-from websockets.sync.client import connect
-from websockets.typing import Subprotocol
-
-import traitform_store
-from tools import cold_reader, serve_capture_app
 from traitform_mcp.institution import files, programs
 from traitform_mcp.web_client import LOOPBACK_HOST, backend_url
 from traitform_web.cli import tool_listing
 from traitform_web.trust_boundary import SOCKET_PROTOCOL
+from websockets.sync.client import connect
+from websockets.typing import Subprotocol
+
+from tools import cold_reader, serve_capture_app
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable, Mapping

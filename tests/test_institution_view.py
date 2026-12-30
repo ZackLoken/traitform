@@ -9,11 +9,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store as ts
-from tests._institution_doors_fixtures import Named
 from traitform_mcp.institution import doors, programs
 from traitform_mcp.institution.view import LadderCount, ladder_counts
+
+from tests._institution_doors_fixtures import Named
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -50,15 +50,6 @@ from tests._web_fixtures import bound_to, ended
 from tests.test_a_refused_record_reads_as_its_readers_sentence import (
     _rewritten,
 )
-from traitform_mcp.dataset_layout import (
-    UNDATED_BUCKET,
-    bucket_key,
-    dataset_identity_path,
-    image_dir,
-    parse_capture_dir,
-    require_dataset_identity,
-)
-from traitform_web.jobstore import Completed
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient

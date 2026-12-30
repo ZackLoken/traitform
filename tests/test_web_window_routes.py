@@ -14,12 +14,9 @@ import zipfile
 from typing import TYPE_CHECKING
 
 import pytest
+import traitform_store as ts
 from fastapi.testclient import TestClient
 from PIL import Image
-
-import traitform_store as ts
-from tests._institution_doors_fixtures import Named
-from tests._web_fixtures import entered
 from traitform_mcp.institution import backup, doors, problems
 from traitform_mcp.source import SourceUnknownError, loaded_source
 from traitform_web import page
@@ -42,6 +39,9 @@ from traitform_web.window import (
     PAGE_NOT_BUILT,
     opened,
 )
+
+from tests._institution_doors_fixtures import Named
+from tests._web_fixtures import entered
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

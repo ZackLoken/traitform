@@ -13,16 +13,16 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from fastapi.testclient import TestClient
-
 import traitform_store as ts
-from tests._web_fixtures import entered
+from fastapi.testclient import TestClient
 from traitform_mcp import source, workspace
 from traitform_mcp.institution import backup, doors, problems, programs
 from traitform_web.app import app
 from traitform_web.cli import main
 from traitform_web.routes.window import PERSON_HEADER
 from traitform_web.window import opened
+
+from tests._web_fixtures import entered
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

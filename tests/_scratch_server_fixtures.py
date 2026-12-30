@@ -18,11 +18,10 @@ import httpx
 import psutil
 import pytest
 from traitform_mcp.web_client import LOOPBACK_HOST
+from traitform_web.trust_boundary import ENTER_PATH
 
 from tests._web_fixtures import code_in
 from tools import serve_capture_app
-from traitform_mcp.web_client import LOOPBACK_HOST
-from traitform_web.trust_boundary import ENTER_PATH
 
 ON_WINDOWS = pytest.mark.skipif(
     sys.platform != "win32",

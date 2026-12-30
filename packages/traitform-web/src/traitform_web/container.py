@@ -32,6 +32,7 @@ from types import FrameType
 import traitform_store as ts
 from traitform_mcp.web_client import LOOPBACK_HOST
 from traitform_mcp.workspace import workspace_from_environment
+
 from traitform_web.trust_boundary import (
     HEALTH_PATH,
     PUBLISHED_PORT_ENV,

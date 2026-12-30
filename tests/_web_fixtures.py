@@ -173,7 +173,6 @@ def answering_port(
     and one that does not answer within :data:`START_WAIT_S`, fail the test.
     """
     import httpx
-
     from traitform_mcp.web_client import NoBackendPortError, resolve_web_port
 
     __tracebackhide__ = True

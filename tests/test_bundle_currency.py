@@ -13,11 +13,11 @@ import logging
 from typing import TYPE_CHECKING
 
 import pytest
-from fastapi.testclient import TestClient
-
 import traitform_web.app as web_app
-from tests._web_fixtures import entered
+from fastapi.testclient import TestClient
 from traitform_web import page
+
+from tests._web_fixtures import entered
 
 if TYPE_CHECKING:
     from pathlib import Path

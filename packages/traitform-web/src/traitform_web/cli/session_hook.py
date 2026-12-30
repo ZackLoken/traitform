@@ -21,8 +21,8 @@ import sys
 from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, Field, TypeAdapter
-
 from traitform_mcp.web_client import SESSION_KEY_ENV, session_key_headers
+
 from traitform_web.terminal import SessionStartSource
 
 if TYPE_CHECKING:

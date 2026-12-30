@@ -48,20 +48,6 @@ from tests._record_damage_fixtures import (
 )
 from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS
 from tests._web_fixtures import ended
-from traitform_annotation.json_io import document_payload, read_label_document
-from traitform_annotation.state import Annotation, BBox, Polygon
-from traitform_mcp.dataset_layout import (
-    image_dir,
-    image_root,
-    parse_image_path,
-)
-from traitform_mcp.pipelines.execution import NoPass
-from traitform_mcp.pipelines.proposal import Proposal
-from traitform_mcp.subject_registry import Subject, SubjectRegistry
-from traitform_web.jobstore import Completed
-from traitform_web.paths import safe_join
-from traitform_web.routes.annotate import VersionConflictRefusal
-from traitform_web.routes.inference import BucketExistsRefusal
 
 if TYPE_CHECKING:
     from collections.abc import Callable

@@ -16,15 +16,12 @@ from pathlib import Path
 import pytest
 from traitform_mcp import traits
 from traitform_mcp.agent_identity import RECORD_FIELDS as IDENTITY_FIELDS
+from traitform_mcp.web_client import SESSION_KEY_ENV
 from traitform_mcp.workspace import BoundProject, workspace_from_environment
 
 from tests import _trait_fixtures as fx
 from tests._audit_fixtures import audit_rows
 from tests._server_calls import call_through_handshake
-from traitform_mcp import traits
-from traitform_mcp.agent_identity import RECORD_FIELDS as IDENTITY_FIELDS
-from traitform_mcp.web_client import SESSION_KEY_ENV
-from traitform_mcp.workspace import BoundProject, workspace_from_environment
 
 
 def _report_call(detail: str) -> tuple[str, dict]:

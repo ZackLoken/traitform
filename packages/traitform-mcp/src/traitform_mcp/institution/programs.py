@@ -18,9 +18,9 @@ import shutil
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
+import traitform_store as ts
 from PIL import Image
 
-import traitform_store as ts
 from traitform_mcp import workspace
 from traitform_mcp.institution import doors, problems
 

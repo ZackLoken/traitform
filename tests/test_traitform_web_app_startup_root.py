@@ -12,10 +12,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 from fastapi.testclient import TestClient
-
-from tests._web_fixtures import entered
 from traitform_web.app import app
 from traitform_web.state import store
+
+from tests._web_fixtures import entered
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -57,11 +57,10 @@ def test_main_publishes_the_port_and_configures_the_backend_on_one_workspace(
     workspace, and an image under the image root is read while one under neither root is
     refused.
     """
-    from tests._producer_fixtures import write_image
-    from tests._web_fixtures import backend_process, entered
     from traitform_mcp.web_client import resolve_web_port
 
     from tests._producer_fixtures import write_image
+    from tests._web_fixtures import backend_process, entered
 
     elsewhere = tmp_path_factory.mktemp("elsewhere").resolve()
     extra = tmp_path_factory.mktemp("extra").resolve()

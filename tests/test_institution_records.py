@@ -7,9 +7,9 @@ import typing
 from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
+import traitform_store as ts
 from pydantic import BaseModel, ValidationError
 
-import traitform_store as ts
 from tests._institution_fixtures import Program, named
 from tests._record_damage_fixtures import connected_to
 

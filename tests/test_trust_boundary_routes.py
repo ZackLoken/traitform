@@ -14,10 +14,10 @@ from typing import TYPE_CHECKING
 import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
-
-from tests._web_fixtures import entered
 from traitform_web.app import app
 from traitform_web.trust_boundary import TrustBoundaryMiddleware, keys
+
+from tests._web_fixtures import entered
 
 if TYPE_CHECKING:
     from starlette.types import Receive, Scope, Send

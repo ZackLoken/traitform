@@ -11,9 +11,9 @@ import shutil
 import threading
 from typing import TYPE_CHECKING, NamedTuple, Self
 
+import traitform_store as ts
 from pydantic import BaseModel, ConfigDict, model_validator
 
-import traitform_store as ts
 from traitform_mcp.institution.backup import (
     BACKUP_MADE,
     every_line,

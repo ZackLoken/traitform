@@ -14,10 +14,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
+import traitform_store as ts
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, ConfigDict
-
-import traitform_store as ts
 
 OLD_STORE_FOLDER = ".traitform"
 """The folder the store of a project or a dataset keeps its database in."""

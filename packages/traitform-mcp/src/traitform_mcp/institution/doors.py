@@ -14,6 +14,7 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Concatenate
 
 import traitform_store as ts
+
 from traitform_mcp.institution.files import shown
 
 if TYPE_CHECKING:

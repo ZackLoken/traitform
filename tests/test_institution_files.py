@@ -6,11 +6,11 @@ import os
 from typing import TYPE_CHECKING
 
 import pytest
-from PIL import Image
-
 import traitform_store as ts
-from tests._institution_doors_fixtures import Named, linked
+from PIL import Image
 from traitform_mcp.institution import files
+
+from tests._institution_doors_fixtures import Named, linked
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

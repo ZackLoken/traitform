@@ -1556,9 +1556,6 @@ def test_post_panel_event_answers_the_delivery_and_the_backends_refusals(
     """
     import asyncio
 
-    from tests._terminal_fixtures import launched_session
-    from tests._web_fixtures import bound_to, named_project
-    from tools.smoke_terminal_e2e import served
     from traitform_mcp.web_client import (
         ProjectNotOpenRefusal,
         post_panel_event,
@@ -1566,6 +1563,7 @@ def test_post_panel_event_answers_the_delivery_and_the_backends_refusals(
     from traitform_web.app import app
     from traitform_web.state import store
 
+    from tests._terminal_fixtures import launched_session
     from tests._web_fixtures import bound_to, named_project
     from tools.smoke_terminal_e2e import served
 

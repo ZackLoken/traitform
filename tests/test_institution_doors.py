@@ -9,10 +9,10 @@ import subprocess
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store as ts
-from tests._institution_doors_fixtures import Named
 from traitform_mcp.institution import doors
+
+from tests._institution_doors_fixtures import Named
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

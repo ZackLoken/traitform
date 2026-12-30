@@ -49,16 +49,6 @@ from tests._terminal_fixtures import (
     wire_stub_spawn,
 )
 from tests._web_fixtures import entered, named_project
-from traitform_mcp.knowledge import (
-    harness_files,
-    list_documents,
-    read_document,
-)
-from traitform_web import terminal as pty_host
-from traitform_web.app import app
-from traitform_web.routes import terminal as terminal_routes
-from traitform_web.routes.audit_gap import AuditGapRefusal
-from traitform_web.state import OpenProject
 
 if TYPE_CHECKING:
     from starlette.testclient import WebSocketTestSession, httpx

@@ -8,9 +8,8 @@ import subprocess
 from typing import TYPE_CHECKING
 
 import pytest
-from pydantic import BaseModel, ValidationError
-
 import traitform_store as ts
+from pydantic import BaseModel, ValidationError
 
 if TYPE_CHECKING:
     from pathlib import Path

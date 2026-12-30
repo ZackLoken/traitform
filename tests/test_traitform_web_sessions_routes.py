@@ -11,11 +11,6 @@ import traitform_store
 from fastapi.testclient import TestClient
 from pydantic import TypeAdapter
 from pydantic_core import to_jsonable_python
-
-import traitform_store
-from tests import REFUSED_NAMES
-from tests._audit_fixtures import audit_rows
-from tests._web_fixtures import entered
 from traitform_mcp.web_client import annotation_stats_key
 from traitform_web.routes.sessions import (
     Landed,
@@ -31,6 +26,7 @@ from traitform_web.routes.sessions import (
 
 from tests import REFUSED_NAMES
 from tests._audit_fixtures import audit_rows
+from tests._web_fixtures import entered
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator

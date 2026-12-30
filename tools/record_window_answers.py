@@ -23,10 +23,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path, PurePath
 from typing import TYPE_CHECKING, Any
 
-from fastapi.testclient import TestClient
-
 import traitform_store as ts
-from tests import FRONTEND_SRC, formatted, write_generated
+from fastapi.testclient import TestClient
 from traitform_mcp.institution import doors, problems, programs
 from traitform_mcp.source import Source
 from traitform_web.app import app
@@ -39,6 +37,8 @@ from traitform_web.trust_boundary import (
     way_in_code,
 )
 from traitform_web.window import Window
+
+from tests import FRONTEND_SRC, formatted, write_generated
 
 if TYPE_CHECKING:
     from collections.abc import Callable

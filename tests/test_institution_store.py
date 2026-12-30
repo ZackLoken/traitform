@@ -9,8 +9,8 @@ import threading
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store as ts
+
 from tests._institution_fixtures import ACT, Program, named, spawn
 from tests._record_damage_fixtures import assert_lost, connected_to
 from tests._store_worker import wait_for

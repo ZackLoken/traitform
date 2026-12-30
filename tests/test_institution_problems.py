@@ -7,12 +7,12 @@ import time
 from typing import TYPE_CHECKING
 
 import pytest
-
 import traitform_store as ts
+from traitform_mcp.institution import backup, problems
+
 from tests._institution_doors_fixtures import Named, linked
 from tests._institution_fixtures import spawn
 from tests._store_worker import wait_for
-from traitform_mcp.institution import backup, problems
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

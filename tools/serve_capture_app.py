@@ -40,7 +40,6 @@ from typing import TYPE_CHECKING
 
 import httpx
 import psutil
-
 import traitform_store
 from traitform_mcp.institution.programs import INSTITUTION
 from traitform_mcp.web_client import (

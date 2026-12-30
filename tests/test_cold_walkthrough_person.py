@@ -11,11 +11,11 @@ import re
 from pathlib import Path
 
 import pytest
+from traitform_mcp.workspace import WORKSPACE_VARIABLE
 
 from tests._scratch_server_fixtures import ON_WINDOWS
 from tools import cold_walkthrough
 from tools.cold_walkthrough import Design, Row, Verdict
-from traitform_mcp.workspace import WORKSPACE_VARIABLE
 
 
 def _row(part: str, state: str, program: str, says: str) -> Row:

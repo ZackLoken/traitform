@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 import httpx
 import pytest
 from traitform_web.page import STATIC_DIR, stale_bundle
+from traitform_web.trust_boundary import ENTER_PATH
 
 from tests._scratch_server_fixtures import (
     ON_WINDOWS,
@@ -30,9 +31,7 @@ from tests._scratch_server_fixtures import (
     served_processes,
 )
 from tests._web_fixtures import code_in
-from tools import cold_walkthrough, cold_reader, serve_capture_app
-from traitform_web.page import STATIC_DIR, stale_bundle
-from traitform_web.trust_boundary import ENTER_PATH
+from tools import cold_reader, cold_walkthrough, serve_capture_app
 
 BUILT = (STATIC_DIR / "index.html").exists()
 NEEDS_PAGE = pytest.mark.skipif(

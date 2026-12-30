@@ -17,15 +17,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-
-from tests._producer_fixtures import (
-    label_image,
-    registry_of,
-    registry_over,
-    write_image,
-)
-from tests._terminal_fixtures import LAUNCH, launched_session
-from tools.smoke_terminal_e2e import served
 from traitform_mcp.agent_identity import TERMINAL_SESSION_ENV
 from traitform_mcp.dataset_layout import image_dir
 from traitform_mcp.tools.doctor_tools import diagnose_project
@@ -44,6 +35,7 @@ from tests._producer_fixtures import (
     registry_over,
     write_image,
 )
+from tests._terminal_fixtures import LAUNCH, launched_session
 from tools.smoke_terminal_e2e import served
 
 if TYPE_CHECKING:

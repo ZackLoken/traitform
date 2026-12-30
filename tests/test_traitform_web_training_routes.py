@@ -794,7 +794,6 @@ def test_a_forward_hands_the_board_no_key_and_brings_back_no_credential(
     ``CREDENTIAL_ANSWER_FIELDS``.
     """
     import httpx
-
     from traitform_web.routes.training import CREDENTIAL_ANSWER_FIELDS
 
     url = _served("run-keyless", tmp_path, opened_client)

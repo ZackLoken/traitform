@@ -31,6 +31,7 @@ from traitform_store import (
     application_lock,
     bind,
 )
+
 from traitform_web.page import serving
 from traitform_web.trust_boundary import (
     DEV_ORIGIN_ENV,

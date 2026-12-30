@@ -16,11 +16,13 @@ from typing import TYPE_CHECKING
 
 import psutil
 import pytest
+from traitform_mcp.institution.programs import PHOTOGRAPHS
 from traitform_mcp.web_client import (
     free_port,
     record_backend_port,
     resolve_web_port,
 )
+from traitform_web.trust_boundary import new_key
 
 from tests._scratch_server_fixtures import (
     ON_WINDOWS,
@@ -34,13 +36,6 @@ from tests._scratch_server_fixtures import (
     stopped,
 )
 from tools import cold_walkthrough, serve_capture_app
-from traitform_mcp.institution.programs import PHOTOGRAPHS
-from traitform_mcp.web_client import (
-    free_port,
-    record_backend_port,
-    resolve_web_port,
-)
-from traitform_web.trust_boundary import new_key
 
 if TYPE_CHECKING:
     from pathlib import Path

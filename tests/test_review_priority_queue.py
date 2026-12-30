@@ -193,7 +193,6 @@ def test_launch_refuses_a_scorer_block_its_factory_s_types_refuse_registering_no
     from traitform_web.routes.annotate import _pq_registry
 
     from tests._verified_checkpoint_fixtures import registered_checkpoint
-    from traitform_web.routes.annotate import _pq_registry
 
     monkeypatch.setitem(al_scorer.SCORER_REGISTRY, TYPED, _typed_scorer)
     ckpt = registered_checkpoint(opened_project)

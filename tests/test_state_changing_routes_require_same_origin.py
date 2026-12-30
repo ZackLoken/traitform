@@ -5,14 +5,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from fastapi.testclient import TestClient
-
-from tests._route_walk import STATE_CHANGING_METHODS, state_changing_routes
 from traitform_mcp.audit import now
 from traitform_web.app import ActiveTabPayload, app
 from traitform_web.routes.sessions import SessionRef
 from traitform_web.trust_boundary import EXPOSURE_REFUSAL
 
-from tests._route_walk import state_changing_routes
+from tests._route_walk import STATE_CHANGING_METHODS, state_changing_routes
 
 if TYPE_CHECKING:
     from fastapi.routing import RouteContext

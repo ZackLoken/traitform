@@ -35,10 +35,10 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, get_args
 
+import traitform_store as ts
 from pydantic import TypeAdapter, ValidationError
 from pydantic_core import to_json
 
-import traitform_store as ts
 from traitform_mcp import source
 from traitform_mcp.institution import backup, doors, files, problems, programs
 from traitform_mcp.workspace import workspace_from_environment

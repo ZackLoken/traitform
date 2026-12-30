@@ -14,6 +14,7 @@ import functools
 from pathlib import Path
 from typing import Annotated, Literal
 
+import traitform_store as ts
 from fastapi import (
     APIRouter,
     Depends,
@@ -26,11 +27,10 @@ from fastapi import (
 )
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
-
-import traitform_store as ts
 from traitform_mcp.institution import doors, files, problems
 from traitform_mcp.institution.view import LadderCount, ladder_counts
 from traitform_mcp.source import SourceUnknownError
+
 from traitform_web.routes._body_common import EmptyBodyPayload
 from traitform_web.window import Window
 

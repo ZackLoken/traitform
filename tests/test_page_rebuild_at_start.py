@@ -31,13 +31,12 @@ from typing import NoReturn
 import httpx
 import pytest
 from traitform_mcp.web_client import NoBackendPortError, resolve_web_port
+from traitform_web.trust_boundary import SOCKET_PROTOCOL
 from websockets.sync.client import connect
 from websockets.typing import Subprotocol
 
 from tests import FRONTEND, INSTALL, REPO_ROOT, SCRIPTS, printed_json
 from tests._web_fixtures import START_WAIT_S, entered, hand_start_key
-from traitform_mcp.web_client import NoBackendPortError, resolve_web_port
-from traitform_web.trust_boundary import SOCKET_PROTOCOL
 
 pytestmark = pytest.mark.full_checkout
 

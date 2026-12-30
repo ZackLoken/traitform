@@ -10,9 +10,9 @@ import sys
 from typing import TYPE_CHECKING
 
 import pytest
+from traitform_mcp import source
 
 from tests import REPO_ROOT
-from traitform_mcp import source
 
 if TYPE_CHECKING:
     from pathlib import Path

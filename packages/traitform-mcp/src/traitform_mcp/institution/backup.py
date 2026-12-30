@@ -14,9 +14,9 @@ import shutil
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+import traitform_store as ts
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-import traitform_store as ts
 from traitform_mcp import source
 from traitform_mcp.institution.doors import door
 from traitform_mcp.institution.files import shown, shown_files, store_size

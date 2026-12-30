@@ -6,14 +6,14 @@ import json
 from typing import TYPE_CHECKING
 
 import pytest
-import yaml
-
 import traitform_store as ts
-from tests import REPO_ROOT
-from tools import build_image
+import yaml
 from traitform_web import container
 from traitform_web.trust_boundary import PUBLISHED_PORT_ENV
 from traitform_web.window import INSTITUTION_VOLUME_VARIABLE
+
+from tests import REPO_ROOT
+from tools import build_image
 
 if TYPE_CHECKING:
     from pathlib import Path

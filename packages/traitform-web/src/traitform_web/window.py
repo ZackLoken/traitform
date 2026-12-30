@@ -14,13 +14,13 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
+import traitform_store as ts
 from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.websockets import WebSocketState
 from pydantic import BaseModel
-
-import traitform_store as ts
 from traitform_mcp.institution import backup, problems
 from traitform_mcp.source import Source, SourceUnknownError, loaded_source
+
 from traitform_web import page
 
 if TYPE_CHECKING:

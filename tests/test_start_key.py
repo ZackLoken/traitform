@@ -20,6 +20,11 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
+from traitform_mcp.web_client import SESSION_KEY_ENV, Banner, PanelPost
+from traitform_web import page
+from traitform_web import terminal as pty_host
+from traitform_web.app import app
+from traitform_web.trust_boundary import keys, new_key, way_in_code
 
 from tests._route_walk import SOCKET, registered_calls
 from tests._terminal_fixtures import LAUNCH, launched_session
@@ -36,10 +41,6 @@ from tests._web_fixtures import (
     hand_start_key,
     named_project,
 )
-from traitform_mcp.web_client import SESSION_KEY_ENV, Banner, PanelPost
-from traitform_web import page, terminal as pty_host
-from traitform_web.app import app
-from traitform_web.trust_boundary import keys, new_key, way_in_code
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -814,12 +815,13 @@ def test_a_process_the_terminal_did_not_start_works_and_says_the_window_was_not_
     and passes on the answer that nothing was posted; run again under a session's key, it
     passes on that the window took the event.
     """
-    from tests._producer_fixtures import write_image
-    from tests._web_fixtures import bound_to
-    from tools.smoke_terminal_e2e import served
     from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
     from traitform_mcp.tools.annotation_tools import save_annotations
     from traitform_mcp.web_client import NOT_SHOWN
+
+    from tests._producer_fixtures import write_image
+    from tests._web_fixtures import bound_to
+    from tools.smoke_terminal_e2e import served
 
     bound = bound_to(opened)
     image = write_image(image_dir(opened.root, UNDATED_BUCKET) / "IMG_1.JPG")
