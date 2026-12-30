@@ -1,4 +1,4 @@
-# Checks the image of packages/traitform-web/Dockerfile; README.md says how to run the app in it.
+# Checks the image of packages/traitform-web/Dockerfile, and lints that file and start.sh.
 name: traitform-image-check
 
 x-build: &build
@@ -67,3 +67,22 @@ services:
                 answered.append(refused.code)
         print(answered)
         assert answered == [200, 401]
+
+  # The start script for macOS and Linux, under shellcheck's release 0.11.0.
+  shellcheck:
+    profiles: [test]
+    image: koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
+    network_mode: none
+    volumes:
+      - ./packages/traitform-web/start/start.sh:/mnt/start.sh:ro
+    command: [/mnt/start.sh]
+
+  # The Dockerfile, under hadolint's release 2.19.0.
+  hadolint:
+    profiles: [test]
+    image: hadolint/hadolint:v2.19.0@sha256:bc75d960fda2b159d4cb351f4c0858bc96b0084ec2620de1dd64a8311f2aa202
+    network_mode: none
+    volumes:
+      - ./packages/traitform-web/Dockerfile:/mnt/Dockerfile:ro
+    # DL3008 asks for a version on each apt package, which the snapshot of Debian's archive pins.
+    command: [hadolint, --ignore, DL3008, /mnt/Dockerfile]
