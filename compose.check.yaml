@@ -1,29 +1,69 @@
 # Checks the image of packages/traitform-web/Dockerfile; README.md says how to run the app in it.
 name: traitform-image-check
 
+x-build: &build
+  context: .
+  dockerfile: packages/traitform-web/Dockerfile
+  args:
+    BUILD: cpu
+    # Made up: the working tree is built, which is no commit, so git's null object name stands.
+    REPOSITORY: https://example.org/traitform.git
+    COMMIT: "0000000000000000000000000000000000000000"
+
 services:
   app:
-    build:
-      context: .
-      dockerfile: packages/traitform-web/Dockerfile
+    build: *build
+    init: true
     environment:
-      TRAITFORM_WORKSPACE: /tmp/traitform-workspace
-    # The backend binds the container's own loopback, so the page is asked for from inside it.
+      # The backend's own default port; none is published, so that a person's stays free.
+      TRAITFORM_PUBLISHED_PORT: &port 8765
     healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - import urllib.request as r; r.urlopen('http://127.0.0.1:8765/', timeout=5)
-      # Provisional, as the 5 above: outside the image the page answered 4 s after a start.
-      interval: 1s
-      timeout: 10s
-      retries: 60
+      test: [CMD, python, -m, traitform_web.container, healthy]
+      # The two times packages/traitform-web/start/compose.yaml states.
+      start_period: 30s
+      start_interval: 1s
 
   # What it imports links the system libraries the slim base lacks.
   imports:
     profiles: [test]
-    build:
-      context: .
-      dockerfile: packages/traitform-web/Dockerfile
+    build: *build
     command: [python, -c, "import cv2, rasterio, sahi, torch, traitform_web"]
+
+  # With no published port stated, the image's first program refuses to start and says so.
+  no-published-port:
+    profiles: [test]
+    build: *build
+    # A start that is not refused does not end, so it is given the app's start period above.
+    command:
+      - sh
+      - -c
+      - >-
+        ! timeout 30 python -m traitform_web.container start 2> /tmp/said
+        && grep "TRAITFORM_PUBLISHED_PORT is not set" /tmp/said
+
+  # Another container on the app's network is given the page, and no data without a key.
+  other-container:
+    profiles: [test]
+    build: *build
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      TRAITFORM_PUBLISHED_PORT: *port
+    command:
+      - python
+      - -c
+      - |
+        import os, urllib.error, urllib.request
+        port = os.environ["TRAITFORM_PUBLISHED_PORT"]
+        answered = []
+        for path in ("/", "/api/window"):
+            asked = urllib.request.Request(
+                f"http://app:{port}{path}", headers={"Host": f"127.0.0.1:{port}"}
+            )
+            try:
+                answered.append(urllib.request.urlopen(asked).status)
+            except urllib.error.HTTPError as refused:
+                answered.append(refused.code)
+        print(answered)
+        assert answered == [200, 401]
