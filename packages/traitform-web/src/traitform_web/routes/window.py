@@ -313,7 +313,7 @@ class Opened(BaseModel):
 
 @router.post("/api/window/opened")
 def window_opened(
-    store: StoreOf, maker: MakerOf, payload: EmptyBodyPayload
+    store: StoreOf, maker: MakerOf, _payload: EmptyBodyPayload
 ) -> Opened:
     """Say in History that the person's page started; answer when it last did, and their view."""
     last = doors.open_window(store, maker)
@@ -527,7 +527,7 @@ async def problems_found(window: WindowOf) -> ProblemsShown:
 
 
 @router.post("/api/problems/retry", dependencies=[Depends(_store)])
-async def retry(window: WindowOf, payload: EmptyBodyPayload) -> ProblemsShown:
+async def retry(window: WindowOf, _payload: EmptyBodyPayload) -> ProblemsShown:
     """Look again, as the application, and answer what it found."""
     return _problems_shown(await window.look_again())
 
