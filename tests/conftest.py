@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import os
 import re
 import shutil
@@ -56,7 +57,7 @@ def _import_ray_before_any_popen_substitute() -> None:
 
     try:
         import_ray()
-        import ray._private.services  # noqa: F401
+        importlib.import_module("ray._private.services")
     except ImportError:
         return
 

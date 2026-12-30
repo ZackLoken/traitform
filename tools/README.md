@@ -1,7 +1,7 @@
 # tools/
 
-Not a Python package (no `__init__.py`); each file but `cold_reader.py` and `fixture_session.py`,
-which other tools import, is an entry point run with `python tools/<name>.py`, or from the
+Not a Python package (no `__init__.py`); each file but `cold_reader.py`,
+which another tool imports, is an entry point run with `python tools/<name>.py`, or from the
 repository root as `python -m tools.<name>` when it imports the test suite's helpers or another
 tool. Read a script's own module docstring and `--help` for exact usage; this index says what each
 does. Development tooling only; the operator commands a breeder or an operator runs against
@@ -35,8 +35,7 @@ a project are documented in `README.md`'s Running section instead.
 - `generate_record_schemas.py` - renders the validation-mode JSON schema of every stored record
   model its `STORED_RECORDS` lists (what a reader validates a record the platform wrote against)
   into `tests/stored_record_schemas.json`. Run after changing a stored record model;
-  `tests/test_stored_record_schemas.py` fails when the checked-in snapshot is stale, and the pull
-  request template then asks how the records already written are conformed.
+  `tests/test_stored_record_schemas.py` fails when the checked-in snapshot is stale.
 - `generate_harness_discovery.py` - writes the Claude row's settings file: its `Edit` denials,
   from each provider row's harness files and the store's state directory, and its `WebFetch`
   grants, from the `cv-research` document's source list. Run after changing a row's harness files,

@@ -193,7 +193,7 @@ def drive_of(folder: Path) -> Drive:
 
 
 def drives_nearly_full(
-    store: ts.InstitutionStore,
+    _store: ts.InstitutionStore,
     folders: ts.ComputerFolders,
     *,
     measure: Callable[[Path], Drive],

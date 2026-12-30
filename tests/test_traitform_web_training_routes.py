@@ -830,6 +830,7 @@ def test_a_forward_hands_the_board_no_key_and_brings_back_no_credential(
     )
 
 
+@pytest.mark.usefixtures("tb_launches")
 @pytest.mark.parametrize(
     "close_error",
     [None, RuntimeError("the upstream close failed")],
