@@ -503,25 +503,6 @@ svg.i.asked {
   color: var(--wrong);
   stroke-width: 2;
 }
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 18px;
-  color: var(--soft);
-  min-width: 0;
-}
-.facts.low {
-  flex: none;
-}
-.fact {
-  min-width: 0;
-  max-width: 100%;
-}
-.fact.on {
-  color: var(--ink);
-  box-shadow: 0 2px 0 var(--green);
-}
 .needs {
   display: flex;
   flex-wrap: wrap;
@@ -1228,7 +1209,6 @@ i.line.dashed {
 }
 .panel > .soft,
 .panel > .means,
-.panel > .facts,
 .panel > .needs,
 .panel > .told,
 .panel > .big,
@@ -1238,8 +1218,7 @@ i.line.dashed {
 .part > .side-bar {
   padding: 0 8px;
 }
-.panel > .needs,
-.panel .facts {
+.panel > .needs {
   gap: 6px 14px;
 }
 .panel > .head-row {
@@ -1317,7 +1296,6 @@ i.line.dashed {
   padding: 0 8px;
 }
 .col > .head-row,
-.col > .facts,
 .col > .needs,
 .col > .chips,
 .col > .told {
