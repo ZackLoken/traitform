@@ -12,7 +12,6 @@ import {
   type Opened,
   PERSON_HEADER,
   type ProblemsShown,
-  type SavedView,
   type ViewShown,
   type WindowShown,
 } from "./api/types.generated";
@@ -411,13 +410,13 @@ describe("the view", () => {
     expect(screen.getByRole("complementary", { name: "View" })).toBeInTheDocument();
   });
 
-  it("heads each ladder with its name alone", async () => {
+  it("heads each ladder with its name alone, the time ladder Year", async () => {
     served("small");
     useWindow.setState({ here: readHere(""), panelOpen: true });
     render(<LadderPanel home={SMALL.institution?.name ?? ""} />);
 
     const heads = await screen.findAllByRole("heading", { level: 3 });
-    expect(heads.map((h) => h.textContent)).toEqual([OWN.place, OWN.plants, OWN.time]);
+    expect(heads.map((h) => h.textContent)).toEqual(["Place", "Plants", "Year"]);
   });
 
   it("is asked for once by every part of the page that shows it", async () => {
@@ -497,29 +496,22 @@ describe("Overview", () => {
     ).toBeInTheDocument();
   });
 
-  it("says how many years are in view beside its heading, and not in it", async () => {
+  it("draws its table under no line that names the view or counts its years", async () => {
     served("trouble");
     asTroublesFirst();
     await withPages(TROUBLE);
 
     const pick = TROUBLE_OPENED.home_view.map(spell);
     const view = answer<ViewShown>("trouble", "GET", "/api/view", { pick });
-    const years = new Set(view.counts.map((x) => x.year).filter((x) => x !== null)).size;
-    expect(years).toBeGreaterThan(1);
-    const said = await screen.findByText(say("Year/many", { n: [years] }));
-    expect(screen.getByRole("heading", { level: 1 })).not.toContainElement(said);
-  });
-
-  it("is headed by the name of the saved view whose picks are what is in view", async () => {
-    served("trouble");
-    asTroublesFirst();
-    await withPages(TROUBLE);
-
-    const home = TROUBLE_OPENED.home_view.map(spell).sort().join();
-    const views = answer<SavedView[]>("trouble", "GET", "/api/saved-views");
-    const shown = views.find((x) => x.picks.map(spell).sort().join() === home);
-    expect(shown).toBeDefined();
-    expect(await screen.findByRole("heading", { level: 1, name: shown?.name })).toBeInTheDocument();
+    const years = [...new Set(view.counts.map((x) => x.year).filter((x) => x !== null))];
+    expect(years.length).toBeGreaterThan(1);
+    const overview = await waitFor(() => {
+      const table = document.querySelector('[data-page="home/overview"] .matrix');
+      expect(table).toHaveTextContent(String(years[0]));
+      return table?.closest("[data-page]") as HTMLElement;
+    });
+    expect(within(overview).queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+    expect(within(overview).queryByText(`${years.length} years`)).not.toBeInTheDocument();
   });
 
   it("says nothing needs the person only while no message stands", async () => {
@@ -544,23 +536,6 @@ describe("Overview", () => {
     await post(ROUTES.postPeople, { name: "Bo" }).catch((error: unknown) => tell(error));
 
     expect(await waiting.findByRole("button", { name: OWN.messages })).not.toHaveClass("warn");
-  });
-
-  it("is headed by what is in view while the saved views are not read, and after they are refused", async () => {
-    served("trouble");
-    const home = TROUBLE_OPENED.home_view.map(spell);
-    useWindow.setState({
-      person: TROUBLE.people[0].id,
-      lastOpened: TROUBLE_OPENED.last_opened,
-      here: { ...useWindow.getState().here, picks: home },
-    });
-    render(<OverviewPage shown={TROUBLE} />);
-
-    const ladders = answer<LadderValue[]>("trouble", "GET", "/api/ladders", { pick: home });
-    const said = sayView(home, ladders);
-    expect(await screen.findByRole("heading", { level: 1, name: said })).toBeInTheDocument();
-    await waitFor(() => expect(useWindow.getState().messages).toHaveLength(1));
-    expect(screen.getByRole("heading", { level: 1, name: said })).toBeInTheDocument();
   });
 });
 
