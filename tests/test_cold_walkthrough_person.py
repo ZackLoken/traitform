@@ -413,10 +413,12 @@ def test_a_kept_window_of_the_build_is_read_again_and_one_of_another_build_is_re
     _keep(same, "B1", [_verdict("row", "small", "File/one")])
     _keep(other, "B2", [_verdict("row", "small", "File/one")])
 
-    assert cold_walkthrough.walk_build(_design({}), same, (), (), 18800) == 0
+    assert (
+        cold_walkthrough.walk_build(_design({}), same, (), (1600,), 18800) == 0
+    )
     walked = json.loads((same / "walk.json").read_text(encoding="utf-8"))
     with pytest.raises(SystemExit, match="is a walk of B2"):
-        cold_walkthrough.walk_build(_design({}), other, (), (), 18800)
+        cold_walkthrough.walk_build(_design({}), other, (), (1600,), 18800)
 
     assert walked["views"] == {
         "small/1600/home/files": [
@@ -425,12 +427,12 @@ def test_a_kept_window_of_the_build_is_read_again_and_one_of_another_build_is_re
     }
     by_name = {x["name"]: x for x in walked["found"]}
     assert by_name["File/one"]["wrong"] is None
-    assert by_name["R81"]["unreached"] == "14 windows are not walked yet"
+    assert by_name["R81"]["unreached"] == "4 windows are not walked yet"
 
 
 def _compared(walked: Path, counted: Path) -> int:
     """Compare the mockup's count kept under ``counted`` with the walk kept under ``walked``."""
-    cold_walkthrough.walk_build(_design({}), walked, (), (), 18800)
+    cold_walkthrough.walk_build(_design({}), walked, (), (1600,), 18800)
     return cold_walkthrough.count_mockup(
         "http://127.0.0.1:1/",
         walked / "walk.json",
