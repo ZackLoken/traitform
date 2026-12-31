@@ -19,9 +19,11 @@ from tests._training_values import (
     collection_pass,
     drawn_split,
 )
-from tools.generate_delivery_fixture import UNMET_CONF
 
 pytest.importorskip("torch")
+
+UNMET_CONF = 0.999
+"""A confidence threshold the chain's model meets on nothing, so its assessment fails."""
 
 
 def _vocabulary() -> tuple[str, ...]:

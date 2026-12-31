@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 from traitform_mcp.dataset_layout import UNDATED_BUCKET, image_dir
 from traitform_mcp.identity import actor
 from traitform_mcp.web_client import (
+    SESSION_KEY_ENV,
     AnnotateFocus,
     AnnotateMode,
     Banner,
@@ -36,6 +37,16 @@ from tests._web_fixtures import named_project
 
 PANELS = tuple(get_literal_values(Panel.__value__))
 """Every GUI panel, as the vocabulary states them."""
+
+
+@pytest.fixture
+def holds_a_session_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Give this process a session key, as an agent's process holds one.
+
+    No backend gave it, so it serves a post that no backend of the platform's answers.
+    """
+    monkeypatch.setenv(SESSION_KEY_ENV, "a-sample-session-key")
+
 
 if TYPE_CHECKING:
     from anyio.from_thread import BlockingPortal
@@ -1432,6 +1443,7 @@ def test_post_panel_event_suppressed_under_pytest(
     assert "TRAITFORM_ALLOW_PANEL_EVENTS" in res.reason
 
 
+@pytest.mark.usefixtures("holds_a_session_key")
 def test_post_panel_event_opt_in_bypasses_suppression(
     bound: BoundProject, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1445,6 +1457,7 @@ def test_post_panel_event_opt_in_bypasses_suppression(
     assert "no backend answered" in res.reason
 
 
+@pytest.mark.usefixtures("holds_a_session_key")
 def test_post_panel_event_answers_a_malformed_answer_as_an_error(
     bound: BoundProject, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1490,6 +1503,7 @@ def test_post_panel_event_answers_a_malformed_answer_as_an_error(
         ],
     ],
 )
+@pytest.mark.usefixtures("holds_a_session_key")
 def test_post_panel_event_reads_a_detail_as_the_not_open_refusal_only_by_its_kind(
     bound: BoundProject, monkeypatch: pytest.MonkeyPatch, detail: object
 ) -> None:
@@ -1526,14 +1540,19 @@ def test_post_panel_event_reads_a_detail_as_the_not_open_refusal_only_by_its_kin
     assert res.reason == detail
 
 
+@pytest.mark.usefixtures("fake_terminal")
 def test_post_panel_event_answers_the_delivery_and_the_backends_refusals(
-    opened: OpenProject, monkeypatch: pytest.MonkeyPatch
+    opened: OpenProject,
+    client: TestClient,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """``post_panel_event`` answers a served backend's delivery and its refusals.
 
-    Against a served backend it answers that it was taken; for another project than the open
-    one, with the backend's structured refusal naming the open one; and after the project is
-    closed, with the backend's own none-open refusal.
+    Under the key of a session launched in the open project, against a served backend it
+    answers that it was taken; for another project than the open one, with the backend's
+    structured refusal naming the open one; and after the project is closed, with the backend's
+    own none-open refusal.
     """
     import asyncio
 
@@ -1544,6 +1563,7 @@ def test_post_panel_event_answers_the_delivery_and_the_backends_refusals(
     from traitform_web.app import app
     from traitform_web.state import store
 
+    from tests._terminal_fixtures import launched_session
     from tests._web_fixtures import bound_to, named_project
     from tools.smoke_terminal_e2e import served
 
@@ -1552,6 +1572,8 @@ def test_post_panel_event_answers_the_delivery_and_the_backends_refusals(
         named_project(opened.root.parent / "hill_block", "Hill block")
     )
     monkeypatch.setenv("TRAITFORM_ALLOW_PANEL_EVENTS", "1")
+    _session, key = launched_session(client, tmp_path, monkeypatch)
+    monkeypatch.setenv(SESSION_KEY_ENV, key)
     note = Banner(text="a note")
     with served(app, bound.workspace):
         res = post_panel_event(bound, "app", note)

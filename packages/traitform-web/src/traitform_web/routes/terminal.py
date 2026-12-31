@@ -24,7 +24,13 @@ from datetime import timedelta
 from queue import Queue, ShutDown
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import (
+    APIRouter,
+    HTTPException,
+    Request,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from pydantic import (
     AwareDatetime,
     BaseModel,
@@ -48,6 +54,7 @@ from traitform_store import validated
 from traitform_web import terminal as pty_host
 from traitform_web.routes.audit_gap import audit_gap_409
 from traitform_web.state import OpenProject, store
+from traitform_web.trust_boundary import KeyedSession, keys
 
 logger = logging.getLogger(__name__)
 
@@ -336,7 +343,10 @@ class TerminalSession:
         command = pty_host.launch_command(provider)
         if command.kind == "unlaunchable":
             return pty_host.NotStarted(why=command.why)
-        env = pty_host.spawn_env(self.id)
+        env = pty_host.spawn_env(
+            self.id,
+            keys.new_session(self.id, None if project is None else project.id),
+        )
         try:
             decision = launch_resumes(provider, project, command.override)
             argv = pty_host.render_argv(
@@ -351,6 +361,7 @@ class TerminalSession:
             )
             program = pty_host.launched_program(argv, command.override)
         except (ValueError, OSError) as exc:
+            keys.end_session(self.id)
             return pty_host.NotStarted(why=str(exc))
         launched = LaunchedProgram(
             provider=provider.id,
@@ -364,6 +375,7 @@ class TerminalSession:
                 argv, str(store.workspace), rows, cols, env
             )
         except (ValueError, OSError) as exc:
+            keys.end_session(self.id)
             return pty_host.NotStarted(why=str(exc))
         self._pty = pty
         self.launched = launched
@@ -374,6 +386,7 @@ class TerminalSession:
         except AuditEntryNotWrittenError as exc:
             if self.terminate():
                 pty.close()
+                keys.end_session(self.id)
                 return pty_host.NotStarted(why=_line_unwritten(exc))
             return pty_host.NotStarted(
                 why=f"{_line_unwritten(exc)} {_SURVIVED}"
@@ -408,7 +421,8 @@ class TerminalSession:
         :data:`UNRECORDED_END`), writes that the agent ended and no end line was recorded, and
         why, to the terminal stream and the error log; then, under the session's own lock, closes
         every socket of it with :data:`ENDED_CLOSE_CODE`, drops them, so no later output reaches
-        one, and forgets the session, which is what marks it ended. Returns False when the
+        one, and forgets the session, which is what marks it ended, and ends its key. Returns
+        False when the
         process survives termination, the session still held, and True once the session ended,
         by this call or an earlier one. An unrecorded end is raised as its own failure.
         """
@@ -444,6 +458,7 @@ class TerminalSession:
                     self._broadcast(_ENDED_CLOSE)
                     self._subs.clear()
                     del _SESSIONS[self.id]
+                keys.end_session(self.id)
         return True
 
     def launch(self) -> TerminalLaunch:
@@ -1075,17 +1090,25 @@ def hand_off_session(session_id: str, req: EndSessionRequest) -> HandOffAnswer:
     return HandOffAsked()
 
 
+NOT_ITS_OWN_START = "An agent's session reports its own start alone."
+"""What a session's start reported under another session's key is answered."""
+
+
 @router.post("/sessions/{session_id}/session-start")
 def session_start(
-    session_id: str, req: SessionStartReport
+    session_id: str, req: SessionStartReport, request: Request
 ) -> pty_host.SessionOrientation:
     """Record ``req`` as one ``agent_terminal_reported`` line by no one; answer the orientation.
 
     The line lands in the log of the project the session was launched for, and a session for no
     project records nothing. The orientation is :func:`~traitform_web.terminal.orientation` for that
-    project and ``req.source``. 404 for a session the backend does not hold; the audit-gap 409,
-    nothing committed, when the line fails to append.
+    project and ``req.source``. 403 with :data:`NOT_ITS_OWN_START` for a report sent under the
+    key of a session other than ``session_id``; 404 for a session the backend does not hold;
+    the audit-gap 409, nothing committed, when the line fails to append.
     """
+    keyed: KeyedSession | None = request.state.keyed_session
+    if keyed is not None and keyed.session_id != session_id:
+        raise HTTPException(403, NOT_ITS_OWN_START)
     with _SESSIONS_LOCK:
         session = _require(session_id)
         reported = SessionStartReported(

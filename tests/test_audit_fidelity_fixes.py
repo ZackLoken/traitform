@@ -31,13 +31,15 @@ def test_mcp_save_annotations_empty_writes_the_empty_document_the_route_writes(
 ) -> None:
     """An empty MCP save writes an empty label document over an annotated one.
 
-    The emptied document stays, holding nothing, and the save answers the capture it wrote.
+    The emptied document stays, holding nothing, and the save answers the capture it wrote and
+    that no window was told.
     """
     from traitform_mcp.tools.annotation_tools import save_annotations
 
     img = write_image(image_dir(bound.root, UNDATED_BUCKET) / "IMG_0001.JPG")
     label_image(img, [box_annotation(1, 1, 9, 9)], 100, 80)
     res = save_annotations(bound, str(img), annotations=[], actor=None)
+    assert res.pop("window")["kind"] == "not_posted"
     assert res == {
         "capture": UNDATED_BUCKET,
         "written": [img.stem],

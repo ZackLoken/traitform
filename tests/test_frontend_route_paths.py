@@ -111,7 +111,7 @@ def test_the_frontend_serving_paths_are_never_proxy_entries() -> None:
     Over an app serving ``/``, ``/health`` and one ``/api`` route, the proxy entries are
     exactly ``{"/api"}``, and none is a frontend-serving path.
     """
-    from traitform_web.app import FRONTEND_SERVING_PATHS
+    from traitform_web.trust_boundary import FRONTEND_SERVING_PATHS
 
     fresh = FastAPI()
 

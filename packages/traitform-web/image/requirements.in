@@ -1,0 +1,15 @@
+# What the image installs, from which uv writes each build's lock, named for PyTorch's backend
+# that build takes: cpu.txt, and cu132.txt for CUDA 13.2. From the repository root, in uv's own
+# image so that nothing it fetches lands on this computer, for <build> cpu or cu132:
+#   docker run --rm -v "<repository>:/src" -w /src ghcr.io/astral-sh/uv:0.13.10-python3.13-trixie-slim
+#     uv pip compile packages/traitform-web/image/requirements.in --torch-backend <build>
+#     --python-version 3.13 --python-platform x86_64-manylinux_2_40 --generate-hashes
+#     --no-emit-package traitform-store --no-emit-package traitform-annotation
+#     --no-emit-package traitform-mcp --no-emit-package traitform-web
+#     -o packages/traitform-web/image/<build>.txt
+./packages/traitform-store
+./packages/traitform-annotation
+./packages/traitform-mcp[hpo]
+./packages/traitform-web
+# The packages' build backend, installed so that their wheels build from the lock alone.
+hatchling

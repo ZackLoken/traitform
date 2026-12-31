@@ -1,11 +1,28 @@
-import React from "react";
-import ReactDOM from "react-dom/client";
+/** The page's start: the way in its address holds is taken, then the window is drawn into the
+ *  page's root. A way in put into the address of the page once it is open loads nothing, so the
+ *  page takes it and starts again. */
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
 
-import App from "@/App";
-import "@/index.css";
+import "./index.css";
+import "./window.css";
+import { enter } from "./api/request";
+import { Window } from "./frame/Window";
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
+const root = document.getElementById("root");
+if (root === null) throw new Error("index.html holds no #root to draw the window into");
+const drawn = createRoot(root);
+
+void enter().then(() =>
+  drawn.render(
+    <StrictMode>
+      <Window />
+    </StrictMode>,
+  ),
 );
+
+window.addEventListener("hashchange", () => {
+  void enter().then((held) => {
+    if (held) window.location.reload();
+  });
+});

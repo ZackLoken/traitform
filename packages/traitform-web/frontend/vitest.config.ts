@@ -16,20 +16,21 @@ export default mergeConfig(
   defineConfig({
     test: {
       environment: "jsdom",
+      // A zone six hours west of UTC, so a late evening there is the next day in UTC.
+      env: { TZ: "America/Chicago" },
       setupFiles: [join(SRC, "test", "setup.ts")],
       include: [posix.join(SRC, "**", "*.test.{ts,tsx}"), "scripts/**/*.test.mjs"],
       css: false,
       restoreMocks: true,
       unstubGlobals: true,
-      provide: { sourceDirectory: SOURCE_DIRECTORY },
       coverage: {
         provider: "v8",
         include: nonTestSources(SOURCE_DIRECTORY).map((file) =>
           normalizePath(relative(import.meta.dirname, file)),
         ),
-        // Lowest of four AST-remapped V8 coverage runs under vitest 5 on this tree, rounded down:
-        // statements 86.07, branches 79.6, functions 85.00, lines 87.94; runs vary by hundredths.
-        thresholds: { statements: 86, branches: 79, functions: 85, lines: 87 },
+        // The suite's AST-remapped V8 coverage under vitest 5 on this tree, rounded down:
+        // statements 90.73, branches 82.8, functions 85.79, lines 92.4.
+        thresholds: { statements: 90, branches: 82, functions: 85, lines: 92 },
       },
     },
   }),

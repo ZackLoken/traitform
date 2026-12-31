@@ -42,16 +42,20 @@ RENAME_BUDGET_S = 5.0
 denies; a process still holding the project's database open is not transient."""
 
 
+WORKSPACE_VARIABLE = "TRAITFORM_WORKSPACE"
+"""The setting that names the workspace, which is the institution's folder."""
+
+
 def workspace_from_environment() -> Path:
     """Return the workspace root ``TRAITFORM_WORKSPACE`` names, created and resolved.
 
     ``~`` is expanded and the path logged. Refuses (``ValueError``) a variable that is unset or
     blank.
     """
-    raw = os.environ.get("TRAITFORM_WORKSPACE", "").strip()
+    raw = os.environ.get(WORKSPACE_VARIABLE, "").strip()
     if not raw:
         raise ValueError(
-            "TRAITFORM_WORKSPACE is unset: set it to the folder whose child directories "
+            f"{WORKSPACE_VARIABLE} is unset: set it to the folder whose child directories "
             "are the projects this process serves"
         )
     root = Path(raw).expanduser()

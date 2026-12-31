@@ -26,6 +26,7 @@ from traitform_web.routes.sessions import (
 
 from tests import REFUSED_NAMES
 from tests._audit_fixtures import audit_rows
+from tests._web_fixtures import entered
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
@@ -557,7 +558,7 @@ def test_requests_during_a_departure_never_act_on_the_next_project_with_the_depa
                 inside.set()
                 release.wait(10)
 
-    with TestClient(app, base_url="http://127.0.0.1") as client:
+    with entered(TestClient(app, base_url="http://127.0.0.1")) as client:
         assert (
             client.post(
                 "/api/projects/open", json={"id": valley.id, "user": "g"}

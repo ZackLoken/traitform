@@ -175,7 +175,7 @@ def test_the_reader_and_the_in_app_terminals_child_inherit_one_environment(
 
     Each route's own answer is compared, under one environment holding a variable of each
     withheld kind: the environment the reader's launch is handed, and the terminal child's less
-    the two variables the terminal sets for its own child.
+    the three variables the terminal sets for its own child.
     """
     seen: list[dict] = []
     _stand_in_harness(monkeypatch, recording_launch(seen))
@@ -191,10 +191,10 @@ def test_the_reader_and_the_in_app_terminals_child_inherit_one_environment(
 
     with backend_session(tmp_path / "workspace"):
         _run_reader(empty, tmp_path / "out")
-        child = terminal.spawn_env("t1")
+        child = terminal.spawn_env("t1", "a-sample-session-key")
 
     (launched,) = seen
-    own = {"PWD", terminal.TERMINAL_SESSION_ENV}
+    own = {"PWD", terminal.TERMINAL_SESSION_ENV, terminal.SESSION_KEY_ENV}
     assert {k: v for k, v in launched["env"].items() if k not in own} == {
         k: v for k, v in child.items() if k not in own
     }

@@ -2,8 +2,8 @@
 
 At each door in :data:`DOORS`, a body that omits the person is refused by its model, and one
 naming no one is refused with the refusal ``identity.actor`` raises, and nothing is recorded. The
-names are the lists in the browser's ``test/personNames.json``, and over them the browser's own
-rule admits exactly the names ``actor`` admits.
+names are the lists ``tests`` holds, and over them the browser's rule, as the generated types
+module exports it, admits exactly the names ``actor`` admits.
 """
 
 from __future__ import annotations

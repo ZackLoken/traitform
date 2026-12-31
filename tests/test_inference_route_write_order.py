@@ -69,7 +69,7 @@ def _launch_through_the_route(
     """
     from traitform_web.routes.inference import _registry
 
-    from tools.fixture_session import ended
+    from tests._web_fixtures import ended
 
     resp = client.post(
         "/api/inference/launch",

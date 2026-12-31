@@ -16,7 +16,8 @@
 ## The audit log
 
 - Every change of state is recorded in the audit log of the root it changed, a dataset's own or
-  a project's own.
+  a project's own. A change of the institution's records is recorded in its History instead, by
+  the store, in the write that makes it.
 - Every audit line is built in `audit.py` (`audit_line`, `@audited`) and appended to the log
   `audit.audit_log_key` names, by `audit.py`'s functions or inside a transaction as below. No
   other code, a script included, writes the log any other way.

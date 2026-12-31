@@ -47,7 +47,7 @@ from tests._record_damage_fixtures import (
     stripped_of_its_engine,
 )
 from tests._verified_checkpoint_fixtures import SAMPLE_DETECTOR_PASS
-from tools.fixture_session import ended
+from tests._web_fixtures import ended
 
 if TYPE_CHECKING:
     from collections.abc import Callable

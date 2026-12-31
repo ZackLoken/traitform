@@ -540,6 +540,8 @@ def test_a_sweeps_recorded_scheduler_is_the_one_ray_tunes_under(
         search_alg="random",
         scheduler=scheduler,
         search_seed=0,
+        # No cluster runs here to derive a request from.
+        resources_per_trial={"cpu": 1.0, "gpu": 0.0},
         actor=None,
     )
 

@@ -50,6 +50,7 @@ NULLABLE_SETS = {
     "CanvasPolyline": {"dash", "casing", "halo", "label"},
     "CanvasStatePayload": {"viewport", "active_subject", "shapes"},
     "CaptureChoice": {"subject", "bucket"},
+    "Cause": {"thing", "folder"},
     "ComparedRun": {
         "last_logged_metrics",
         "rows_after_end",
@@ -79,6 +80,7 @@ NULLABLE_SETS = {
     "GuiState": {"active_subject", "dataset", "refused_choice"},
     "ImageBand": {"wavelength_nm", "interpretation"},
     "LaunchedProgram": {"version", "confinement"},
+    "Maker": {"person", "harness", "session"},
     "NonFiniteBest": {"best_value_spread", "split_sensitivity"},
     "OverfitReport": {"initial", "final", "issue"},
     "RasterIdentity": {"band_interpretations", "geotransform"},
@@ -141,6 +143,7 @@ NULLABLE_SETS = {
         "status_error",
     },
     "UnvalidatedBucket": {"date", "assessment_id"},
+    "ViewCount": {"orchard", "year"},
     "Stated": {
         "tile",
         "tile_size",

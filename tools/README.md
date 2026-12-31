@@ -1,20 +1,25 @@
 # tools/
 
-Not a Python package (no `__init__.py`); each file but `cold_reader.py` and `fixture_session.py`,
-which other tools import, is an entry point run with `python tools/<name>.py`, or from the
+Not a Python package (no `__init__.py`); each file but `cold_reader.py`,
+which another tool imports, is an entry point run with `python tools/<name>.py`, or from the
 repository root as `python -m tools.<name>` when it imports the test suite's helpers or another
 tool. Read a script's own module docstring and `--help` for exact usage; this index says what each
 does. Development tooling only; the operator commands a breeder or an operator runs against
 a project are documented in `README.md`'s Running section instead.
 
+- `build_image.py` - builds the application's image, `cpu` or `cu132`, from one commit of the
+  checkout it lies in; its module docstring says what it checks. The Docker image isn't being
+  maintained right now.
 - `cold_reader.py` - launches one Claude Code reader with a browser alone and records its run; its
   module docstring says what the launch withholds and what each run records. A `meta.json`'s
   `exit_code` is the harness's, or -1 or -2 for a timeout or a failed launch.
-- `cold_walkthrough.py` - serves the built web app over a harness root's scratch workspace through
-  `serve_capture_app.py`, runs one cold reader through `cold_reader.py`'s `browser-only`
-  condition, prompted with a goal file's text and the page's address from a new empty folder, and
-  records the walk in its own folder; run as `python -m tools.cold_walkthrough`. Its module
-  docstring says what each walk records and how the caller builds the scratch project.
+- `cold_walkthrough.py` - walks the served web app over made-up programs, run as
+  `python -m tools.cold_walkthrough`. `person` is a scripted person in a headless browser, who
+  holds one build to its rows of the design's `program.yaml`, its lines of `refusals.md` and its
+  tasks, once over each made-up program, and counts and presses every control of its
+  pages; `mockup` counts the mockup's pages the same way, beside the window's; `reader` runs one
+  cold reader through `cold_reader.py`'s `browser-only` condition toward a goal. Its module
+  docstring says what each walk records.
 - `list_tools.py` - prints the live MCP tool registry (count + names); the single source of truth
   for "how many domain tools exist," since the count drifts as tools are added/renamed.
 - `generate_frontend_routes.py` - generates the browser's route-path module, over FastAPI's
@@ -32,10 +37,6 @@ a project are documented in `README.md`'s Running section instead.
   model its `STORED_RECORDS` lists (what a reader validates a record the platform wrote against)
   into `tests/stored_record_schemas.json`. Run after changing a stored record model;
   `tests/test_stored_record_schemas.py` fails when the checked-in snapshot is stale.
-- `generate_*_fixture.py` - each writes to its `GENERATED_PATH` what the platform's own routes
-  serve for scenes it makes in a scratch session (`fixture_session.py`), the fixtures the frontend
-  tests read; its module docstring names the scenes. Run after changing what those routes serve;
-  `tests/test_generated_frontend_fixtures.py` holds each file to what a regeneration serves.
 - `generate_harness_discovery.py` - writes the Claude row's settings file: its `Edit` denials,
   from each provider row's harness files and the store's state directory, and its `WebFetch`
   grants, from the `cv-research` document's source list. Run after changing a row's harness files,
@@ -47,8 +48,9 @@ a project are documented in `README.md`'s Running section instead.
   orphan check for a registered tool no surface names anywhere.
 - `verify_skill_traits.py` - flags any trait-like token in a crop/domain `SKILL.md` that isn't a
   real name in `crops.yml`, to catch fabricated trait names in skill prose.
-- `serve_capture_app.py` - starts and stops `python -m traitform_web` over a caller-named harness root's
-  scratch workspace; its module docstring and `--help` say what it refuses, when a server counts as
+- `serve_capture_app.py` - starts and stops `python -m traitform_web` over a caller-named harness
+  root holding a program `traitform institution make-program` made there, with the settings the
+  console printed; its module docstring and `--help` say what it refuses, when a server counts as
   ready, and what it records.
 - `generate_favicon.ps1` - renders the browser-tab favicon from the source logo: crops its
   transparent margins, resizes the result to 512x512, and writes it plus a 32x32 copy to the

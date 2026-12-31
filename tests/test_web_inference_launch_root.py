@@ -46,11 +46,10 @@ from tests._verified_checkpoint_fixtures import (
     registered_checkpoint,
     unsearchable,
 )
-from tests._web_fixtures import bound_to
+from tests._web_fixtures import bound_to, ended
 from tests.test_a_refused_record_reads_as_its_readers_sentence import (
     _rewritten,
 )
-from tools.fixture_session import ended
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
