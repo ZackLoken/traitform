@@ -276,20 +276,29 @@ def test_a_kept_mockup_count_is_compared_with_the_walk_without_a_browser(
     }
 
 
-def test_the_large_program_opens_a_folder_of_many_files_and_holds_no_shared_name_or_unshown_file(
+def test_the_large_program_holds_many_files_two_of_one_name_and_one_not_shown_and_the_small_none(
     tmp_path: Path,
 ) -> None:
-    cold_walkthrough.make_program("large", tmp_path)
+    large, small = tmp_path / "large", tmp_path / "small"
+    cold_walkthrough.make_program("large", large)
+    cold_walkthrough.make_program("small", small)
 
-    many = cold_walkthrough.file_place(tmp_path, "many")
-
-    assert many == ("runs/run-1", None)
+    assert cold_walkthrough.file_place(large, "many") == ("runs/run-1", None)
+    assert cold_walkthrough.file_place(large, "same_name") == (
+        "runs/run-1",
+        None,
+    )
+    assert cold_walkthrough.file_place(large, "cannot be shown here") == (
+        "runs/run-1",
+        "runs/run-1/model.pt",
+    )
     for state, why in (
+        ("many", "no folder with more than one file"),
         ("same_name", "no name two folders share"),
         ("cannot be shown here", "no file the window cannot show"),
     ):
         with pytest.raises(cold_walkthrough.UnreachedError, match=why):
-            cold_walkthrough.file_place(tmp_path, state)
+            cold_walkthrough.file_place(small, state)
 
 
 def test_the_windows_not_built_yet_passes_wherever_it_stands_and_other_lacking_words_fail() -> (
