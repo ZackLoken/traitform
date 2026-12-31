@@ -122,6 +122,9 @@ Setup is for Windows and Linux. A fresh machine needs these before the first com
 - For an agent, the command line of each harness you will run, on `PATH` and signed in:
   `claude` (Claude Code), `codex` (Codex) or `agy` (Antigravity).
 - Docker, for the container image alone.
+- For the tests, PowerShell (`pwsh`) with PSScriptAnalyzer, the PowerShell linter that
+  `tests/test_powershell_scripts_analyzed.py` runs over the PowerShell scripts. In `pwsh`,
+  `Install-Module -Name PSScriptAnalyzer -Force` installs it.
 
 Every command below runs from the repository root, in a shell conda is initialized for, alike in
 bash and PowerShell except the one `export` line, whose PowerShell form sits beside it. Miniforge's
@@ -188,8 +191,6 @@ its `app`, which has to turn healthy, and each service of its `test` profile is 
 exit 0. Those show what a container sees from inside, and lint the Dockerfile and `start.sh`.
 `tests/test_image_from_its_start_script.py` builds the image from the commit checked out and opens
 it from `start.sh`, under those two variables and a Compose project and a port of its own.
-`tests/test_powershell_scripts_analyzed.py` runs PSScriptAnalyzer, a PowerShell module, over the
-PowerShell scripts.
 
 ## Running
 
