@@ -23,6 +23,7 @@ from tests._scratch_server_fixtures import ON_WINDOWS
 from tools import cold_walkthrough, serve_capture_app
 from tools.cold_walkthrough import (
     FILES,
+    NOTIFICATIONS,
     OVERVIEW,
     Design,
     Row,
@@ -38,6 +39,9 @@ FIRST_STEP = "nav.steps .chip >> nth=0"
 PANES_BUTTON = '[data-command="Notifications"]'
 """What the walk presses to move inside a window, as the window's own page holds them."""
 
+FILE_NAMES = ".file-list button.row span.grow"
+"""What the walk reads the names of Files' rows by."""
+
 
 @dataclass
 class _Frame:
@@ -46,7 +50,8 @@ class _Frame:
     It holds the page in view, the folder and the file Files is at, and whether a menu, a
     dialog and the Notifications pane stand open. ``home`` is the institution's folder, whose
     folders and files Files lists, and ``stuck`` says Escape leaves the dialog open. ``did``
-    keeps each address, key and press the walk gave it, in order.
+    keeps each address, key and press the walk gave it, in order. ``shown`` holds, by view, what
+    the page's script answers of the texts in sight.
     """
 
     home: Path
@@ -58,6 +63,7 @@ class _Frame:
     pane: bool = False
     stuck: bool = False
     did: list[str] = field(default_factory=list)
+    shown: dict[str, list[list[object]]] = field(default_factory=dict)
 
     async def call_tool(
         self, tool: str, args: dict[str, Any]
@@ -131,6 +137,10 @@ class _Frame:
             cold_walkthrough._INSIDE_FILES: lambda: (
                 self.folder != "." or self.file is not None
             ),
+            cold_walkthrough._SHOWN: lambda: self.shown.get(
+                NOTIFICATIONS if self.pane else self.page, []
+            ),
+            cold_walkthrough._TEXTS: self._listed,
         }
         for script, answer in answers.items():
             head = f"() => ({script})("
@@ -138,9 +148,27 @@ class _Frame:
                 return answer(*json.loads(f"[{function[len(head) : -1]}]"))
         raise AssertionError(f"the frame has no answer to {function}")
 
+    def _listed(self, found: str) -> list[str]:
+        """Answer the names ``found`` finds: those of Files' rows."""
+        if self.page != FILES:
+            return []
+        if found == FILE_NAMES:
+            return sorted(
+                x.name for x in Path(self.home, self.folder).iterdir()
+            )
+        raise AssertionError(f"the frame holds nothing {found} finds")
 
-def _seat(frame: _Frame, program: str, folder: Path) -> Seat:
-    """Return the seat of ``program``, made in ``folder``, at a window over ``frame``."""
+
+def _seat(
+    frame: _Frame,
+    program: str,
+    folder: Path,
+    settings: dict[str, str] | None = None,
+) -> Seat:
+    """Return the seat of ``program`` at a window over ``frame``.
+
+    The program was made in ``folder``, with ``settings`` where the console printed some.
+    """
     return Seat(
         Window(frame, "framed"),
         program,
@@ -148,7 +176,7 @@ def _seat(frame: _Frame, program: str, folder: Path) -> Seat:
         "http://127.0.0.1:1/",
         folder,
         _design({}),
-        {},
+        settings or {},
     )
 
 
@@ -631,6 +659,192 @@ def test_a_date_a_year_a_tally_and_a_names_digits_pass_and_any_other_number_fail
     assert numbers("Notifications, with problems, 1 new") == []
     assert numbers("Orchard A 1,252") == ["1,252"]
     assert numbers("Score 0.82, 12 flowers") == ["0.82", "12"]
+
+
+KINDS = frozenset({"Image", "File", "Problem", "Plant"})
+"""Some of the design's parts, whose names a count of the institution's own stands before."""
+
+OWN_NAMES = {"Orchard A", "run-1"}
+"""A made-up program's own names with digits in them."""
+
+
+def _numbers(text: str) -> list[str]:
+    """Return the numbers of ``text`` the walk finds with neither a validation nor its lack."""
+    return cold_walkthrough.unvalidated_numbers(text, OWN_NAMES, KINDS, False)
+
+
+def _beside(
+    said: str,
+    line: str | None = None,
+    *,
+    header: str = "",
+    control: str = "",
+    counted: bool = False,
+) -> list[str]:
+    """Return the numbers the walk fails of ``said``, a text the page's script returned.
+
+    ``line`` is the line the text sits in, itself where none is given, ``header`` its column's
+    header and ``control`` the accessible name of the control that holds it.
+    """
+    return cold_walkthrough.unvalidated_shown(
+        cold_walkthrough.Shown(
+            said,
+            OVERVIEW,
+            counted,
+            said if line is None else line,
+            header,
+            control,
+        ),
+        OWN_NAMES,
+        KINDS,
+    )
+
+
+def test_a_files_size_in_its_unit_and_a_count_of_folders_or_plants_pass_and_a_height_fails() -> (
+    None
+):
+    assert _numbers("1.6 MB") == []
+    assert _numbers("53 MB") == []
+    assert _numbers("1 byte, 640 bytes, 12 KB, 2.5 GB, 1.1 TB") == []
+    assert _numbers("1 folder") == []
+    assert _numbers("1,204 files, 2 folders") == []
+    assert _numbers("320 plants") == []
+    assert _numbers("Height 3.2 m") == ["3.2"]
+    assert _numbers("41 nuts in 12 MB") == ["41"]
+
+
+def test_a_number_alone_in_its_text_is_read_in_the_line_of_words_it_sits_in() -> (
+    None
+):
+    assert _beside("640") == ["640"]
+    assert _beside("640", "640 images") == []
+    assert _beside("images", "640 images") == []
+    assert _beside("2,504", "2,504 images") == []
+    assert _beside("41", "41 nuts") == ["41"]
+    assert _beside("nuts", "41 nuts") == []
+    assert _beside("41", "41 nuts, not validated") == []
+    assert _beside("640", "640 images, 640 nuts") == ["640"]
+    assert _beside("Orchard A", "Orchard A 1,252") == []
+    assert _beside("1,252", "Orchard A 1,252", counted=True) == []
+    assert _beside("1,252", "Orchard A 1,252") == ["1,252"]
+
+
+def test_a_number_alone_in_its_line_is_read_with_its_columns_header_or_its_controls_name() -> (
+    None
+):
+    assert _beside("1", control="Notifications, 1 new") == []
+    assert _beside("3", control="Notifications, with problems, 3 new") == []
+    assert _beside("1", control="Notifications, with problems, 3 new") == ["1"]
+    assert _beside("7", control="Nut count 7") == ["7"]
+    assert _beside("7", control="Nut count 7, not validated") == []
+    assert _beside("7", control="Not validated") == ["7"]
+    assert _beside("640", header="Images") == []
+    assert _beside("41", header="Nuts") == ["41"]
+    assert _beside("41", header="Nuts, not validated") == []
+    assert _beside("12 nuts", header="Images") == ["12"]
+    assert _beside("12 nuts", control="Images, 12 new") == ["12"]
+
+
+BUTTON_NAMED = "Notifications, 1 new"
+CELL_NAMED = "Orchard A, 2023: 640 images"
+EDITED = "Edited 30 December 2026"
+RESOLVED = "Resolved 30 December 2026"
+IN_EVERY_VIEW: list[list[object]] = [
+    ["1", False, "1", "", BUTTON_NAMED],
+    ["320", True, "Orchard A 320", "", ""],
+    ["320", True, "Apple 320", "", ""],
+    ["2023", False, "2023 640", "", ""],
+    ["640", True, "2023 640", "", ""],
+    [BUTTON_NAMED, False, BUTTON_NAMED, "", ""],
+]
+ON_OVERVIEW: list[list[object]] = [
+    ["2023", False, "2023", "", ""],
+    ["640", False, "640 images", "", ""],
+    ["1 new", False, "1 new", "", ""],
+    [CELL_NAMED, False, CELL_NAMED, "", ""],
+]
+SMALL_SHOWN: dict[str, list[list[object]]] = {
+    OVERVIEW: IN_EVERY_VIEW + ON_OVERVIEW,
+    FILES: [
+        *IN_EVERY_VIEW,
+        [EDITED, False, EDITED, "", ""],
+        ["1.6 MB", False, "1.6 MB", "", ""],
+        ["1 folder", False, "1 folder", "", ""],
+    ],
+    NOTIFICATIONS: [
+        *IN_EVERY_VIEW,
+        *ON_OVERVIEW,
+        [RESOLVED, False, RESOLVED, "", ""],
+    ],
+}
+"""Each text with a digit that the page's script returned of the small program's views, in a
+browser 1600 pixels wide: the text, whether it is a ladder's count, its line, its column's
+header and the accessible name of the control that holds it. In every view stand the
+Notifications button's count and the panel's ladders; Overview adds its orchards by year, which
+stay in sight under the Notifications pane, and Files its rows' days and sizes and its count
+of folders."""
+
+
+NOT_FOUND = "Dataset not found: its folder was moved or deleted. 5150 images wait on it."
+LARGE_SHOWN: list[tuple[str, bool, str, str, str]] = [
+    ("3", False, "3", "", "Notifications, with problems, 3 new"),
+    ("2,504", True, "North Farm 2,504", "", ""),
+    ("2026", False, "2026 2,504", "", ""),
+    ("2,504", True, "2026 2,504", "", ""),
+    ("2,504", False, "2,504 images", "", ""),
+    ("1,396", False, "1,396 images", "", ""),
+    ("1 problem", False, "1 problem", "", ""),
+    ("3 new", False, "3 new", "", ""),
+    ("53 MB", False, "53 MB", "", ""),
+    ("2 folders", False, "2 folders", "", ""),
+    (NOT_FOUND, False, NOT_FOUND, "", ""),
+    (f"Relink {NOT_FOUND}", False, f"Relink {NOT_FOUND}", "", ""),
+]
+"""Texts with a digit that the page's script returned of the large program's views, in a
+browser 1600 pixels wide, one of each form: the text, whether it is a ladder's count, its line,
+its column's header and the accessible name of the control that holds it."""
+
+
+def test_the_numbers_the_large_programs_views_draw_pass_as_the_pages_script_returns_them() -> (
+    None
+):
+    failed = [
+        (said, line)
+        for said, counted, line, header, control in LARGE_SHOWN
+        if cold_walkthrough.unvalidated_shown(
+            cold_walkthrough.Shown(
+                said, OVERVIEW, counted, line, header, control
+            ),
+            OWN_NAMES,
+            KINDS,
+        )
+    ]
+
+    assert failed == []
+
+
+@pytest.fixture(scope="module")
+def small(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> tuple[Path, dict[str, str]]:
+    """Return the folder the console made the small program in and the settings it printed."""
+    folder = tmp_path_factory.mktemp("small")
+    return folder, cold_walkthrough.make_program("small", folder)
+
+
+def test_the_numbers_the_small_programs_views_draw_hold_as_the_pages_script_returns_them(
+    small: tuple[Path, dict[str, str]],
+) -> None:
+    folder, settings = small
+    frame = _Frame(
+        serve_capture_app.served_workspace(folder), shown=SMALL_SHOWN
+    )
+    seat = _seat(frame, "small", folder, settings)
+
+    asyncio.run(cold_walkthrough.meet_numbers(seat, _design({}, kinds=KINDS)))
+
+    assert _said(seat.found) == {"every number": None}
+    assert (frame.page, frame.pane) == (OVERVIEW, True)
 
 
 def test_the_walk_reads_the_window_s_own_words_from_words_ts_and_refuses_a_key_it_lacks() -> (

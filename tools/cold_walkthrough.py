@@ -23,11 +23,12 @@ is named. In each window, in this order, the walk reads each row of program.yaml
 is to show on the build's pages and meets the lines of refusals.md :data:`LINES` holds, on the
 program as made, those it meets by a press last, moving between views inside the one window it
 entered as a person does (:meth:`Seat.open`); holds the views to program.yaml's ``not_offered``
-(:func:`meet_offers`); does the build's tasks by their commands,
-counting each action against its most; and last, on the program made afresh in a new window, on
-each of the build's views, counts the controls in sight and presses each one that can act, from
-the view as it opened, saying which led to another page, which did something else, which was
-already chosen and which did nothing.
+(:func:`meet_offers`); reads every number the views show and fails one shown with neither a
+validation nor the words that it has none (:func:`meet_numbers`); does the build's tasks by
+their commands, counting each action against its most; and last, on the program made afresh in
+a new window, on each of the build's views, counts the controls in sight and presses each one
+that can act, from the view as it opened, saying which led to another page, which did something
+else, which was already chosen and which did nothing.
 It deletes each program's folder once its server stops, writes ``walk.json`` under ``<out>``
 with every verdict, every view's controls and each program's own names, a picture of each view
 and of each failure under ``<out>/shots``, prints a line for each verdict, and exits 1 when any
@@ -1907,27 +1908,67 @@ _SHOWN = (
   const seen = """
     + _SEEN
     + """;
+  const row = (el) => [...el.childNodes].map((c) =>
+    c.nodeType === Node.TEXT_NODE ? c.textContent
+      : c.nodeType === Node.ELEMENT_NODE && !c.children.length && seen(c) ? c.textContent : ' '
+  ).join(' ').replace(/\\s+/g, ' ').trim();
+  const line = (said, at) => {
+    if (/[^\\d.,]/.test(said)) return said;
+    if (at.childNodes.length > 1) return row(at);
+    return at.matches('td, th') || !at.parentElement ? said : row(at.parentElement);
+  };
+  const header = (el) => {
+    const cell = el.closest('td');
+    const head = cell?.closest('table')?.rows[0]?.cells[cell.cellIndex];
+    return head?.tagName === 'TH' ? head.innerText.trim() : '';
+  };
+  const control = (el) =>
+    (el.closest('button, a, [role]')?.getAttribute('aria-label') ?? '').trim();
   const texts = [];
   const count = '[data-ladder] .view-node .tick em';
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const said = n.textContent.trim();
     const at = n.parentElement;
-    if (said && at && seen(at)) texts.push([said, at.matches(count)]);
+    if (said && at && seen(at))
+      texts.push([said, at.matches(count), line(said, at), header(at), control(at)]);
   }
   const named = '[aria-label], [data-tip], [data-why], [placeholder], [title]';
   for (const el of document.querySelectorAll(named)) {
     if (!seen(el)) continue;
     for (const a of ['aria-label', 'data-tip', 'data-why', 'placeholder', 'title']) {
       const said = (el.getAttribute(a) ?? '').trim();
-      if (said) texts.push([said, false]);
+      if (said) texts.push([said, false, said, '', '']);
     }
   }
   return texts;
 }"""
 )
 """Every text the window shows a person, the words in sight and each name, tip and reason a
-control in sight carries, each with whether it is a count of a ladder of the panel."""
+control in sight carries. Each comes with whether it is a count of a ladder of the panel, and
+with the words a person reads beside it. The first of those is its line: the text itself, or for
+a number drawn alone the words of the element it sits in, which are that element's own texts
+and its childless elements in sight, where the number's own element holds nothing else and is no
+cell of a table. Then the header of its column, where it sits in a table's cell, and the
+accessible name of the control that holds it, each empty where there is none."""
+
+
+@dataclass(frozen=True)
+class Shown:
+    """One text a view shows a person, as :data:`_SHOWN` reads it, and the view it is on.
+
+    ``counted`` says it is a count of a ladder of the panel. ``line`` is the text itself or, for
+    a number drawn alone, the words of the element it sits in. ``header`` is its column's header
+    and ``control`` the accessible name of the control that holds it, each empty where there is
+    none.
+    """
+
+    said: str
+    view: str
+    counted: bool
+    line: str
+    header: str
+    control: str
 
 
 def own_names(seat: Seat) -> set[str]:
@@ -2009,7 +2050,7 @@ async def held_to_names(seat: Seat, design: Design) -> list[str]:
     Returns each line words.py prints of a text or a word, with its reading of the text.
     """
     texts, names = await shown_and_named(seat, design)
-    shown = [[as_words_takes(x, names), view] for x, view, _ in texts]
+    shown = [[as_words_takes(x.said, names), x.view] for x in texts]
     questions = design.folder / "questions"
     with tempfile.TemporaryDirectory() as scratch:
         held = Path(scratch) / "shown.json"
@@ -2039,19 +2080,22 @@ async def held_to_names(seat: Seat, design: Design) -> list[str]:
 
 async def shown_and_named(
     seat: Seat, design: Design
-) -> tuple[list[tuple[str, str, bool]], set[str]]:
+) -> tuple[list[Shown], set[str]]:
     """Return every text the build's views show here, each with its view, and the own names.
 
-    Each view of the build this program has is opened and each text it shows read, with whether
-    it is a ladder's count (:data:`_SHOWN`). The names are :func:`own_names` and each file's and
+    Each view of the build this program has is opened and each text it shows read, with the
+    words beside it (:data:`_SHOWN`). The names are :func:`own_names` and each file's and
     folder's name Files lists.
     """
     names = own_names(seat)
-    texts: list[tuple[str, str, bool]] = []
+    texts: list[Shown] = []
     for view in views_of(design, seat.program):
         await seat.open(view)
         texts += [
-            (x, view, n) for x, n in await seat.window.read(list, _SHOWN)
+            Shown(said, view, counted, line, header, control)
+            for said, counted, line, header, control in await seat.window.read(
+                list, _SHOWN
+            )
         ]
         names.update(
             await seat.window.read(
@@ -2073,16 +2117,48 @@ def _new_word() -> str:
     return found.group(1)
 
 
+@functools.cache
+def _size_units() -> tuple[str, ...]:
+    """Return each unit words.ts's ``size`` writes a file's size in, and its word for one byte."""
+    found = re.search(
+        r"export function size\(.*?const units = \[([^\]]*)\];"
+        r'.*?several\(bytes, "([^"]+)"\)',
+        WORDS_TS.read_text(encoding="utf-8"),
+        re.S,
+    )
+    if found is None:
+        raise WalkError(
+            "words.ts's size holds no units and no word for a byte"
+        )
+    return (*json.loads(f"[{found.group(1)}]"), found.group(2))
+
+
+_NUMBER = r"(?<![\w.,-])\d[\d,]*(?:\.\d+)?(?![\w-])"
+"""A number a text shows, with its thousands and its decimals: digits that stand neither inside
+a word nor inside a name written with a hyphen."""
+
+
+def _numbers(text: str) -> list[str]:
+    """Return each number ``text`` shows, as written."""
+    return [x.rstrip(",") for x in re.findall(_NUMBER, text)]
+
+
 def unvalidated_numbers(
     text: str, names: set[str], kinds: frozenset[str], counted: bool
 ) -> list[str]:
     """Return each number ``text`` shows that carries neither a validation nor its lack.
 
-    A text that says "validated" carries one or its lack for every number in it, and a ladder's
-    count, ``counted``, is a tally of the institution's own records. Passing too are the digits
-    inside each of ``names`` or inside a word, a day as words.ts writes one, a year, and a tally:
-    a number followed by the name of one of ``kinds``, the parts of questions/parts.yaml, one or
-    several, or by the word words.ts's Notification/one counts new ones with.
+    A number that measures something in an image or on a plant, a count of nuts or a height,
+    fails unless ``text`` says "validated", which a validation shown with it and the words that
+    it has none both do.
+
+    Passing with no validation are a day as words.ts writes one, a year, the digits inside each
+    of ``names`` or inside a word, and a count or a size of the institution's own records and
+    files. Those are a ladder's count, ``counted``; a number followed by the name of one of
+    ``kinds``, the parts of questions/parts.yaml, one or several, which covers images, plants,
+    problems and files; one followed by words.ts's word for a folder, or by the word its
+    Notification/one counts new ones with; and one followed by a unit words.ts's ``size`` writes
+    a file's size in.
     """
     if counted:
         return []
@@ -2090,26 +2166,61 @@ def unvalidated_numbers(
         return []
     said = re.sub(date_pattern(), " ", as_words_takes(text, names))
     nouns = "|".join(
-        [named(kind).pattern.removeprefix(r"\b") for kind in kinds]
-        + [rf"{re.escape(_new_word())}\b"]
+        [
+            named(kind).pattern.removeprefix(r"\b")
+            for kind in (*kinds, own_words("folder"))
+        ]
+        + [rf"{re.escape(x)}\b" for x in (_new_word(), *_size_units())]
     )
-    number = r"(?<![\w.,-])\d[\d,]*(?:\.\d+)?(?![\w-])"
-    said = re.sub(rf"{number}\s+(?:{nouns})", " ", said, flags=re.I)
+    said = re.sub(rf"{_NUMBER}\s+(?:{nouns})", " ", said, flags=re.I)
     said = re.sub(r"(?<![\w.,-])(?:19|20)\d\d(?![\w-]|[.,]\d)", " ", said)
-    return [x.rstrip(",") for x in re.findall(number, said)]
+    return _numbers(said)
+
+
+def unvalidated_shown(
+    shown: Shown, names: set[str], kinds: frozenset[str]
+) -> list[str]:
+    """Return each number of ``shown``'s own text that fails :func:`unvalidated_numbers`.
+
+    A number is judged with the words a person reads beside it, never in its own text alone.
+    It is read in its line, the words of the element it sits in, so the count of "640 images"
+    passes though it is drawn apart from its word. One drawn alone that its line does not pass
+    is read once more with its column's header after it, where it sits in a table, and then in
+    the accessible name of the control that holds it, where that name states the number: the
+    "1" on the Notifications button is its name's "1 new". Words beside a number pass it only
+    as its own would, so a name that does not hold the number passes nothing.
+    """
+    own = _numbers(shown.said)
+    left = [
+        n
+        for n in unvalidated_numbers(shown.line, names, kinds, shown.counted)
+        if n in own
+    ]
+    if left != [shown.said.strip()]:
+        return left
+    (alone,) = left
+    for beside in (
+        f"{alone} {shown.header}" if shown.header else "",
+        shown.control,
+    ):
+        if alone in _numbers(beside) and alone not in unvalidated_numbers(
+            beside, names, kinds, False
+        ):
+            return []
+    return left
 
 
 async def meet_numbers(seat: Seat, design: Design) -> None:
-    """Hold every number the build's views show here to :func:`unvalidated_numbers`.
+    """Hold every number the build's views show here to :func:`unvalidated_shown`.
 
     build-map.yaml's check of the goal: "the walk reads every number a page shows and fails on
     one that carries neither a validation nor the words that it has none".
     """
     texts, names = await shown_and_named(seat, design)
     wrong = dict.fromkeys(
-        f"{n} in {' '.join(x.split())[:80]!r} on {view}"
-        for x, view, counted in texts
-        for n in unvalidated_numbers(x, names, design.kinds, counted)
+        f"{n} in {' '.join(x.line.split())[:80]!r} on {x.view}"
+        for x in texts
+        for n in unvalidated_shown(x, names, design.kinds)
     )
     await seat.note("goal", "every number", "; ".join(wrong) or None)
 
