@@ -8,6 +8,7 @@ reports a red patch in the pixels it is handed.
 
 from __future__ import annotations
 
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -166,6 +167,7 @@ def test_region_crop_carries_no_exif_orientation_tag(
 def test_region_scoped_proposal_lands_at_the_full_frame_coordinates(
     exif_rotated_source: Path,
     tmp_path: Path,
+    own_temp: Path,
 ) -> None:
     """A region-scoped proposal lands at the full-frame coordinates.
 
@@ -200,21 +202,26 @@ def test_region_scoped_proposal_lands_at_the_full_frame_coordinates(
     assert candidate.bbox == tuple(float(v) for v in PATCH_BOX)
 
     # No leftover temp crop file: cleanup runs even on the success path.
-    tmp_dir = Path(tempfile_gettempdir())
-    leftover = list(tmp_dir.glob("traitform-propose-crop-*"))
+    leftover = list(own_temp.glob("traitform-propose-crop-*"))
     assert leftover == [], f"temp region crop(s) not cleaned up: {leftover}"
 
 
-def tempfile_gettempdir() -> str:
-    import tempfile
-
-    return tempfile.gettempdir()
+@pytest.fixture
+def own_temp(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> Path:
+    """Return a folder of this test's own that ``tempfile`` writes in for the test's length."""
+    folder = tmp_path_factory.mktemp("temp")
+    # Every xdist worker shares the session's temp folder, another test's crops among them.
+    monkeypatch.setattr(tempfile, "tempdir", str(folder))
+    return folder
 
 
 def test_region_scoped_proposal_cleans_up_temp_crop_on_engine_failure(
     exif_rotated_source: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    own_temp: Path,
 ) -> None:
     """The temp region crop is deleted when the engine raises."""
     from traitform_mcp.pipelines import proposal
@@ -231,7 +238,6 @@ def test_region_scoped_proposal_cleans_up_temp_crop_on_engine_failure(
         proposal, "resolve_proposer", lambda _engine: BoomProposer()
     )
 
-    before = set(Path(tempfile_gettempdir()).glob("traitform-propose-crop-*"))
     with pytest.raises(RuntimeError, match="engine exploded"):
         propose_annotations(
             tmp_path,
@@ -242,8 +248,7 @@ def test_region_scoped_proposal_cleans_up_temp_crop_on_engine_failure(
             ),
             actor=None,
         )
-    after = set(Path(tempfile_gettempdir()).glob("traitform-propose-crop-*"))
-    assert after - before == set(), (
+    assert list(own_temp.glob("traitform-propose-crop-*")) == [], (
         "temp region crop leaked after the engine raised"
     )
 
