@@ -568,6 +568,7 @@ def test_gpu_pinning_skipped_when_device_explicit(
             return 2
 
     monkeypatch.setattr(torch, "cuda", _FakeCuda)
+    monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
 
     env = training_tools._child_env_for_launch(
         train_config(_config(REPO_ROOT, device="cuda:1"))
@@ -590,6 +591,7 @@ def test_gpu_pinning_noop_with_single_gpu(
             return 1
 
     monkeypatch.setattr(torch, "cuda", _FakeCuda)
+    monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
     env = training_tools._child_env_for_launch(
         train_config(_config(REPO_ROOT, device=None))
     )
@@ -721,51 +723,58 @@ def test_inspect_compute_resources_counts_a_running_run_directory(
 # ── HPO resource caps ─────────────────────────────────────────────────────────
 
 
-def test_default_trial_resources_derives_fractional_gpu_share(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_a_default_trial_request_shares_the_cluster_gpus_among_concurrent_trials() -> (
+    None
+):
     from traitform_mcp.pipelines.training import hpo
 
-    class _FakeCuda:
-        @staticmethod
-        def is_available() -> bool:
-            return True
-
-        @staticmethod
-        def device_count() -> int:
-            return 2
-
-    monkeypatch.setattr(torch, "cuda", _FakeCuda)
-
-    assert hpo._default_trial_resources(max_concurrent=1) == {
+    assert hpo._default_trial_resources(2.0, max_concurrent=1) == {
         "cpu": 1.0,
         "gpu": 1.0,
     }
-    assert hpo._default_trial_resources(max_concurrent=4) == {
+    assert hpo._default_trial_resources(2.0, max_concurrent=4) == {
         "cpu": 1.0,
         "gpu": 0.5,
     }
 
 
-def test_default_trial_resources_no_gpu(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_a_default_trial_request_asks_no_gpu_of_a_cluster_with_none() -> None:
     from traitform_mcp.pipelines.training import hpo
 
-    class _FakeCuda:
-        @staticmethod
-        def is_available() -> bool:
-            return False
-
-        @staticmethod
-        def device_count() -> int:
-            return 0
-
-    monkeypatch.setattr(torch, "cuda", _FakeCuda)
-    assert hpo._default_trial_resources(max_concurrent=1) == {
+    assert hpo._default_trial_resources(0.0, max_concurrent=1) == {
         "cpu": 1.0,
         "gpu": 0.0,
     }
+
+
+@pytest.mark.ray_cluster
+def test_a_sweep_stating_no_request_runs_on_a_cluster_with_no_gpu_while_torch_counts_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A sweep that states no request runs its trial on a cluster that holds no GPU.
+
+    The cluster starts with no GPU visible while torch counts one in this process, as torch
+    does on Windows once a process has used the GPU under a blank ``CUDA_VISIBLE_DEVICES``.
+    """
+    pytest.importorskip("ray")
+    from traitform_mcp.pipelines.training.hpo import tune_search
+
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
+    ran = tmp_path / "ran"
+
+    def obj(config: dict, report: Callable[[float], None]) -> None:
+        ran.touch()
+        report((config["x"] - 2.0) ** 2)
+
+    tune_search(
+        objective_fn=obj,
+        param_space={"x": {"type": "uniform", "low": -5.0, "high": 5.0}},
+        sweep_dir=tmp_path / "unstated",
+        **tune_arguments(),
+    )
+    assert ran.exists()
 
 
 @pytest.mark.ray_cluster

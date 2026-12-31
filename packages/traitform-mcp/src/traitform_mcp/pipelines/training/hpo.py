@@ -358,19 +358,15 @@ def build_scheduler(
     return cls(**settings)
 
 
-def _default_trial_resources(max_concurrent: int) -> dict[str, float]:
-    """Derive a per-trial Ray resource request from the host's GPU count and ``max_concurrent``.
+def _default_trial_resources(
+    cluster_gpus: float, max_concurrent: int
+) -> dict[str, float]:
+    """Derive a per-trial Ray resource request from a cluster's GPUs and ``max_concurrent``.
 
-    The request is one CPU and ``gpu=0.0`` with no CUDA device; otherwise ``device_count /
-    max_concurrent`` capped at 1.0.
+    The request is one CPU and ``cluster_gpus / max_concurrent`` GPUs capped at 1.0, which is
+    ``gpu=0.0`` on a cluster that holds none.
     """
-    try:
-        import torch
-
-        count = torch.cuda.device_count() if torch.cuda.is_available() else 0
-    except (ImportError, OSError, RuntimeError):
-        count = 0
-    gpu = 0.0 if count == 0 else min(1.0, count / max(max_concurrent, 1))
+    gpu = min(1.0, cluster_gpus / max(max_concurrent, 1))
     return {"cpu": 1.0, "gpu": gpu}
 
 
@@ -713,8 +709,8 @@ def tune_search(**keywords: Unpack[TuneSearchKeywords]) -> None:
         sweep_dir: the local directory Ray persists the sweep's trial results in, its parent
             Ray's ``storage_path`` and its name Ray's experiment name.
         resources_per_trial: Ray resource request per trial (``{"cpu": ..., "gpu": ...}``, GPU as a
-            fraction for sharing). ``None`` derives one from the host's real GPU count and
-            ``max_concurrent``. A cluster this sweep starts is sized to ``cpu`` times
+            fraction for sharing). ``None`` derives one from the GPUs of the cluster the sweep
+            runs on and ``max_concurrent``. A cluster this sweep starts is sized to ``cpu`` times
             ``max_concurrent`` CPUs (:func:`_ray_session`).
         split_draws: Above 1, ``param_space`` must already carry a ``SPLIT_DRAW_SEED_KEY`` grid
             axis (:func:`split_draw_search_space`; raises ``ValueError`` naming the axis when it is
@@ -745,9 +741,7 @@ def tune_search(**keywords: Unpack[TuneSearchKeywords]) -> None:
         split_draws,
         keywords["baseline_params"],
     )
-    resources = keywords["resources_per_trial"] or _default_trial_resources(
-        max_concurrent
-    )
+    stated = keywords["resources_per_trial"]
 
     searcher = build_search_alg(
         normalized_search_alg,
@@ -782,10 +776,9 @@ def tune_search(**keywords: Unpack[TuneSearchKeywords]) -> None:
             config, lambda value: tune.report({metric: float(value)})
         )
 
-    trainable = tune.with_resources(trainable, resources=resources)
     # A trainable with no CPU request gets one CPU from Ray, so the cluster is sized the same way.
     cluster_cpus = math.ceil(
-        float(resources.get("cpu", 1.0)) * max(max_concurrent, 1)
+        float((stated or {}).get("cpu", 1.0)) * max(max_concurrent, 1)
     )
 
     stopper, live_trials_callback = _build_sweep_stopper(sweep_dir)
@@ -811,8 +804,11 @@ def tune_search(**keywords: Unpack[TuneSearchKeywords]) -> None:
             )
     try:
         with _ray_session(ray, cluster_cpus):
+            resources = stated or _default_trial_resources(
+                ray.cluster_resources().get("GPU", 0.0), max_concurrent
+            )
             tuner = tune.Tuner(
-                trainable,
+                tune.with_resources(trainable, resources=resources),
                 param_space=space,
                 tune_config=tune.TuneConfig(
                     num_samples=keywords["num_samples"],

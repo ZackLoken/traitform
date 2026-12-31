@@ -1541,9 +1541,9 @@ def run_hyperparameter_search(
             naming each setting left unstated or not taken.
         baseline_params: Hyperparameter values to seed the search with, ``None`` for none.
         max_concurrent: Trials to run at once (default 1, safe for single-GPU training).
-        resources_per_trial: Ray resource request per trial, omit to derive one from the host's
-            real GPU count and ``max_concurrent`` (see ``hpo._default_trial_resources``); an
-            explicit value always wins.
+        resources_per_trial: Ray resource request per trial, omit to derive one from the GPUs of
+            the sweep's Ray cluster and ``max_concurrent`` (see ``hpo._default_trial_resources``);
+            an explicit value always wins.
         auto_tensorboard: Launch a TensorBoard over a completed sweep's directory, which the
             answer's ``tensorboard`` names once it serves.
         relaunched_from: The sweep this one replays, recorded in this sweep's input, ``None``
