@@ -40,7 +40,8 @@ PANES_BUTTON = '[data-command="Notifications"]'
 """What the walk presses to move inside a window, as the window's own page holds them."""
 
 FILE_NAMES = ".file-list button.row span.grow"
-"""What the walk reads the names of Files' rows by."""
+STEPS = "nav.steps .chip"
+"""What the walk reads the names Files shows by: each row's name, and each step of its folder."""
 
 
 @dataclass
@@ -149,13 +150,15 @@ class _Frame:
         raise AssertionError(f"the frame has no answer to {function}")
 
     def _listed(self, found: str) -> list[str]:
-        """Answer the names ``found`` finds: those of Files' rows."""
+        """Answer the names ``found`` finds: Files' rows or the steps of its folder."""
         if self.page != FILES:
             return []
         if found == FILE_NAMES:
             return sorted(
                 x.name for x in Path(self.home, self.folder).iterdir()
             )
+        if found == STEPS:
+            return [self.home.name, *Path(self.folder).parts]
         raise AssertionError(f"the frame holds nothing {found} finds")
 
 
@@ -845,6 +848,51 @@ def test_the_numbers_the_small_programs_views_draw_hold_as_the_pages_script_retu
 
     assert _said(seat.found) == {"every number": None}
     assert (frame.page, frame.pane) == (OVERVIEW, True)
+
+
+def test_the_folders_name_joins_the_names_the_controls_are_compared_without_and_no_others(
+    small: tuple[Path, dict[str, str]],
+) -> None:
+    folder, settings = small
+    home = serve_capture_app.served_workspace(folder)
+    design = _design({})
+
+    async def named() -> tuple[set[str], set[str]]:
+        seat = _seat(_Frame(home), "small", folder, settings)
+        compared = await cold_walkthrough.compared_names(seat, design)
+        own = (await cold_walkthrough.shown_and_named(seat, design))[1]
+        return compared, own
+
+    compared, own = asyncio.run(named())
+
+    assert home.name == "institution"
+    assert compared - own == {"institution"}
+    assert {"Orchard A", "Made-up Breeding Program", "institution.db"} <= own
+    assert cold_walkthrough.without_its_own("institution", compared) == (
+        "{name}"
+    )
+    assert (
+        cold_walkthrough.as_words_takes("The institution's folder", own)
+        == "The institution's folder"
+    )
+
+
+def test_the_first_run_which_opens_no_files_is_compared_without_its_own_names_alone(
+    tmp_path: Path,
+) -> None:
+    design = _design({})
+
+    async def named() -> tuple[set[str], set[str]]:
+        seat = _seat(_Frame(tmp_path), "first", tmp_path)
+        compared = await cold_walkthrough.compared_names(seat, design)
+        return compared, cold_walkthrough.own_names(seat)
+
+    compared, own = asyncio.run(named())
+
+    assert compared == own
+    assert cold_walkthrough.without_its_own("Name institution", compared) == (
+        "Name institution"
+    )
 
 
 def test_the_walk_reads_the_window_s_own_words_from_words_ts_and_refuses_a_key_it_lacks() -> (

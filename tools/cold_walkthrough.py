@@ -898,7 +898,7 @@ class Verdict:
 class Seat:
     """A window over one program at one width, and what the walk found in it.
 
-    ``names`` are the program's own names, which its views' controls are compared without.
+    ``names`` are those its views' controls are compared without (:func:`compared_names`).
     """
 
     window: Window
@@ -1575,10 +1575,10 @@ def view_wrong(controls: list[dict[str, Any]]) -> list[str]:
 async def look_at_views(seat: Seat, design: Design) -> None:
     """Open each of the build's views, take its picture, and count and press its controls.
 
-    The program's own names are read first (:func:`shown_and_named`), before any press, and
-    kept in :attr:`Seat.names`.
+    The names its controls are compared without are read first (:func:`compared_names`), before
+    any press, and kept in :attr:`Seat.names`.
     """
-    seat.names.update((await shown_and_named(seat, design))[1])
+    seat.names.update(await compared_names(seat, design))
     for view in views_of(design, seat.program):
         await seat.open(view)
         shot = await seat.window.shot(view)
@@ -2103,6 +2103,21 @@ async def shown_and_named(
             )
         )
     return texts, names
+
+
+async def compared_names(seat: Seat, design: Design) -> set[str]:
+    """Return the names this program's controls are compared without.
+
+    They are its own names (:func:`shown_and_named`) and, where the build has Files for this
+    program, the name of the institution's folder, which Files shows as the first step of its
+    folder. That name is given to no other check: it is a word of the window's own sentences
+    too, which words.py reads.
+    """
+    names = (await shown_and_named(seat, design))[1]
+    if FILES in views_of(design, seat.program):
+        await seat.open(FILES)
+        names.update(await seat.window.read(list, _TEXTS, "nav.steps .chip"))
+    return names
 
 
 @functools.cache
