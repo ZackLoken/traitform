@@ -159,6 +159,7 @@ archives are for reading.
 An existing editable checkout gains the `traitform` console script only on the next
 `pip install -e packages/traitform-web`.
 
+The image is not maintained or checked now.
 `python tools/build_image.py cpu` builds the image from the commit checked out, from the repository
 root in the activated environment, and `python tools/build_image.py cu132` the build for a computer
 with an NVIDIA GPU. The image holds no agent harness yet. The start folder,
