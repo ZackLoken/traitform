@@ -23,20 +23,24 @@ is named. In each window, in this order, the walk reads each row of program.yaml
 is to show on the build's pages and meets the lines of refusals.md :data:`LINES` holds, on the
 program as made, those it meets by a press last, moving between views inside the one window it
 entered as a person does (:meth:`Seat.open`); holds the views to program.yaml's ``not_offered``
-(:func:`meet_offers`); does the build's tasks by their commands,
-counting each action against its most; and last, on the program made afresh in a new window, on
-each of the build's views, counts the controls in sight and presses each one that can act, from
-the view as it opened, saying which led to another page, which did something else, which was
-already chosen and which did nothing.
+(:func:`meet_offers`); reads every number the views show and fails one shown with neither a
+validation nor the words that it has none (:func:`meet_numbers`); does the build's tasks by
+their commands, counting each action against its most; and last, on the program made afresh in
+a new window, on each of the build's views, counts the controls in sight and presses each one
+that can act, from the view as it opened, saying which led to another page, which did something
+else, which was already chosen and which did nothing.
 It deletes each program's folder once its server stops, writes ``walk.json`` under ``<out>``
-with every verdict and every view's controls, a picture of each view and of each failure under
-``<out>/shots``, prints a line for each verdict, and exits 1 when any fails.
+with every verdict, every view's controls and each program's own names, a picture of each view
+and of each failure under ``<out>/shots``, prints a line for each verdict, and exits 1 when any
+fails.
 
 ``mockup`` counts the same views of the mockup the window was drawn from, served by the caller
 at ``--address``, with the same count and the same presses, keeps each program and width under
 ``<out>/seats`` so that a count already kept is not made again, and prints for each view and
 width its counts beside the window's from ``--walked``, with each difference and the controls
-one of the two holds and the other does not.
+one of the two holds and the other does not. The two are made over different made-up programs,
+so a control's name is compared with its program's own names, its days and its counts written
+as a row of program.yaml writes them.
 
 ``reader`` serves ``<root>``, a harness root holding a program the console made there with the
 settings it printed in ``--settings`` (or nothing, a first run), through
@@ -64,6 +68,7 @@ import asyncio
 import contextlib
 import dataclasses
 import datetime
+import functools
 import hashlib
 import json
 import re
@@ -390,6 +395,15 @@ _SIGHT = """() => {
 """What the window shows, as much as tells one press from none: its page, its address, a hash
 of its words but a tip's, how much stands open and how much is on."""
 
+_PAGE_HERE = "() => new URLSearchParams(location.search).get('page') ?? ''"
+"""The id of the page the window's address names, empty where it names none."""
+
+_INSIDE_FILES = (
+    "() => { const q = new URLSearchParams(location.search);"
+    " return (q.get('folder') ?? '.') !== '.' || q.has('file'); }"
+)
+"""Whether the address holds a folder inside the institution's own, or a file."""
+
 QUIET_MS = 900
 """How long a page's words stay the same before it counts as settled: provisional, twice the
 longest pause between two changes of its words, 438 ms, measured on Overview and Files of the
@@ -634,6 +648,7 @@ class Design:
     not_offered: dict[int, tuple[frozenset[str], str]]
     seen: dict[str, frozenset[str]]
     links: tuple[tuple[str, str, str], ...]
+    kinds: frozenset[str]
 
 
 def _section(text: str, build: str) -> str:
@@ -699,7 +714,8 @@ def read_design(folder: Path, build: str) -> Design:
     itself; each command of the design sheet's table of commands with its "Shows for";
     program.yaml's ``not_offered``, each task's programs and what they are without; the pages
     program.yaml shows each part on; and each link of questions/parts.yaml, a part, the part it
-    rests on and what happens to it. Refuses a build
+    rests on and what happens to it; and the name of every part of questions/parts.yaml.
+    Refuses a build
     build-map.yaml places nothing in, and a task no table of the design sheet gives a most.
     """
     placed = yaml.safe_load(
@@ -806,6 +822,7 @@ def read_design(folder: Path, build: str) -> Design:
             for part in parts
             for link in part.get("rests_on", [])
         ),
+        frozenset(part["name"] for part in parts),
     )
 
 
@@ -879,7 +896,10 @@ class Verdict:
 
 @dataclass
 class Seat:
-    """A window over one program at one width, and what the walk found in it."""
+    """A window over one program at one width, and what the walk found in it.
+
+    ``names`` are those its views' controls are compared without (:func:`compared_names`).
+    """
 
     window: Window
     program: str
@@ -890,6 +910,7 @@ class Seat:
     settings: dict[str, str]
     found: list[Verdict] = field(default_factory=list)
     views: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
+    names: set[str] = field(default_factory=set)
 
     async def note(
         self,
@@ -950,9 +971,7 @@ class Seat:
                 await self.window.key("Escape")
             if await self.window.count(over):
                 raise WalkError(f"Escape leaves {over} open")
-        here = await self.window.read(
-            str, "() => new URLSearchParams(location.search).get('page') ?? ''"
-        )
+        here = await self.window.read(str, _PAGE_HERE)
         if here not in ("", OVERVIEW):
             overview_named = name_of(self.design, OVERVIEW)
             await self.window.press(
@@ -965,12 +984,7 @@ class Seat:
                 f'[role=menu] [role=menuitem]:has-text("{files_named}")'
             )
             await self.window.settle()
-            inside = await self.window.read(
-                bool,
-                "() => { const q = new URLSearchParams(location.search);"
-                " return (q.get('folder') ?? '.') !== '.' || q.has('file'); }",
-            )
-            if inside:
+            if await self.window.read(bool, _INSIDE_FILES):
                 await self.window.press("nav.steps .chip >> nth=0")
         await self.window.settle()
         shown = bool(await self.window.count("[data-pane=notifications]"))
@@ -1046,15 +1060,15 @@ async def task_80(seat: Seat) -> int:
         raise WalkError(
             f"no orchard yet, and Add orchard cannot act: {why[0]}"
         )
-    heading = await seat.window.words("[data-page] h1")
+    said = await seat.window.words("[data-view-line] .view-words")
     await seat.window.press(f"{orchards} >> nth=-1")
     actions += 1
     years = "[data-ladder=time] .tick"
     if await seat.window.count(years):
         await seat.window.press(years)
         actions += 1
-    if await seat.window.words("[data-page] h1") == heading:
-        raise WalkError("the page's heading did not change with the view")
+    if await seat.window.words("[data-view-line] .view-words") == said:
+        raise WalkError("the view line did not change with the view")
     if "pick=" not in await seat.window.read(str, "() => location.search"):
         raise WalkError("the address does not hold what is in view")
     return actions
@@ -1468,18 +1482,20 @@ async def _back_to(
 ) -> bool:
     """Bring the window back to the view ``opened`` holds, as a person goes back.
 
-    An open menu or dialog is left by Escape, each page the press added to the browser's
-    history past ``steps``, its length before the press, by the browser's Back, a pane opened
-    or closed by its button, and else the control just pressed, the ``nth``
-    of command or name ``key``, is pressed again where it is a toggle. Only where the window
-    still shows something else is the view at ``address`` opened again, with what the browser
-    kept, ``kept``, put back; answers whether the window came back without that.
+    Each open menu or dialog is left by Escape, for as long as each Escape closes one, each page the
+    press added to the browser's history past ``steps``, its length before the press, by the
+    browser's Back, a pane opened or closed by its button, and else the control just pressed,
+    the ``nth`` of command or name ``key``, is pressed again where it is a toggle. Only where
+    the window still shows something else is the view at ``address`` opened again, with what the
+    browser kept, ``kept``, put back; answers whether the window came back without that.
     """
     if await window.read(dict, _SIGHT) == opened["sight"]:
         return True
-    for _ in range(2):
-        if await window.count("[role=menu], [role=dialog], [role=listbox]"):
-            await window.key("Escape")
+    over = "[role=menu], [role=dialog], [role=listbox]"
+    while shown := await window.count(over):
+        await window.key("Escape")
+        if await window.count(over) >= shown:
+            break
     added = await window.read(int, "() => history.length") - steps
     if added > 0 and await window.read(str, "() => location.href") != address:
         await window.read(
@@ -1557,7 +1573,12 @@ def view_wrong(controls: list[dict[str, Any]]) -> list[str]:
 
 
 async def look_at_views(seat: Seat, design: Design) -> None:
-    """Open each of the build's views, take its picture, and count and press its controls."""
+    """Open each of the build's views, take its picture, and count and press its controls.
+
+    The names its controls are compared without are read first (:func:`compared_names`), before
+    any press, and kept in :attr:`Seat.names`.
+    """
+    seat.names.update(await compared_names(seat, design))
     for view in views_of(design, seat.program):
         await seat.open(view)
         shot = await seat.window.shot(view)
@@ -1615,18 +1636,19 @@ _REASONS = """() => [...document.querySelectorAll('[data-why], [data-tip]')]
 
 
 async def r68(seat: Seat) -> str | None:
-    """Fail where a page says the platform lacks a thing, but the build's waiting commands.
+    """Fail where a page says the platform lacks a thing, in words other than "Not built yet".
 
     The owner's decision in build-map.yaml's ``decisions``, "A command that a later build makes
     stands disabled with the words "Not built yet" until that build, and R68 holds for every
-    other word on a page", exempts each command of :attr:`Design.waiting` from R68. Every other
-    word a view shows at rest, and every other reason and tip, is read against it.
+    other word on a page", exempts the window's own words for it, words.ts's ``notBuilt``,
+    wherever they stand. Every other word a view shows at rest, and every other reason and tip,
+    is read against R68 (:func:`says_it_lacks`).
     """
     wrong: set[str] = set()
     for view in views_of(seat.design, seat.program):
         words = await seat.window.words(await seat.open(view))
         reasons = await seat.window.read(list, _REASONS)
-        wrong.update(says_it_lacks(view, words, reasons, seat.design.waiting))
+        wrong.update(says_it_lacks(view, words, reasons))
     return (
         f"it says the platform lacks it: {'; '.join(sorted(wrong))}"
         if wrong
@@ -1635,20 +1657,23 @@ async def r68(seat: Seat) -> str | None:
 
 
 def says_it_lacks(
-    view: str,
-    words: str,
-    reasons: list[list[str]],
-    waiting: frozenset[str],
+    view: str, words: str, reasons: list[list[str]]
 ) -> list[str]:
     """Return what on ``view`` says the platform lacks a thing, against R68.
 
     ``words`` is what the view shows at rest and ``reasons`` each control's name with its reason
-    or tip. A reason of a command in ``waiting`` is the build's own "Not built yet" and passes.
+    or tip. The window's own "Not built yet", words.ts's ``notBuilt``, passes wherever it stands.
     """
-    return [f"{view}: {x.strip()}" for x in re.findall(LACKS, words, re.I)] + [
+    unbuilt = own_words("notBuilt").rstrip(".")
+    return [
+        f"{view}: {x.strip()}"
+        for x in re.findall(LACKS, words, re.I)
+        if x.strip() != unbuilt
+    ] + [
         f"{name}: {reason}"
         for name, reason in reasons
-        if name not in waiting and re.search(LACKS, reason, re.I)
+        if reason.rstrip(".") != unbuilt
+        if re.search(LACKS, reason, re.I)
     ]
 
 
@@ -1883,25 +1908,67 @@ _SHOWN = (
   const seen = """
     + _SEEN
     + """;
+  const row = (el) => [...el.childNodes].map((c) =>
+    c.nodeType === Node.TEXT_NODE ? c.textContent
+      : c.nodeType === Node.ELEMENT_NODE && !c.children.length && seen(c) ? c.textContent : ' '
+  ).join(' ').replace(/\\s+/g, ' ').trim();
+  const line = (said, at) => {
+    if (/[^\\d.,]/.test(said)) return said;
+    if (at.childNodes.length > 1) return row(at);
+    return at.matches('td, th') || !at.parentElement ? said : row(at.parentElement);
+  };
+  const header = (el) => {
+    const cell = el.closest('td');
+    const head = cell?.closest('table')?.rows[0]?.cells[cell.cellIndex];
+    return head?.tagName === 'TH' ? head.innerText.trim() : '';
+  };
+  const control = (el) =>
+    (el.closest('button, a, [role]')?.getAttribute('aria-label') ?? '').trim();
   const texts = [];
+  const count = '[data-ladder] .view-node .tick em';
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const said = n.textContent.trim();
-    if (said && n.parentElement && seen(n.parentElement)) texts.push(said);
+    const at = n.parentElement;
+    if (said && at && seen(at))
+      texts.push([said, at.matches(count), line(said, at), header(at), control(at)]);
   }
   const named = '[aria-label], [data-tip], [data-why], [placeholder], [title]';
   for (const el of document.querySelectorAll(named)) {
     if (!seen(el)) continue;
     for (const a of ['aria-label', 'data-tip', 'data-why', 'placeholder', 'title']) {
       const said = (el.getAttribute(a) ?? '').trim();
-      if (said) texts.push(said);
+      if (said) texts.push([said, false, said, '', '']);
     }
   }
   return texts;
 }"""
 )
-"""Every text the window shows a person: the words in sight, and each name, tip and reason a
-control in sight carries."""
+"""Every text the window shows a person, the words in sight and each name, tip and reason a
+control in sight carries. Each comes with whether it is a count of a ladder of the panel, and
+with the words a person reads beside it. The first of those is its line: the text itself, or for
+a number drawn alone the words of the element it sits in, which are that element's own texts
+and its childless elements in sight, where the number's own element holds nothing else and is no
+cell of a table. Then the header of its column, where it sits in a table's cell, and the
+accessible name of the control that holds it, each empty where there is none."""
+
+
+@dataclass(frozen=True)
+class Shown:
+    """One text a view shows a person, as :data:`_SHOWN` reads it, and the view it is on.
+
+    ``counted`` says it is a count of a ladder of the panel. ``line`` is the text itself or, for
+    a number drawn alone, the words of the element it sits in. ``header`` is its column's header
+    and ``control`` the accessible name of the control that holds it, each empty where there is
+    none.
+    """
+
+    said: str
+    view: str
+    counted: bool
+    line: str
+    header: str
+    control: str
 
 
 def own_names(seat: Seat) -> set[str]:
@@ -1964,25 +2031,26 @@ def as_words_takes(text: str, names: set[str]) -> str:
     return text
 
 
+def without_its_own(name: str, names: set[str]) -> str:
+    """Return a control's ``name`` with what is its program's own written as a row's braces.
+
+    Each of ``names``, the program's own names, is written ``{name}``
+    (:func:`as_words_takes`), then each day as words.ts writes one ``{date}`` and each count
+    ``{n}``, so that what is left is the window's own words.
+    """
+    said = re.sub(date_pattern(), "{date}", as_words_takes(name, names))
+    return re.sub(rf"(?<!\w){_FILLS['{n}']}(?!\w)", "{n}", said)
+
+
 async def held_to_names(seat: Seat, design: Design) -> list[str]:
     """Return what questions/words.py says of every text the build's views show here.
 
-    Each view of the build this program has is opened, and each text it shows (:data:`_SHOWN`)
-    is given to words.py with the program's own names written ``{name}``: :func:`own_names`, and
-    each file's and folder's name Files lists. words.py holds it to questions/names.yaml.
+    Each text :func:`shown_and_named` reads is given to words.py with the program's own names
+    written ``{name}``. words.py holds it to questions/names.yaml.
     Returns each line words.py prints of a text or a word, with its reading of the text.
     """
-    names = own_names(seat)
-    texts: list[tuple[str, str]] = []
-    for view in views_of(design, seat.program):
-        await seat.open(view)
-        texts += [(x, view) for x in await seat.window.read(list, _SHOWN)]
-        names.update(
-            await seat.window.read(
-                list, _TEXTS, ".file-list button.row span.grow"
-            )
-        )
-    shown = [[as_words_takes(x, names), view] for x, view in texts]
+    texts, names = await shown_and_named(seat, design)
+    shown = [[as_words_takes(x.said, names), x.view] for x in texts]
     questions = design.folder / "questions"
     with tempfile.TemporaryDirectory() as scratch:
         held = Path(scratch) / "shown.json"
@@ -2008,6 +2076,168 @@ async def held_to_names(seat: Seat, design: Design) -> list[str]:
         for x in said.stdout.splitlines()
         if re.match(r"(old name|meaning|refused|no list) ", x)
     ]
+
+
+async def shown_and_named(
+    seat: Seat, design: Design
+) -> tuple[list[Shown], set[str]]:
+    """Return every text the build's views show here, each with its view, and the own names.
+
+    Each view of the build this program has is opened and each text it shows read, with the
+    words beside it (:data:`_SHOWN`). The names are :func:`own_names` and each file's and
+    folder's name Files lists.
+    """
+    names = own_names(seat)
+    texts: list[Shown] = []
+    for view in views_of(design, seat.program):
+        await seat.open(view)
+        texts += [
+            Shown(said, view, counted, line, header, control)
+            for said, counted, line, header, control in await seat.window.read(
+                list, _SHOWN
+            )
+        ]
+        names.update(
+            await seat.window.read(
+                list, _TEXTS, ".file-list button.row span.grow"
+            )
+        )
+    return texts, names
+
+
+async def compared_names(seat: Seat, design: Design) -> set[str]:
+    """Return the names this program's controls are compared without.
+
+    They are its own names (:func:`shown_and_named`) and, where the build has Files for this
+    program, the name of the institution's folder, which Files shows as the first step of its
+    folder. That name is given to no other check: it is a word of the window's own sentences
+    too, which words.py reads.
+    """
+    names = (await shown_and_named(seat, design))[1]
+    if FILES in views_of(design, seat.program):
+        await seat.open(FILES)
+        names.update(await seat.window.read(list, _TEXTS, "nav.steps .chip"))
+    return names
+
+
+@functools.cache
+def _new_word() -> str:
+    """Return the word words.ts's Notification/one writes after its count, its "new"."""
+    found = re.search(
+        r'"Notification/one": \{ says: "\{n\} ([^"]+)" \}',
+        WORDS_TS.read_text(encoding="utf-8"),
+    )
+    if found is None:
+        raise WalkError('words.ts holds no Notification/one saying "{n} ..."')
+    return found.group(1)
+
+
+@functools.cache
+def _size_units() -> tuple[str, ...]:
+    """Return each unit words.ts's ``size`` writes a file's size in, and its word for one byte."""
+    found = re.search(
+        r"export function size\(.*?const units = \[([^\]]*)\];"
+        r'.*?several\(bytes, "([^"]+)"\)',
+        WORDS_TS.read_text(encoding="utf-8"),
+        re.S,
+    )
+    if found is None:
+        raise WalkError(
+            "words.ts's size holds no units and no word for a byte"
+        )
+    return (*json.loads(f"[{found.group(1)}]"), found.group(2))
+
+
+_NUMBER = r"(?<![\w.,-])\d[\d,]*(?:\.\d+)?(?![\w-])"
+"""A number a text shows, with its thousands and its decimals: digits that stand neither inside
+a word nor inside a name written with a hyphen."""
+
+
+def _numbers(text: str) -> list[str]:
+    """Return each number ``text`` shows, as written."""
+    return [x.rstrip(",") for x in re.findall(_NUMBER, text)]
+
+
+def unvalidated_numbers(
+    text: str, names: set[str], kinds: frozenset[str], counted: bool
+) -> list[str]:
+    """Return each number ``text`` shows that carries neither a validation nor its lack.
+
+    A number that measures something in an image or on a plant, a count of nuts or a height,
+    fails unless ``text`` says "validated", which a validation shown with it and the words that
+    it has none both do.
+
+    Passing with no validation are a day as words.ts writes one, a year, the digits inside each
+    of ``names`` or inside a word, and a count or a size of the institution's own records and
+    files. Those are a ladder's count, ``counted``; a number followed by the name of one of
+    ``kinds``, the parts of questions/parts.yaml, one or several, which covers images, plants,
+    problems and files; one followed by words.ts's word for a folder, or by the word its
+    Notification/one counts new ones with; and one followed by a unit words.ts's ``size`` writes
+    a file's size in.
+    """
+    if counted:
+        return []
+    if re.search(r"\bvalidated\b", text, re.I):
+        return []
+    said = re.sub(date_pattern(), " ", as_words_takes(text, names))
+    nouns = "|".join(
+        [
+            named(kind).pattern.removeprefix(r"\b")
+            for kind in (*kinds, own_words("folder"))
+        ]
+        + [rf"{re.escape(x)}\b" for x in (_new_word(), *_size_units())]
+    )
+    said = re.sub(rf"{_NUMBER}\s+(?:{nouns})", " ", said, flags=re.I)
+    said = re.sub(r"(?<![\w.,-])(?:19|20)\d\d(?![\w-]|[.,]\d)", " ", said)
+    return _numbers(said)
+
+
+def unvalidated_shown(
+    shown: Shown, names: set[str], kinds: frozenset[str]
+) -> list[str]:
+    """Return each number of ``shown``'s own text that fails :func:`unvalidated_numbers`.
+
+    A number is judged with the words a person reads beside it, never in its own text alone.
+    It is read in its line, the words of the element it sits in, so the count of "640 images"
+    passes though it is drawn apart from its word. One drawn alone that its line does not pass
+    is read once more with its column's header after it, where it sits in a table, and then in
+    the accessible name of the control that holds it, where that name states the number: the
+    "1" on the Notifications button is its name's "1 new". Words beside a number pass it only
+    as its own would, so a name that does not hold the number passes nothing.
+    """
+    own = _numbers(shown.said)
+    left = [
+        n
+        for n in unvalidated_numbers(shown.line, names, kinds, shown.counted)
+        if n in own
+    ]
+    if left != [shown.said.strip()]:
+        return left
+    (alone,) = left
+    for beside in (
+        f"{alone} {shown.header}" if shown.header else "",
+        shown.control,
+    ):
+        if alone in _numbers(beside) and alone not in unvalidated_numbers(
+            beside, names, kinds, False
+        ):
+            return []
+    return left
+
+
+async def meet_numbers(seat: Seat, design: Design) -> None:
+    """Hold every number the build's views show here to :func:`unvalidated_shown`.
+
+    build-map.yaml's check of the goal: "the walk reads every number a page shows and fails on
+    one that carries neither a validation nor the words that it has none".
+    """
+    texts, names = await shown_and_named(seat, design)
+    wrong = dict.fromkeys(
+        f"{n} in {' '.join(x.line.split())[:80]!r} on {x.view}"
+        for x in texts
+        for n in unvalidated_shown(x, names, design.kinds)
+    )
+    await seat.note("goal", "every number", "; ".join(wrong) or None)
 
 
 def _first_of(lines: list[str]) -> str | None:
@@ -2587,8 +2817,8 @@ async def _seated(
 ) -> AsyncIterator[Seat]:
     """Make ``program``, serve it on ``port``, and enter it in a new window ``width`` wide.
 
-    The seat adds what it finds to ``kept``'s verdicts and views where one is given. The
-    program's folder is deleted once its server stops.
+    The seat adds what it finds to ``kept``'s verdicts, views and names where one is given.
+    The program's folder is deleted once its server stops.
     """
     folder = out / "programs" / f"{program}-{width}"
     shots = out / "shots"
@@ -2613,6 +2843,7 @@ async def _seated(
             )
             if kept is not None:
                 seat.found, seat.views = kept.found, kept.views
+                seat.names = kept.names
             await enter(window, served.way_in(WAY_IN_S))
             yield seat
     finally:
@@ -2633,6 +2864,7 @@ async def walk_seat(
             await meet_rows(seat, design, pressing)
             await meet_lines(seat, pressing)
         await meet_offers(seat, design)
+        await meet_numbers(seat, design)
         if program != FIRST:
             await do_tasks(seat, design)
     async with _seated(design, program, width, port, out, seat) as fresh:
@@ -2656,10 +2888,11 @@ def walk_build(
 
     Each window is served on its own port, counting up from ``port``, and kept as a file under
     ``out/seats``; a window already kept there is not walked again. Then writes ``walk.json``
-    under ``out`` over every window kept, prints each verdict, and returns 1 when any fails,
-    else 0. The lines met over every window are met once every program is kept at every
-    width, and otherwise are said not to be reached. Refuses a host the server cannot be
-    stopped on, and a kept window of another build.
+    under ``out`` over every window kept, with each window's own names by its program and
+    width, prints each verdict, and returns 1 when any fails, else 0. The lines met over every
+    window are met once every program is kept at every width, and otherwise are said not to be
+    reached. Refuses a host the server cannot be stopped on, and a kept window of another
+    build.
     """
     serve_capture_app.refuse_unstoppable_host()
     for program in chosen:
@@ -2676,6 +2909,7 @@ def walk_build(
                         "build": design.build,
                         "found": [dataclasses.asdict(x) for x in seat.found],
                         "views": seat.views,
+                        "names": sorted(seat.names),
                     },
                     indent=2,
                 ),
@@ -2683,6 +2917,7 @@ def walk_build(
             )
     found: list[Verdict] = []
     views: dict[str, list[dict[str, Any]]] = {}
+    names: dict[str, list[str]] = {}
     walked = set()
     for kept in sorted((out / "seats").glob("*.json")):
         seat_record = json.loads(kept.read_text(encoding="utf-8"))
@@ -2691,6 +2926,7 @@ def walk_build(
         walked_program, walked_width = kept.stem.rsplit("-", 1)
         walked.add((walked_program, int(walked_width)))
         found += [Verdict(**x) for x in seat_record["found"]]
+        names[f"{walked_program}/{walked_width}"] = seat_record["names"]
         for view, controls in seat_record["views"].items():
             views[f"{walked_program}/{walked_width}/{view}"] = controls
     every = {(p, w) for p in PROGRAMS for w in WIDTHS}
@@ -2714,6 +2950,7 @@ def walk_build(
         "pages": design.pages,
         "found": [dataclasses.asdict(x) for x in found],
         "views": views,
+        "names": names,
     }
     (out / "walk.json").write_text(
         json.dumps(record, indent=2), encoding="utf-8"
@@ -2735,23 +2972,47 @@ def mockup_address(address: str, program: str, view: str) -> str:
     return f"{address}?theme=dark&program={program}&page={page}{panes}"
 
 
+_MOCKUP_NAMES = """() => {
+  const names = new Set();
+  const read = new Set();
+  const walk = (x) => {
+    if (!x || typeof x !== 'object' || read.has(x)) return;
+    read.add(x);
+    for (const [k, v] of Object.entries(x)) {
+      if (k === 'name' && typeof v === 'string' && v.trim()) names.add(v.trim());
+      else walk(v);
+    }
+  };
+  walk(window.mockup.app.getState().program);
+  return [...names].sort();
+}"""
+"""Each ``name`` of the program the mockup holds in memory, which its ``src/main.tsx`` gives a
+walk as ``window.mockup``."""
+
+
 async def _count_mockup(
     address: str, program: str, width: int, views: tuple[str, ...], shots: Path
-) -> dict[str, list[dict[str, Any]]]:
-    """Count and press each of ``views`` of the mockup over ``program`` at ``width``."""
+) -> dict[str, Any]:
+    """Count and press each of ``views`` of the mockup over ``program`` at ``width``.
+
+    Returns the controls of each view under ``views`` and the program's own names
+    (:data:`_MOCKUP_NAMES`) under ``names``.
+    """
     async with (
         stdio_client(_browser(shots, width)) as (reading, writing),
         ClientSession(reading, writing) as session,
     ):
         await session.initialize()
         window = Window(session, f"mockup-{program}-{width}")
+        await window.go(mockup_address(address, program, views[0]))
+        names = await window.read(list, _MOCKUP_NAMES)
         views_counted = {}
         for view in views:
             at = mockup_address(address, program, view)
             await window.go(at)
             await window.shot(view)
             views_counted[view] = await press_all(window, at)
-        return views_counted
+        return {"names": names, "views": views_counted}
 
 
 def count_mockup(
@@ -2763,16 +3024,19 @@ def count_mockup(
 ) -> int:
     """Count the mockup's views as the walk in ``walked`` counted the window's; compare them.
 
-    Each program and width is kept under ``out/seats`` and not counted again. Writes
-    ``mockup.json`` under ``out``, prints each view's counts in both, each difference by view
-    and width and the names of the controls only one of them holds, and returns 0: a difference
-    is reported, never a failure.
+    Each program and width is kept under ``out/seats``, its views' controls with its program's
+    own names, and not counted again. Writes ``mockup.json`` under ``out``, prints each view's
+    counts in both, each difference by view and width and the names of the controls only one of
+    them holds, and returns 0: a difference is reported, never a failure. A control's name is
+    compared as :func:`without_its_own` writes it, each side's by its own program's names, so
+    two controls that differ by what the two programs hold are one control.
     """
     record = json.loads(walked.read_text(encoding="utf-8"))
     shots = out / "shots"
     shots.mkdir(parents=True, exist_ok=True)
     pages = tuple(record["pages"])
     mockup: dict[str, list[dict[str, Any]]] = {}
+    own: dict[str, set[str]] = {}
     for program in chosen:
         views = (OVERVIEW,) if program == FIRST else pages
         for width in widths:
@@ -2783,9 +3047,9 @@ def count_mockup(
                 )
                 kept.parent.mkdir(parents=True, exist_ok=True)
                 kept.write_text(json.dumps(counts, indent=2), encoding="utf-8")
-            for view, controls in json.loads(
-                kept.read_text(encoding="utf-8")
-            ).items():
+            seat_record = json.loads(kept.read_text(encoding="utf-8"))
+            own[f"{program}/{width}"] = set(seat_record["names"])
+            for view, controls in seat_record["views"].items():
                 mockup[f"{program}/{width}/{view}"] = controls
     (out / "mockup.json").write_text(
         json.dumps(mockup, indent=2), encoding="utf-8"
@@ -2793,6 +3057,8 @@ def count_mockup(
     print(f"{'view':<34}{'window':>16}{'mockup':>16}  data-to")
     for key, controls in mockup.items():
         window = record["views"].get(key, [])
+        seat = "/".join(key.split("/")[:2])
+        ours, others = set(record["names"].get(seat, [])), own[seat]
         theirs = counted(controls)
         mine = counted(window)
         to = sum(bool(c["to"]) for c in controls)
@@ -2806,8 +3072,8 @@ def count_mockup(
                     f"  differs: {mine[kind]} {kind} in the window, "
                     f"{theirs[kind]} in the mockup"
                 )
-        names = Counter(c["name"] for c in window)
-        names.subtract(c["name"] for c in controls)
+        names = Counter(without_its_own(c["name"], ours) for c in window)
+        names.subtract(without_its_own(c["name"], others) for c in controls)
         for side, sign in (("the window", 1), ("the mockup", -1)):
             only = sorted(n for n, k in names.items() if k * sign > 0)
             if only:

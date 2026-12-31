@@ -55,9 +55,14 @@ _ORIGIN_REFUSAL_HTTP = (
 )
 
 NOT_STARTED_HERE = (
-    "Open Traitform from its start script. This window was not started by it."
+    "This tab wasn't opened from Traitform's start link. "
+    "Use the link it printed when it started."
 )
 """What a connection holding no key is answered, and a way in that is not taken."""
+
+ANSWERS_AT = "Traitform only works at {address}. Use that address instead."
+"""What a connection naming a Host the backend does not answer to is answered, ``{address}``
+the one it does answer at (:func:`answers_at`)."""
 
 PAGE_PATH = "/"
 """The route the built page is served at."""
@@ -260,6 +265,19 @@ def host_allowed(scope: Mapping[str, Any], published_port: int | None) -> bool:
     return is_loopback_host(authority[0]) and (
         port is None or authority[1] == port
     )
+
+
+def answers_at(scope: Mapping[str, Any], published_port: int | None) -> str:
+    """Return the address the backend answers a browser at, for this connection.
+
+    It is the loopback host at the port :func:`host_allowed` holds a Host to, and with no
+    port where that one holds a Host to none: an arrival that states no port, with none
+    published.
+    """
+    from traitform_mcp.web_client import LOOPBACK_HOST
+
+    port = _reached_port(scope, published_port)
+    return f"http://{LOOPBACK_HOST}" if port is None else own_origin(port)
 
 
 Origin = tuple[str, Authority]
@@ -595,7 +613,8 @@ class TrustBoundaryMiddleware:
 
     Applies to ``http`` and ``websocket`` scopes only; a ``lifespan`` scope carries no arrival. An
     arrival that is not :func:`local_arrival` is refused with the exposure message; a Host the
-    backend does not answer to (:func:`host_allowed`) is refused as an invalid host; and an Origin
+    backend does not answer to (:func:`host_allowed`) is answered 400 with :data:`ANSWERS_AT`,
+    naming the address it does answer at, a socket closed with 1008; and an Origin
     :func:`origin_allowed` does not admit is refused on every method and socket, a duplicated one
     the same way a duplicated Host is. A refused arrival is logged once per client and arrival
     address pair.
@@ -630,7 +649,8 @@ class TrustBoundaryMiddleware:
             await _refuse(scope, send, 403, EXPOSURE_REFUSAL)
             return
         if not host_allowed(scope, self.keys.published_port):
-            await _refuse(scope, send, 400, "invalid host header")
+            address = answers_at(scope, self.keys.published_port)
+            await _refuse(scope, send, 400, ANSWERS_AT.format(address=address))
             return
         if not self._origin_ok(scope):
             detail = (

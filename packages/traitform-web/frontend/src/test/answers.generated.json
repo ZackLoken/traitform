@@ -6223,7 +6223,7 @@
       "person": true,
       "status": 401,
       "body": {
-        "detail": "Open Traitform from its start script. This window was not started by it."
+        "detail": "This tab wasn't opened from Traitform's start link. Use the link it printed when it started."
       }
     },
     {
@@ -6233,7 +6233,7 @@
       "person": true,
       "status": 401,
       "body": {
-        "detail": "Open Traitform from its start script. This window was not started by it."
+        "detail": "This tab wasn't opened from Traitform's start link. Use the link it printed when it started."
       }
     }
   ]
