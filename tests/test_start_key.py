@@ -9,12 +9,14 @@ handed the agent it started.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import json
 import socket
 import subprocess
 from typing import TYPE_CHECKING, NoReturn
+from urllib.parse import urlsplit
 
 import httpx
 import pytest
@@ -48,9 +50,13 @@ if TYPE_CHECKING:
     from traitform_web.state import OpenProject
 
 SAYS = (
-    "Open Traitform from its start script. This window was not started by it."
+    "Open Traitform at the address it printed when it started. "
+    "This window was not opened from it."
 )
-"""What a client holding no key is told, in the design's words."""
+"""What a client holding no key is told."""
+
+ANSWERS_AT = "Traitform answers only at {address}. Open that address."
+"""What a client naming a Host the backend does not answer to is told."""
 
 OPEN = {("GET", "/"), ("GET", "/health"), ("POST", "/api/enter")}
 """The routes the design leaves open to a client with no key, beside the built page's files."""
@@ -85,6 +91,7 @@ def _refused_for_no_key(client: TestClient, method: str, path: str) -> bool:
     A request is, answered 401 with :data:`SAYS`; a socket is, closed with 1008 and those words
     before it opens.
     """
+    __tracebackhide__ = True
     if method != SOCKET:
         answer = client.request(method, path, json={})
         if answer.status_code != 401:
@@ -399,7 +406,63 @@ def test_a_host_whose_port_is_not_spelled_as_a_port_is_refused_and_nothing_fails
     named = f"127.0.0.1:{port}".encode("latin-1")
     respelled = inside.get("/health", headers={"host": named})
     assert respelled.status_code == 400
-    assert respelled.text == "invalid host header"
+    assert respelled.text == ANSWERS_AT.format(address="http://127.0.0.1:8765")
+
+
+@pytest.mark.usefixtures("client")
+def test_a_request_to_localhost_is_told_the_address_that_answers_and_that_address_answers() -> (
+    None
+):
+    """A Host the backend does not answer to reads the address it does, at the port it checks.
+
+    That is the port the request arrived on, and the published one where one is stated.
+    """
+    inside = TestClient(
+        app, base_url="http://127.0.0.1:8765", raise_server_exceptions=False
+    )
+
+    for published, host in (
+        (None, "localhost:8765"),
+        (9000, "localhost:9000"),
+    ):
+        keys.start(START_KEY, published_port=published, dev_origin=None)
+        refused = inside.get("/health", headers={"host": host})
+        address = f"http://127.0.0.1:{published or 8765}"
+
+        assert refused.status_code == 400
+        assert refused.text == ANSWERS_AT.format(address=address)
+        told = urlsplit(address).netloc
+        assert inside.get("/health", headers={"host": told}).status_code == 200
+
+
+@pytest.mark.usefixtures("client")
+def test_a_refused_host_on_an_arrival_with_no_port_is_told_the_address_without_one() -> (
+    None
+):
+    """A UNIX socket states no port, so any port of the loopback host is answered there."""
+    sent: list[dict] = []
+
+    async def send(message: dict) -> None:
+        sent.append(message)
+
+    async def receive() -> NoReturn:
+        raise AssertionError("a refused request is not read")
+
+    scope = {
+        "type": "http",
+        "scheme": "http",
+        "method": "GET",
+        "path": "/health",
+        "server": ["/run/traitform.sock", None],
+        "headers": [(b"host", b"localhost")],
+    }
+
+    asyncio.run(app(scope, receive, send))
+
+    assert sent[0]["status"] == 400
+    assert sent[1]["body"].decode() == ANSWERS_AT.format(
+        address="http://127.0.0.1"
+    )
 
 
 @pytest.mark.usefixtures("client")
