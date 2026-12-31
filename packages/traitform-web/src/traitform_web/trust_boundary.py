@@ -55,12 +55,12 @@ _ORIGIN_REFUSAL_HTTP = (
 )
 
 NOT_STARTED_HERE = (
-    "Open Traitform at the address it printed when it started. "
-    "This window was not opened from it."
+    "This tab wasn't opened from Traitform's start link. "
+    "Use the link it printed when it started."
 )
 """What a connection holding no key is answered, and a way in that is not taken."""
 
-ANSWERS_AT = "Traitform answers only at {address}. Open that address."
+ANSWERS_AT = "Traitform only works at {address}. Use that address instead."
 """What a connection naming a Host the backend does not answer to is answered, ``{address}``
 the one it does answer at (:func:`answers_at`)."""
 

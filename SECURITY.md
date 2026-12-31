@@ -131,7 +131,7 @@ down as a correlation any launcher could set. None of it authenticates a person:
 keyboard stays a name the request declared, the breeder's confirmation routes keep taking that name
 from the body, and nothing refuses on any of these values.
 
-The image is not maintained or checked now.
+The Docker image isn't being maintained right now.
 In the image, a connection from outside the container cannot arrive on its loopback, so a
 forwarder, `socat`, carries the published port from the container's own address to the same port on
 its loopback, where the backend listens, and every caller looks local to the backend. Three things

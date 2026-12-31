@@ -50,12 +50,12 @@ if TYPE_CHECKING:
     from traitform_web.state import OpenProject
 
 SAYS = (
-    "Open Traitform at the address it printed when it started. "
-    "This window was not opened from it."
+    "This tab wasn't opened from Traitform's start link. "
+    "Use the link it printed when it started."
 )
 """What a client holding no key is told."""
 
-ANSWERS_AT = "Traitform answers only at {address}. Open that address."
+ANSWERS_AT = "Traitform only works at {address}. Use that address instead."
 """What a client naming a Host the backend does not answer to is told."""
 
 OPEN = {("GET", "/"), ("GET", "/health"), ("POST", "/api/enter")}
