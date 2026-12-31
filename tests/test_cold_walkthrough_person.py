@@ -1,21 +1,155 @@
 """tools/cold_walkthrough.py's scripted person: how it reads a row, makes a program and rules.
 
-The walk's browser is not started here; each test reads a piece the walk is made of. The test of
-kept windows runs on Windows alone, where the walk can stop the servers it starts.
+The walk's browser is not started here; each test reads a piece the walk is made of, and its
+moves inside one window are made in a frame that answers as the browser server does
+(:class:`_Frame`). The test of kept windows runs on Windows alone, where the walk can stop the
+servers it starts.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import pytest
+from mcp.types import CallToolResult, TextContent
 from traitform_mcp.workspace import WORKSPACE_VARIABLE
 
 from tests._scratch_server_fixtures import ON_WINDOWS
-from tools import cold_walkthrough
-from tools.cold_walkthrough import Design, Row, Verdict
+from tools import cold_walkthrough, serve_capture_app
+from tools.cold_walkthrough import (
+    FILES,
+    OVERVIEW,
+    Design,
+    Row,
+    Seat,
+    Verdict,
+    Window,
+)
+
+OVERVIEW_IN_ROW = '.thin nav button:text-is("Overview")'
+INSTITUTION = '.top [aria-label="Institution"]'
+FILES_IN_MENU = '[role=menu] [role=menuitem]:has-text("Files")'
+FIRST_STEP = "nav.steps .chip >> nth=0"
+PANES_BUTTON = '[data-command="Notifications"]'
+"""What the walk presses to move inside a window, as the window's own page holds them."""
+
+
+@dataclass
+class _Frame:
+    """The window's frame with no browser, answering as the pinned browser server answers.
+
+    It holds the page in view, the folder and the file Files is at, and whether a menu, a
+    dialog and the Notifications pane stand open. ``home`` is the institution's folder, whose
+    folders and files Files lists, and ``stuck`` says Escape leaves the dialog open. ``did``
+    keeps each address, key and press the walk gave it, in order.
+    """
+
+    home: Path
+    page: str = OVERVIEW
+    folder: str = "."
+    file: str | None = None
+    menu: bool = False
+    dialog: bool = False
+    pane: bool = False
+    stuck: bool = False
+    did: list[str] = field(default_factory=list)
+
+    async def call_tool(
+        self, tool: str, args: dict[str, Any]
+    ) -> CallToolResult:
+        """Answer one call of the browser server's ``tool``, a press of nothing as its error."""
+        said: object = None
+        there = True
+        if tool == "browser_navigate":
+            self.did.append(f"go {args['url']}")
+        elif tool == "browser_press_key":
+            self.did.append(args["key"])
+            self.menu, self.dialog = False, self.dialog and self.stuck
+        elif tool == "browser_click":
+            pressed = args["target"].removesuffix(" >> visible=true >> nth=0")
+            self.did.append(pressed)
+            there = self._press(pressed)
+        else:
+            said = self._read(args["function"])
+        text = (
+            f"### Result\n{json.dumps(said)}\n### Ran Playwright code"
+            if there
+            else "### Error\nno element is there to press"
+        )
+        return CallToolResult(
+            content=[TextContent(type="text", text=text)], is_error=not there
+        )
+
+    def _press(self, pressed: str) -> bool:
+        """Do what a press of ``pressed`` does, and answer whether the frame holds it."""
+        rows = (
+            {
+                cold_walkthrough.file_row(x.name): x
+                for x in Path(self.home, self.folder).iterdir()
+            }
+            if self.page == FILES
+            else {}
+        )
+        if pressed == OVERVIEW_IN_ROW:
+            self.page = OVERVIEW
+        elif pressed == INSTITUTION:
+            self.menu = True
+        elif pressed == FILES_IN_MENU and self.menu:
+            self.page, self.menu = FILES, False
+        elif pressed == FIRST_STEP and self.page == FILES:
+            self.folder, self.file = ".", None
+        elif pressed == PANES_BUTTON:
+            self.pane = not self.pane
+        elif pressed in rows:
+            path = rows[pressed].relative_to(self.home).as_posix()
+            if rows[pressed].is_dir():
+                self.folder, self.file = path, None
+            else:
+                self.file = path
+        else:
+            return False
+        return True
+
+    def _read(self, function: str) -> object:
+        """Answer the walk's script ``function`` from what the frame holds."""
+        opened = {
+            "[role=menu]": self.menu,
+            "[role=dialog]": self.dialog,
+            "[data-pane=notifications]": self.pane,
+        }
+        answers = {
+            cold_walkthrough._BOXES: lambda found: (
+                [[0, 0, 1, 1]] if opened[found] else []
+            ),
+            cold_walkthrough._READY: lambda _: True,
+            cold_walkthrough._PAGE_HERE: lambda: self.page,
+            cold_walkthrough._INSIDE_FILES: lambda: (
+                self.folder != "." or self.file is not None
+            ),
+        }
+        for script, answer in answers.items():
+            head = f"() => ({script})("
+            if function.startswith(head):
+                return answer(*json.loads(f"[{function[len(head) : -1]}]"))
+        raise AssertionError(f"the frame has no answer to {function}")
+
+
+def _seat(frame: _Frame, program: str, folder: Path) -> Seat:
+    """Return the seat of ``program``, made in ``folder``, at a window over ``frame``."""
+    return Seat(
+        Window(frame, "framed"),
+        program,
+        1600,
+        "http://127.0.0.1:1/",
+        folder,
+        _design({}),
+        {},
+    )
 
 
 def _row(part: str, state: str, program: str, says: str) -> Row:
@@ -187,8 +321,18 @@ def test_a_row_the_made_program_cannot_show_fails_its_line_as_not_reached() -> (
     assert said["R81"] == "not reached: File/many"
 
 
-def _keep(out: Path, build: str, found: list[Verdict]) -> None:
-    """Keep one window's walk of ``build`` under ``out``, as the walk keeps it."""
+def _keep(
+    out: Path,
+    build: str,
+    found: list[Verdict],
+    more: tuple[str, ...] = (),
+    names: tuple[str, ...] = (),
+) -> None:
+    """Keep one window's walk of ``build`` under ``out``, as the walk keeps it.
+
+    Files holds its own link and a control named by each of ``more``, and the program's own
+    names are ``names``.
+    """
     kept = out / "seats" / "small-1600.json"
     kept.parent.mkdir(parents=True)
     kept.write_text(
@@ -198,13 +342,36 @@ def _keep(out: Path, build: str, found: list[Verdict]) -> None:
                 "found": [x.__dict__ for x in found],
                 "views": {
                     "home/files": [
-                        {"name": "Files", "did": "led to home/files"}
+                        {"name": "Files", "did": "led to home/files"},
+                        *({"name": x, "did": "acted"} for x in more),
                     ]
                 },
+                "names": list(names),
             }
         ),
         encoding="utf-8",
     )
+
+
+def _keep_mockup(
+    out: Path, more: tuple[str, ...], names: tuple[str, ...] = ()
+) -> list[dict[str, str]]:
+    """Keep one count of the mockup's Files under ``out``, and return its controls.
+
+    Files holds its own link and a control named by each of ``more``, and the mockup's
+    program's own names are ``names``.
+    """
+    controls = [
+        {"name": "Files", "did": "led to home/files", "to": ""},
+        *({"name": x, "did": "acted", "to": ""} for x in more),
+    ]
+    kept = out / "seats" / "small-1600.json"
+    kept.parent.mkdir(parents=True)
+    kept.write_text(
+        json.dumps({"names": list(names), "views": {"home/files": controls}}),
+        encoding="utf-8",
+    )
+    return controls
 
 
 @ON_WINDOWS
@@ -230,38 +397,27 @@ def test_a_kept_window_of_the_build_is_read_again_and_one_of_another_build_is_re
     assert by_name["R81"]["unreached"] == "14 windows are not walked yet"
 
 
+def _compared(walked: Path, counted: Path) -> int:
+    """Compare the mockup's count kept under ``counted`` with the walk kept under ``walked``."""
+    cold_walkthrough.walk_build(_design({}), walked, (), (), 18800)
+    return cold_walkthrough.count_mockup(
+        "http://127.0.0.1:1/",
+        walked / "walk.json",
+        counted,
+        ("small",),
+        (1600,),
+    )
+
+
 @ON_WINDOWS
 def test_a_kept_mockup_count_is_compared_with_the_walk_without_a_browser(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     walked, counted = tmp_path / "walked", tmp_path / "counted"
     _keep(walked, "B1", [_verdict("row", "small", "File/one")])
-    cold_walkthrough.walk_build(_design({}), walked, (), (), 18800)
-    kept = counted / "seats" / "small-1600.json"
-    kept.parent.mkdir(parents=True)
-    kept.write_text(
-        json.dumps(
-            {
-                "home/files": [
-                    {"name": "Files", "did": "led to home/files", "to": ""},
-                    {"name": "Import", "did": "acted", "to": "import"},
-                ]
-            }
-        ),
-        encoding="utf-8",
-    )
-    capsys.readouterr()
+    controls = _keep_mockup(counted, ("Import",))
 
-    assert (
-        cold_walkthrough.count_mockup(
-            "http://127.0.0.1:1/",
-            walked / "walk.json",
-            counted,
-            ("small",),
-            (1600,),
-        )
-        == 0
-    )
+    assert _compared(walked, counted) == 0
     printed = capsys.readouterr().out
 
     assert "differs: 1 controls in the window, 2 in the mockup" in printed
@@ -269,18 +425,66 @@ def test_a_kept_mockup_count_is_compared_with_the_walk_without_a_browser(
     assert "differs: 1 links" not in printed
     assert json.loads(
         (counted / "mockup.json").read_text(encoding="utf-8")
-    ) == {
-        "small/1600/home/files": json.loads(kept.read_text(encoding="utf-8"))[
-            "home/files"
-        ]
-    }
+    ) == {"small/1600/home/files": controls}
+
+
+@ON_WINDOWS
+def test_what_two_programs_name_date_and_count_is_no_difference_and_one_more_control_is(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    walked, counted = tmp_path / "walked", tmp_path / "counted"
+    _keep(
+        walked,
+        "B1",
+        [],
+        ("North Farm 1,204", "run-1 Edited 30 December 2026"),
+        ("North Farm", "run-1"),
+    )
+    _keep_mockup(
+        counted,
+        ("Hill Farm 87", "Low Farm 3", "trial-7 Edited 2 March 2025"),
+        ("Hill Farm", "Low Farm", "trial-7"),
+    )
+
+    assert _compared(walked, counted) == 0
+    printed = capsys.readouterr().out
+
+    assert "differs: 3 controls in the window, 4 in the mockup" in printed
+    assert "only in the mockup: {name} {n}\n" in printed
+    assert "only in the window" not in printed
+    assert "Farm" not in printed
+
+
+def test_a_controls_name_is_written_without_its_programs_names_days_and_counts() -> (
+    None
+):
+    names = {"North Farm", "run-1"}
+
+    def written(name: str) -> str:
+        return cold_walkthrough.without_its_own(name, names)
+
+    assert written("North Farm 1,204") == "{name} {n}"
+    assert written("Collapse North Farm") == "Collapse {name}"
+    assert written("run-1 Edited 30 December 2026 24 B") == (
+        "{name} Edited {date} {n} B"
+    )
+    assert written("2024") == "{n}"
+    assert written("Overview") == "Overview"
+    assert written("Northern Farm, B1") == "Northern Farm, B1"
+
+
+@pytest.fixture(scope="module")
+def large(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Return the folder the console made the large program in, once for these tests."""
+    folder = tmp_path_factory.mktemp("large")
+    cold_walkthrough.make_program("large", folder)
+    return folder
 
 
 def test_the_large_program_holds_many_files_two_of_one_name_and_one_not_shown_and_the_small_none(
-    tmp_path: Path,
+    large: Path, tmp_path: Path
 ) -> None:
-    large, small = tmp_path / "large", tmp_path / "small"
-    cold_walkthrough.make_program("large", large)
+    small = tmp_path / "small"
     cold_walkthrough.make_program("small", small)
 
     assert cold_walkthrough.file_place(large, "many") == ("runs/run-1", None)
@@ -299,6 +503,82 @@ def test_the_large_program_holds_many_files_two_of_one_name_and_one_not_shown_an
     ):
         with pytest.raises(cold_walkthrough.UnreachedError, match=why):
             cold_walkthrough.file_place(small, state)
+
+
+def test_the_walk_opens_the_folder_two_logs_share_a_name_in_and_the_file_no_window_shows(
+    large: Path,
+) -> None:
+    frame = _Frame(serve_capture_app.served_workspace(large))
+    seat = _seat(frame, "large", large)
+
+    async def led_to(state: str) -> tuple[str, str | None]:
+        row = _row("File", state, "large", "")
+        await seat.open(row.at)
+        await cold_walkthrough._lead_to(seat, row)
+        return frame.folder, frame.file
+
+    assert asyncio.run(led_to("same_name")) == ("runs/run-1", None)
+    assert {x.parent.name for x in frame.home.glob("runs/*/log.txt")} == {
+        "run-1",
+        "run-2",
+    }
+    assert asyncio.run(led_to("cannot be shown here")) == (
+        "runs/run-1",
+        "runs/run-1/model.pt",
+    )
+    assert frame.did[-4:] == [
+        FIRST_STEP,
+        cold_walkthrough.file_row("runs"),
+        cold_walkthrough.file_row("run-1"),
+        cold_walkthrough.file_row("model.pt"),
+    ]
+
+
+def test_a_named_program_moves_inside_its_window_by_the_row_the_menu_and_the_panes_button(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "runs").mkdir()
+    frame = _Frame(tmp_path, page=FILES, folder="runs")
+    seat = _seat(frame, "large", tmp_path)
+
+    scope = asyncio.run(seat.open("notifications"))
+
+    assert scope == "[data-pane=notifications]"
+    assert frame.did == [OVERVIEW_IN_ROW, PANES_BUTTON]
+    assert (frame.page, frame.pane) == (OVERVIEW, True)
+
+    frame.did.clear()
+    asyncio.run(seat.open(FILES))
+
+    assert frame.did == [INSTITUTION, FILES_IN_MENU, FIRST_STEP, PANES_BUTTON]
+    assert (frame.page, frame.folder, frame.pane) == (FILES, ".", False)
+
+
+def test_the_first_run_opens_overview_by_its_address_and_presses_nothing(
+    tmp_path: Path,
+) -> None:
+    frame = _Frame(tmp_path, dialog=True)
+
+    scope = asyncio.run(_seat(frame, "first", tmp_path).open(OVERVIEW))
+
+    assert frame.did == ["go http://127.0.0.1:1/"]
+    assert "[role=dialog]" in scope
+
+
+def test_an_open_menu_is_left_by_escape_and_a_dialog_escape_leaves_open_is_refused(
+    tmp_path: Path,
+) -> None:
+    menu = _Frame(tmp_path, menu=True)
+    stuck = _Frame(tmp_path, dialog=True, stuck=True)
+
+    asyncio.run(_seat(menu, "small", tmp_path).open(OVERVIEW))
+
+    assert menu.did == ["Escape"]
+    assert not menu.menu
+    with pytest.raises(
+        cold_walkthrough.WalkError, match=r"Escape leaves \[role=dialog\] open"
+    ):
+        asyncio.run(_seat(stuck, "small", tmp_path).open(OVERVIEW))
 
 
 def test_the_windows_not_built_yet_passes_wherever_it_stands_and_other_lacking_words_fail() -> (

@@ -29,14 +29,17 @@ each of the build's views, counts the controls in sight and presses each one tha
 the view as it opened, saying which led to another page, which did something else, which was
 already chosen and which did nothing.
 It deletes each program's folder once its server stops, writes ``walk.json`` under ``<out>``
-with every verdict and every view's controls, a picture of each view and of each failure under
-``<out>/shots``, prints a line for each verdict, and exits 1 when any fails.
+with every verdict, every view's controls and each program's own names, a picture of each view
+and of each failure under ``<out>/shots``, prints a line for each verdict, and exits 1 when any
+fails.
 
 ``mockup`` counts the same views of the mockup the window was drawn from, served by the caller
 at ``--address``, with the same count and the same presses, keeps each program and width under
 ``<out>/seats`` so that a count already kept is not made again, and prints for each view and
 width its counts beside the window's from ``--walked``, with each difference and the controls
-one of the two holds and the other does not.
+one of the two holds and the other does not. The two are made over different made-up programs,
+so a control's name is compared with its program's own names, its days and its counts written
+as a row of program.yaml writes them.
 
 ``reader`` serves ``<root>``, a harness root holding a program the console made there with the
 settings it printed in ``--settings`` (or nothing, a first run), through
@@ -390,6 +393,15 @@ _SIGHT = """() => {
 }"""
 """What the window shows, as much as tells one press from none: its page, its address, a hash
 of its words but a tip's, how much stands open and how much is on."""
+
+_PAGE_HERE = "() => new URLSearchParams(location.search).get('page') ?? ''"
+"""The id of the page the window's address names, empty where it names none."""
+
+_INSIDE_FILES = (
+    "() => { const q = new URLSearchParams(location.search);"
+    " return (q.get('folder') ?? '.') !== '.' || q.has('file'); }"
+)
+"""Whether the address holds a folder inside the institution's own, or a file."""
 
 QUIET_MS = 900
 """How long a page's words stay the same before it counts as settled: provisional, twice the
@@ -883,7 +895,10 @@ class Verdict:
 
 @dataclass
 class Seat:
-    """A window over one program at one width, and what the walk found in it."""
+    """A window over one program at one width, and what the walk found in it.
+
+    ``names`` are the program's own names, which its views' controls are compared without.
+    """
 
     window: Window
     program: str
@@ -894,6 +909,7 @@ class Seat:
     settings: dict[str, str]
     found: list[Verdict] = field(default_factory=list)
     views: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
+    names: set[str] = field(default_factory=set)
 
     async def note(
         self,
@@ -954,9 +970,7 @@ class Seat:
                 await self.window.key("Escape")
             if await self.window.count(over):
                 raise WalkError(f"Escape leaves {over} open")
-        here = await self.window.read(
-            str, "() => new URLSearchParams(location.search).get('page') ?? ''"
-        )
+        here = await self.window.read(str, _PAGE_HERE)
         if here not in ("", OVERVIEW):
             overview_named = name_of(self.design, OVERVIEW)
             await self.window.press(
@@ -969,12 +983,7 @@ class Seat:
                 f'[role=menu] [role=menuitem]:has-text("{files_named}")'
             )
             await self.window.settle()
-            inside = await self.window.read(
-                bool,
-                "() => { const q = new URLSearchParams(location.search);"
-                " return (q.get('folder') ?? '.') !== '.' || q.has('file'); }",
-            )
-            if inside:
+            if await self.window.read(bool, _INSIDE_FILES):
                 await self.window.press("nav.steps .chip >> nth=0")
         await self.window.settle()
         shown = bool(await self.window.count("[data-pane=notifications]"))
@@ -1563,7 +1572,12 @@ def view_wrong(controls: list[dict[str, Any]]) -> list[str]:
 
 
 async def look_at_views(seat: Seat, design: Design) -> None:
-    """Open each of the build's views, take its picture, and count and press its controls."""
+    """Open each of the build's views, take its picture, and count and press its controls.
+
+    The program's own names are read first (:func:`shown_and_named`), before any press, and
+    kept in :attr:`Seat.names`.
+    """
+    seat.names.update((await shown_and_named(seat, design))[1])
     for view in views_of(design, seat.program):
         await seat.open(view)
         shot = await seat.window.shot(view)
@@ -1974,6 +1988,17 @@ def as_words_takes(text: str, names: set[str]) -> str:
     for name in sorted(names, key=len, reverse=True):
         text = re.sub(rf"(?<![\w-]){re.escape(name)}(?![\w-])", "{name}", text)
     return text
+
+
+def without_its_own(name: str, names: set[str]) -> str:
+    """Return a control's ``name`` with what is its program's own written as a row's braces.
+
+    Each of ``names``, the program's own names, is written ``{name}``
+    (:func:`as_words_takes`), then each day as words.ts writes one ``{date}`` and each count
+    ``{n}``, so that what is left is the window's own words.
+    """
+    said = re.sub(date_pattern(), "{date}", as_words_takes(name, names))
+    return re.sub(rf"(?<!\w){_FILLS['{n}']}(?!\w)", "{n}", said)
 
 
 async def held_to_names(seat: Seat, design: Design) -> list[str]:
@@ -2666,8 +2691,8 @@ async def _seated(
 ) -> AsyncIterator[Seat]:
     """Make ``program``, serve it on ``port``, and enter it in a new window ``width`` wide.
 
-    The seat adds what it finds to ``kept``'s verdicts and views where one is given. The
-    program's folder is deleted once its server stops.
+    The seat adds what it finds to ``kept``'s verdicts, views and names where one is given.
+    The program's folder is deleted once its server stops.
     """
     folder = out / "programs" / f"{program}-{width}"
     shots = out / "shots"
@@ -2692,6 +2717,7 @@ async def _seated(
             )
             if kept is not None:
                 seat.found, seat.views = kept.found, kept.views
+                seat.names = kept.names
             await enter(window, served.way_in(WAY_IN_S))
             yield seat
     finally:
@@ -2736,10 +2762,11 @@ def walk_build(
 
     Each window is served on its own port, counting up from ``port``, and kept as a file under
     ``out/seats``; a window already kept there is not walked again. Then writes ``walk.json``
-    under ``out`` over every window kept, prints each verdict, and returns 1 when any fails,
-    else 0. The lines met over every window are met once every program is kept at every
-    width, and otherwise are said not to be reached. Refuses a host the server cannot be
-    stopped on, and a kept window of another build.
+    under ``out`` over every window kept, with each window's own names by its program and
+    width, prints each verdict, and returns 1 when any fails, else 0. The lines met over every
+    window are met once every program is kept at every width, and otherwise are said not to be
+    reached. Refuses a host the server cannot be stopped on, and a kept window of another
+    build.
     """
     serve_capture_app.refuse_unstoppable_host()
     for program in chosen:
@@ -2756,6 +2783,7 @@ def walk_build(
                         "build": design.build,
                         "found": [dataclasses.asdict(x) for x in seat.found],
                         "views": seat.views,
+                        "names": sorted(seat.names),
                     },
                     indent=2,
                 ),
@@ -2763,6 +2791,7 @@ def walk_build(
             )
     found: list[Verdict] = []
     views: dict[str, list[dict[str, Any]]] = {}
+    names: dict[str, list[str]] = {}
     walked = set()
     for kept in sorted((out / "seats").glob("*.json")):
         seat_record = json.loads(kept.read_text(encoding="utf-8"))
@@ -2771,6 +2800,7 @@ def walk_build(
         walked_program, walked_width = kept.stem.rsplit("-", 1)
         walked.add((walked_program, int(walked_width)))
         found += [Verdict(**x) for x in seat_record["found"]]
+        names[f"{walked_program}/{walked_width}"] = seat_record["names"]
         for view, controls in seat_record["views"].items():
             views[f"{walked_program}/{walked_width}/{view}"] = controls
     every = {(p, w) for p in PROGRAMS for w in WIDTHS}
@@ -2794,6 +2824,7 @@ def walk_build(
         "pages": design.pages,
         "found": [dataclasses.asdict(x) for x in found],
         "views": views,
+        "names": names,
     }
     (out / "walk.json").write_text(
         json.dumps(record, indent=2), encoding="utf-8"
@@ -2815,23 +2846,47 @@ def mockup_address(address: str, program: str, view: str) -> str:
     return f"{address}?theme=dark&program={program}&page={page}{panes}"
 
 
+_MOCKUP_NAMES = """() => {
+  const names = new Set();
+  const read = new Set();
+  const walk = (x) => {
+    if (!x || typeof x !== 'object' || read.has(x)) return;
+    read.add(x);
+    for (const [k, v] of Object.entries(x)) {
+      if (k === 'name' && typeof v === 'string' && v.trim()) names.add(v.trim());
+      else walk(v);
+    }
+  };
+  walk(window.mockup.app.getState().program);
+  return [...names].sort();
+}"""
+"""Each ``name`` of the program the mockup holds in memory, which its ``src/main.tsx`` gives a
+walk as ``window.mockup``."""
+
+
 async def _count_mockup(
     address: str, program: str, width: int, views: tuple[str, ...], shots: Path
-) -> dict[str, list[dict[str, Any]]]:
-    """Count and press each of ``views`` of the mockup over ``program`` at ``width``."""
+) -> dict[str, Any]:
+    """Count and press each of ``views`` of the mockup over ``program`` at ``width``.
+
+    Returns the controls of each view under ``views`` and the program's own names
+    (:data:`_MOCKUP_NAMES`) under ``names``.
+    """
     async with (
         stdio_client(_browser(shots, width)) as (reading, writing),
         ClientSession(reading, writing) as session,
     ):
         await session.initialize()
         window = Window(session, f"mockup-{program}-{width}")
+        await window.go(mockup_address(address, program, views[0]))
+        names = await window.read(list, _MOCKUP_NAMES)
         views_counted = {}
         for view in views:
             at = mockup_address(address, program, view)
             await window.go(at)
             await window.shot(view)
             views_counted[view] = await press_all(window, at)
-        return views_counted
+        return {"names": names, "views": views_counted}
 
 
 def count_mockup(
@@ -2843,16 +2898,19 @@ def count_mockup(
 ) -> int:
     """Count the mockup's views as the walk in ``walked`` counted the window's; compare them.
 
-    Each program and width is kept under ``out/seats`` and not counted again. Writes
-    ``mockup.json`` under ``out``, prints each view's counts in both, each difference by view
-    and width and the names of the controls only one of them holds, and returns 0: a difference
-    is reported, never a failure.
+    Each program and width is kept under ``out/seats``, its views' controls with its program's
+    own names, and not counted again. Writes ``mockup.json`` under ``out``, prints each view's
+    counts in both, each difference by view and width and the names of the controls only one of
+    them holds, and returns 0: a difference is reported, never a failure. A control's name is
+    compared as :func:`without_its_own` writes it, each side's by its own program's names, so
+    two controls that differ by what the two programs hold are one control.
     """
     record = json.loads(walked.read_text(encoding="utf-8"))
     shots = out / "shots"
     shots.mkdir(parents=True, exist_ok=True)
     pages = tuple(record["pages"])
     mockup: dict[str, list[dict[str, Any]]] = {}
+    own: dict[str, set[str]] = {}
     for program in chosen:
         views = (OVERVIEW,) if program == FIRST else pages
         for width in widths:
@@ -2863,9 +2921,9 @@ def count_mockup(
                 )
                 kept.parent.mkdir(parents=True, exist_ok=True)
                 kept.write_text(json.dumps(counts, indent=2), encoding="utf-8")
-            for view, controls in json.loads(
-                kept.read_text(encoding="utf-8")
-            ).items():
+            seat_record = json.loads(kept.read_text(encoding="utf-8"))
+            own[f"{program}/{width}"] = set(seat_record["names"])
+            for view, controls in seat_record["views"].items():
                 mockup[f"{program}/{width}/{view}"] = controls
     (out / "mockup.json").write_text(
         json.dumps(mockup, indent=2), encoding="utf-8"
@@ -2873,6 +2931,8 @@ def count_mockup(
     print(f"{'view':<34}{'window':>16}{'mockup':>16}  data-to")
     for key, controls in mockup.items():
         window = record["views"].get(key, [])
+        seat = "/".join(key.split("/")[:2])
+        ours, others = set(record["names"].get(seat, [])), own[seat]
         theirs = counted(controls)
         mine = counted(window)
         to = sum(bool(c["to"]) for c in controls)
@@ -2886,8 +2946,8 @@ def count_mockup(
                     f"  differs: {mine[kind]} {kind} in the window, "
                     f"{theirs[kind]} in the mockup"
                 )
-        names = Counter(c["name"] for c in window)
-        names.subtract(c["name"] for c in controls)
+        names = Counter(without_its_own(c["name"], ours) for c in window)
+        names.subtract(without_its_own(c["name"], others) for c in controls)
         for side, sign in (("the window", 1), ("the mockup", -1)):
             only = sorted(n for n, k in names.items() if k * sign > 0)
             if only:
