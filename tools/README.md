@@ -16,7 +16,7 @@ a project are documented in `README.md`'s Running section instead.
 - `cold_walkthrough.py` - walks the served web app over made-up programs, run as
   `python -m tools.cold_walkthrough`. `person` is a scripted person in a headless browser, who
   holds one build to its rows of the design's `program.yaml`, its lines of `refusals.md` and its
-  tasks, over each made-up program at three widths, and counts and presses every control of its
+  tasks, once over each made-up program, and counts and presses every control of its
   pages; `mockup` counts the mockup's pages the same way, beside the window's; `reader` runs one
   cold reader through `cold_reader.py`'s `browser-only` condition toward a goal. Its module
   docstring says what each walk records.

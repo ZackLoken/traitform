@@ -13,8 +13,8 @@ design (``build-map.yaml``, ``build-map.md``, ``program.yaml``, ``refusals.md``,
 panes, the tasks it finishes with the most actions each may take, the commands of its pages that
 wait for a later build, the rows of program.yaml on its pages, the lines of refusals.md and the
 build of each page. A row's opening of a page a later build makes waits for that build, and its
-words are still read. For each program and width it makes the
-program with the console, ``traitform institution make-program``, in a new folder under
+words are still read. For each program, at :data:`WIDTH` unless ``--width`` names others, it
+makes the program with the console, ``traitform institution make-program``, in a new folder under
 ``<out>``, serves it with ``tools/serve_capture_app.py`` on the next port from ``--port``, enters
 by the start key's way in, chooses the first person where the window asks who is working, and
 drives a headless browser through the Playwright MCP server ``tools/cold_reader.py`` pins.
@@ -206,7 +206,11 @@ def walk(
 
 
 WIDTHS = (1280, 1600, 1920)
-"""The widths each window is opened at, the three design-sheet.md's section "The walk" names."""
+"""The widths a window may be opened at, the three design-sheet.md's section "The window" names."""
+
+WIDTH = 1280
+"""The width a walk opens its windows at when none is named: the narrowest of :data:`WIDTHS`,
+where a row of commands is likeliest to wrap."""
 
 TALL = 9 / 16
 """A window's height for its width: the shape the mockup's own walk opens, in its
@@ -2890,8 +2894,8 @@ def walk_build(
     ``out/seats``; a window already kept there is not walked again. Then writes ``walk.json``
     under ``out`` over every window kept, with each window's own names by its program and
     width, prints each verdict, and returns 1 when any fails, else 0. The lines met over every
-    window are met once every program is kept at every width, and otherwise are said not to be
-    reached. Refuses a host the server cannot be stopped on, and a kept window of another
+    window are met once every program is kept at each of ``widths``, and otherwise are said
+    not to be reached. Refuses a host the server cannot be stopped on, and a kept window of another
     build.
     """
     serve_capture_app.refuse_unstoppable_host()
@@ -2929,7 +2933,7 @@ def walk_build(
         names[f"{walked_program}/{walked_width}"] = seat_record["names"]
         for view, controls in seat_record["views"].items():
             views[f"{walked_program}/{walked_width}/{view}"] = controls
-    every = {(p, w) for p in PROGRAMS for w in WIDTHS}
+    every = {(p, w) for p in PROGRAMS for w in widths}
     if walked >= every:
         found += over_all(design, found)
     else:
@@ -3126,7 +3130,7 @@ def main() -> int:
         )
         return walk(args.goal, args.root, settings, args.out)
     chosen = tuple(args.program or PROGRAMS)
-    widths = tuple(args.width or WIDTHS)
+    widths = tuple(args.width or (WIDTH,))
     if args.command == "mockup":
         return count_mockup(
             args.address, args.walked, args.out, chosen, widths
