@@ -64,6 +64,7 @@ import asyncio
 import contextlib
 import dataclasses
 import datetime
+import functools
 import hashlib
 import json
 import re
@@ -634,6 +635,7 @@ class Design:
     not_offered: dict[int, tuple[frozenset[str], str]]
     seen: dict[str, frozenset[str]]
     links: tuple[tuple[str, str, str], ...]
+    kinds: frozenset[str]
 
 
 def _section(text: str, build: str) -> str:
@@ -699,7 +701,8 @@ def read_design(folder: Path, build: str) -> Design:
     itself; each command of the design sheet's table of commands with its "Shows for";
     program.yaml's ``not_offered``, each task's programs and what they are without; the pages
     program.yaml shows each part on; and each link of questions/parts.yaml, a part, the part it
-    rests on and what happens to it. Refuses a build
+    rests on and what happens to it; and the name of every part of questions/parts.yaml.
+    Refuses a build
     build-map.yaml places nothing in, and a task no table of the design sheet gives a most.
     """
     placed = yaml.safe_load(
@@ -806,6 +809,7 @@ def read_design(folder: Path, build: str) -> Design:
             for part in parts
             for link in part.get("rests_on", [])
         ),
+        frozenset(part["name"] for part in parts),
     )
 
 
@@ -1468,18 +1472,20 @@ async def _back_to(
 ) -> bool:
     """Bring the window back to the view ``opened`` holds, as a person goes back.
 
-    An open menu or dialog is left by Escape, each page the press added to the browser's
-    history past ``steps``, its length before the press, by the browser's Back, a pane opened
-    or closed by its button, and else the control just pressed, the ``nth``
-    of command or name ``key``, is pressed again where it is a toggle. Only where the window
-    still shows something else is the view at ``address`` opened again, with what the browser
-    kept, ``kept``, put back; answers whether the window came back without that.
+    Each open menu or dialog is left by Escape, for as long as each Escape closes one, each page the
+    press added to the browser's history past ``steps``, its length before the press, by the
+    browser's Back, a pane opened or closed by its button, and else the control just pressed,
+    the ``nth`` of command or name ``key``, is pressed again where it is a toggle. Only where
+    the window still shows something else is the view at ``address`` opened again, with what the
+    browser kept, ``kept``, put back; answers whether the window came back without that.
     """
     if await window.read(dict, _SIGHT) == opened["sight"]:
         return True
-    for _ in range(2):
-        if await window.count("[role=menu], [role=dialog], [role=listbox]"):
-            await window.key("Escape")
+    over = "[role=menu], [role=dialog], [role=listbox]"
+    while shown := await window.count(over):
+        await window.key("Escape")
+        if await window.count(over) >= shown:
+            break
     added = await window.read(int, "() => history.length") - steps
     if added > 0 and await window.read(str, "() => location.href") != address:
         await window.read(
@@ -1615,18 +1621,19 @@ _REASONS = """() => [...document.querySelectorAll('[data-why], [data-tip]')]
 
 
 async def r68(seat: Seat) -> str | None:
-    """Fail where a page says the platform lacks a thing, but the build's waiting commands.
+    """Fail where a page says the platform lacks a thing, in words other than "Not built yet".
 
     The owner's decision in build-map.yaml's ``decisions``, "A command that a later build makes
     stands disabled with the words "Not built yet" until that build, and R68 holds for every
-    other word on a page", exempts each command of :attr:`Design.waiting` from R68. Every other
-    word a view shows at rest, and every other reason and tip, is read against it.
+    other word on a page", exempts the window's own words for it, words.ts's ``notBuilt``,
+    wherever they stand. Every other word a view shows at rest, and every other reason and tip,
+    is read against R68 (:func:`says_it_lacks`).
     """
     wrong: set[str] = set()
     for view in views_of(seat.design, seat.program):
         words = await seat.window.words(await seat.open(view))
         reasons = await seat.window.read(list, _REASONS)
-        wrong.update(says_it_lacks(view, words, reasons, seat.design.waiting))
+        wrong.update(says_it_lacks(view, words, reasons))
     return (
         f"it says the platform lacks it: {'; '.join(sorted(wrong))}"
         if wrong
@@ -1635,20 +1642,23 @@ async def r68(seat: Seat) -> str | None:
 
 
 def says_it_lacks(
-    view: str,
-    words: str,
-    reasons: list[list[str]],
-    waiting: frozenset[str],
+    view: str, words: str, reasons: list[list[str]]
 ) -> list[str]:
     """Return what on ``view`` says the platform lacks a thing, against R68.
 
     ``words`` is what the view shows at rest and ``reasons`` each control's name with its reason
-    or tip. A reason of a command in ``waiting`` is the build's own "Not built yet" and passes.
+    or tip. The window's own "Not built yet", words.ts's ``notBuilt``, passes wherever it stands.
     """
-    return [f"{view}: {x.strip()}" for x in re.findall(LACKS, words, re.I)] + [
+    unbuilt = own_words("notBuilt").rstrip(".")
+    return [
+        f"{view}: {x.strip()}"
+        for x in re.findall(LACKS, words, re.I)
+        if x.strip() != unbuilt
+    ] + [
         f"{name}: {reason}"
         for name, reason in reasons
-        if name not in waiting and re.search(LACKS, reason, re.I)
+        if reason.rstrip(".") != unbuilt
+        if re.search(LACKS, reason, re.I)
     ]
 
 
@@ -1884,24 +1894,26 @@ _SHOWN = (
     + _SEEN
     + """;
   const texts = [];
+  const count = '[data-ladder] .view-node .tick em';
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const said = n.textContent.trim();
-    if (said && n.parentElement && seen(n.parentElement)) texts.push(said);
+    const at = n.parentElement;
+    if (said && at && seen(at)) texts.push([said, at.matches(count)]);
   }
   const named = '[aria-label], [data-tip], [data-why], [placeholder], [title]';
   for (const el of document.querySelectorAll(named)) {
     if (!seen(el)) continue;
     for (const a of ['aria-label', 'data-tip', 'data-why', 'placeholder', 'title']) {
       const said = (el.getAttribute(a) ?? '').trim();
-      if (said) texts.push(said);
+      if (said) texts.push([said, false]);
     }
   }
   return texts;
 }"""
 )
-"""Every text the window shows a person: the words in sight, and each name, tip and reason a
-control in sight carries."""
+"""Every text the window shows a person, the words in sight and each name, tip and reason a
+control in sight carries, each with whether it is a count of a ladder of the panel."""
 
 
 def own_names(seat: Seat) -> set[str]:
@@ -1967,22 +1979,12 @@ def as_words_takes(text: str, names: set[str]) -> str:
 async def held_to_names(seat: Seat, design: Design) -> list[str]:
     """Return what questions/words.py says of every text the build's views show here.
 
-    Each view of the build this program has is opened, and each text it shows (:data:`_SHOWN`)
-    is given to words.py with the program's own names written ``{name}``: :func:`own_names`, and
-    each file's and folder's name Files lists. words.py holds it to questions/names.yaml.
+    Each text :func:`shown_and_named` reads is given to words.py with the program's own names
+    written ``{name}``. words.py holds it to questions/names.yaml.
     Returns each line words.py prints of a text or a word, with its reading of the text.
     """
-    names = own_names(seat)
-    texts: list[tuple[str, str]] = []
-    for view in views_of(design, seat.program):
-        await seat.open(view)
-        texts += [(x, view) for x in await seat.window.read(list, _SHOWN)]
-        names.update(
-            await seat.window.read(
-                list, _TEXTS, ".file-list button.row span.grow"
-            )
-        )
-    shown = [[as_words_takes(x, names), view] for x, view in texts]
+    texts, names = await shown_and_named(seat, design)
+    shown = [[as_words_takes(x, names), view] for x, view, _ in texts]
     questions = design.folder / "questions"
     with tempfile.TemporaryDirectory() as scratch:
         held = Path(scratch) / "shown.json"
@@ -2008,6 +2010,83 @@ async def held_to_names(seat: Seat, design: Design) -> list[str]:
         for x in said.stdout.splitlines()
         if re.match(r"(old name|meaning|refused|no list) ", x)
     ]
+
+
+async def shown_and_named(
+    seat: Seat, design: Design
+) -> tuple[list[tuple[str, str, bool]], set[str]]:
+    """Return every text the build's views show here, each with its view, and the own names.
+
+    Each view of the build this program has is opened and each text it shows read, with whether
+    it is a ladder's count (:data:`_SHOWN`). The names are :func:`own_names` and each file's and
+    folder's name Files lists.
+    """
+    names = own_names(seat)
+    texts: list[tuple[str, str, bool]] = []
+    for view in views_of(design, seat.program):
+        await seat.open(view)
+        texts += [
+            (x, view, n) for x, n in await seat.window.read(list, _SHOWN)
+        ]
+        names.update(
+            await seat.window.read(
+                list, _TEXTS, ".file-list button.row span.grow"
+            )
+        )
+    return texts, names
+
+
+@functools.cache
+def _new_word() -> str:
+    """Return the word words.ts's Notification/one writes after its count, its "new"."""
+    found = re.search(
+        r'"Notification/one": \{ says: "\{n\} ([^"]+)" \}',
+        WORDS_TS.read_text(encoding="utf-8"),
+    )
+    if found is None:
+        raise WalkError('words.ts holds no Notification/one saying "{n} ..."')
+    return found.group(1)
+
+
+def unvalidated_numbers(
+    text: str, names: set[str], kinds: frozenset[str], counted: bool
+) -> list[str]:
+    """Return each number ``text`` shows that carries neither a validation nor its lack.
+
+    A text that says "validated" carries one or its lack for every number in it, and a ladder's
+    count, ``counted``, is a tally of the institution's own records. Passing too are the digits
+    inside each of ``names`` or inside a word, a day as words.ts writes one, a year, and a tally:
+    a number followed by the name of one of ``kinds``, the parts of questions/parts.yaml, one or
+    several, or by the word words.ts's Notification/one counts new ones with.
+    """
+    if counted:
+        return []
+    if re.search(r"\bvalidated\b", text, re.I):
+        return []
+    said = re.sub(date_pattern(), " ", as_words_takes(text, names))
+    nouns = "|".join(
+        [named(kind).pattern.removeprefix(r"\b") for kind in kinds]
+        + [rf"{re.escape(_new_word())}\b"]
+    )
+    number = r"(?<![\w.,-])\d[\d,]*(?:\.\d+)?(?![\w-])"
+    said = re.sub(rf"{number}\s+(?:{nouns})", " ", said, flags=re.I)
+    said = re.sub(r"(?<![\w.,-])(?:19|20)\d\d(?![\w-]|[.,]\d)", " ", said)
+    return [x.rstrip(",") for x in re.findall(number, said)]
+
+
+async def meet_numbers(seat: Seat, design: Design) -> None:
+    """Hold every number the build's views show here to :func:`unvalidated_numbers`.
+
+    build-map.yaml's check of the goal: "the walk reads every number a page shows and fails on
+    one that carries neither a validation nor the words that it has none".
+    """
+    texts, names = await shown_and_named(seat, design)
+    wrong = dict.fromkeys(
+        f"{n} in {' '.join(x.split())[:80]!r} on {view}"
+        for x, view, counted in texts
+        for n in unvalidated_numbers(x, names, design.kinds, counted)
+    )
+    await seat.note("goal", "every number", "; ".join(wrong) or None)
 
 
 def _first_of(lines: list[str]) -> str | None:
@@ -2633,6 +2712,7 @@ async def walk_seat(
             await meet_rows(seat, design, pressing)
             await meet_lines(seat, pressing)
         await meet_offers(seat, design)
+        await meet_numbers(seat, design)
         if program != FIRST:
             await do_tasks(seat, design)
     async with _seated(design, program, width, port, out, seat) as fresh:
