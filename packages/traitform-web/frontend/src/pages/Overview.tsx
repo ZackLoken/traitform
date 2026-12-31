@@ -1,7 +1,7 @@
 /**
  * Overview, Home's first page. A new institution sees its first steps; one with images sees its
- * orchards by year with the images of each in view; and beside them what waits on the person: the problems, what completed since the person last came, who is working and where the
- * folder is.
+ * orchards by year with the images of each in view; and beside them what waits on the person: the
+ * problems, what completed since the person last came, who is working and where the folder is.
  */
 import { Fragment } from "react";
 
